@@ -2400,7 +2400,7 @@ export async function createAdminPopupBanner(req, res, next) {
 
 export async function updateAdminPopupBanner(req, res, next) {
   try {
-    const { PopupBanner } = await import('../models/index.js');
+    const { PopupBanner, Notification } = await import('../models/index.js');
     const { id } = req.params;
     const body = req.body || {};
     const updates = {};
@@ -2416,6 +2416,14 @@ export async function updateAdminPopupBanner(req, res, next) {
       { new: true, projection: { _id: 0, __v: 0 } }
     ).lean();
     if (!updated) return res.status(404).json({ message: 'Popup banner not found' });
+
+    if (body.is_active !== undefined) {
+      await Notification.updateMany(
+        { banner_id: updated.id },
+        { $set: { status: updated.is_active ? 'active' : 'inactive', updated_at: new Date() } }
+      ).catch(() => {});
+    }
+
     return res.json({ success: true, popupBanner: updated });
   } catch (err) {
     return next(err);
@@ -2424,7 +2432,7 @@ export async function updateAdminPopupBanner(req, res, next) {
 
 export async function pushAdminPopupBanner(req, res, next) {
   try {
-    const { PopupBanner } = await import('../models/index.js');
+    const { PopupBanner, Notification } = await import('../models/index.js');
     const { id } = req.params;
     const now = new Date();
     const updated = await PopupBanner.findOneAndUpdate(
@@ -2436,6 +2444,43 @@ export async function pushAdminPopupBanner(req, res, next) {
       { new: true, projection: { _id: 0, __v: 0 } }
     ).lean();
     if (!updated) return res.status(404).json({ message: 'Popup banner not found' });
+
+    // Ensure an Admin Notification with image exists and is bumped to the top
+    try {
+      const existingNotif = await Notification.findOne({ banner_id: updated.id }).lean();
+      if (existingNotif) {
+        await Notification.updateOne(
+          { id: existingNotif.id },
+          {
+            $set: {
+              image_url: updated.image_url || '',
+              cta_text: updated.cta_text || '',
+              action_route: updated.action_route || '',
+              status: 'active',
+              created_at: now,
+              updated_at: now,
+            },
+          }
+        );
+      } else {
+        await Notification.create({
+          title: updated.cta_text ? `📢 ${updated.cta_text}` : '📢 New Banner Announcement',
+          message: updated.cta_text
+            ? `Banner published: ${updated.cta_text}`
+            : 'New announcement banner published',
+          image_url: updated.image_url || '',
+          cta_text: updated.cta_text || '',
+          action_route: updated.action_route || '',
+          banner_id: updated.id,
+          status: 'active',
+          created_at: now,
+          updated_at: now,
+        });
+      }
+    } catch (notifErr) {
+      console.error('[PopupBanner] Failed to sync banner notification on push:', notifErr);
+    }
+
     return res.json({ success: true, popupBanner: updated });
   } catch (err) {
     return next(err);
