@@ -1,10 +1,11 @@
+import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, Linking, ScrollView,
+  ActivityIndicator, FlatList, Image, Linking, ScrollView,
   StyleSheet, Text, TouchableOpacity, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { apiFetch } from '../api/client.js';
+import { apiFetch, clearApiCache } from '../api/client.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 
 const CATEGORIES = [
@@ -42,6 +43,7 @@ function sortByNewest(list) {
 
 export default function StudentNotificationsScreen() {
   const { token } = useAuth();
+  const router = useRouter();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -64,9 +66,25 @@ export default function StudentNotificationsScreen() {
       }
       if (params.length > 0) endpoint += '?' + params.join('&');
 
-      const res = await apiFetch(endpoint, { token });
+      const [res, adminRes] = await Promise.all([
+        apiFetch(endpoint, { token }),
+        activeCategory === 'All'
+          ? (clearApiCache('/api/student/notifications'), apiFetch('/api/student/notifications', { token }).catch(() => null))
+          : Promise.resolve(null),
+      ]);
+      const counselingList = Array.isArray(res?.notifications) ? res.notifications : [];
+      const adminList = Array.isArray(adminRes?.notifications)
+        ? adminRes.notifications.map((an) => ({
+            ...an,
+            _id: `admin_${an.id || an._id}`,
+            summary: an.message,
+            category: 'Admin Notice',
+            isAdminNotification: true,
+            isRead: true,
+          }))
+        : [];
       // Sort newest first on the client too (belt-and-suspenders)
-      setNotifications(sortByNewest(res?.notifications || []));
+      setNotifications(sortByNewest([...adminList, ...counselingList]));
     } catch (e) {
       setError(e?.message || 'Failed to load notifications');
     } finally {
@@ -166,7 +184,7 @@ export default function StudentNotificationsScreen() {
                   <View style={styles.badgeRow}>
                     <View style={styles.badge}>
                       <Text style={styles.badgeText}>
-                        {n.category} · {n.notificationType}
+                        {n.isAdminNotification ? 'Admin Notice' : `${n.category} · ${n.notificationType}`}
                       </Text>
                     </View>
                     <View style={[styles.typeBadge, { backgroundColor: tag.bg }]}>
@@ -175,9 +193,11 @@ export default function StudentNotificationsScreen() {
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     {!n.isRead && <View style={styles.unreadDot} />}
-                    <TouchableOpacity onPress={() => deleteNotificationItem(n._id)} style={{ marginLeft: 10, padding: 4 }}>
-                      <Text style={{ fontSize: 16 }}>🗑️</Text>
-                    </TouchableOpacity>
+                    {!n.isAdminNotification && (
+                      <TouchableOpacity onPress={() => deleteNotificationItem(n._id)} style={{ marginLeft: 10, padding: 4 }}>
+                        <Text style={{ fontSize: 16 }}>🗑️</Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
                 </View>
 
@@ -187,6 +207,31 @@ export default function StudentNotificationsScreen() {
                 {/* Summary / description — only show if different from title */}
                 {n.summary && n.summary !== n.title && (
                   <Text style={styles.summary}>{n.summary}</Text>
+                )}
+
+                {/* Banner Image for Admin Banner Notifications */}
+                {!!n.image_url && (
+                  <Image
+                    source={{ uri: n.image_url }}
+                    style={{ width: '100%', height: 220, borderRadius: 12, marginTop: 10, backgroundColor: '#f1f5f9' }}
+                    resizeMode="contain"
+                  />
+                )}
+
+                {!!n.cta_text && !!n.action_route && (
+                  <TouchableOpacity
+                    onPress={() => router.push(n.action_route)}
+                    style={{
+                      marginTop: 10,
+                      backgroundColor: '#2563eb',
+                      paddingVertical: 9,
+                      paddingHorizontal: 14,
+                      borderRadius: 10,
+                      alignSelf: 'flex-start',
+                    }}
+                  >
+                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>{n.cta_text} →</Text>
+                  </TouchableOpacity>
                 )}
 
                 {/* Footer: date + action */}
@@ -207,14 +252,14 @@ export default function StudentNotificationsScreen() {
                     >
                       <Text style={styles.btnActionText}>Open Link</Text>
                     </TouchableOpacity>
-                  ) : (
+                  ) : !n.isAdminNotification ? (
                     <TouchableOpacity
                       style={styles.btnMark}
                       onPress={() => markAsRead(n._id, true)}
                     >
                       <Text style={styles.btnMarkText}>Mark Read</Text>
                     </TouchableOpacity>
-                  )}
+                  ) : null}
                 </View>
               </View>
             );
