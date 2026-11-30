@@ -1478,6 +1478,9 @@ export async function listNotificationsStudent(req, res, next) {
       id: n.id,
       title: n.title,
       message: n.message,
+      image_url: n.image_url || '',
+      cta_text: n.cta_text || '',
+      action_route: n.action_route || '',
       status: n.status,
       created_at: n.created_at,
       type: 'global'

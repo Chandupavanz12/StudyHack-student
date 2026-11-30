@@ -112,6 +112,7 @@ import {
   getAdminPopupBanners,
   createAdminPopupBanner,
   updateAdminPopupBanner,
+  pushAdminPopupBanner,
   deleteAdminPopupBanner,
 } from '../controllers/exam.controller.js';
 
@@ -160,6 +161,7 @@ adminRouter.delete('/activities/:id', deleteAdminActivity);
 adminRouter.get('/popup-banners', getAdminPopupBanners);
 adminRouter.post('/popup-banners', createAdminPopupBanner);
 adminRouter.put('/popup-banners/:id', updateAdminPopupBanner);
+adminRouter.post('/popup-banners/:id/push', pushAdminPopupBanner);
 adminRouter.delete('/popup-banners/:id', deleteAdminPopupBanner);
 
 adminRouter.get('/menu', getMenus);

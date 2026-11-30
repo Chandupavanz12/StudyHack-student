@@ -2353,17 +2353,45 @@ export async function getAdminPopupBanners(req, res, next) {
 
 export async function createAdminPopupBanner(req, res, next) {
   try {
-    const { PopupBanner } = await import('../models/index.js');
+    const { PopupBanner, Notification } = await import('../models/index.js');
     const { image_url, cta_text = '', action_route = '', is_active = true } = req.body || {};
     if (!image_url || !String(image_url).trim()) {
       return res.status(400).json({ message: 'Banner image file is required' });
     }
+    const cleanImageUrl = String(image_url).trim();
+    const cleanCta = String(cta_text || '').trim();
+    const cleanRoute = String(action_route || '').trim();
+    const activeFlag = Boolean(is_active);
+    const now = new Date();
+
     const doc = await PopupBanner.create({
-      image_url: String(image_url).trim(),
-      cta_text: String(cta_text || '').trim(),
-      action_route: String(action_route || '').trim(),
-      is_active: Boolean(is_active),
+      image_url: cleanImageUrl,
+      cta_text: cleanCta,
+      action_route: cleanRoute,
+      is_active: activeFlag,
+      push_version: 1,
+      pushed_at: now,
     });
+
+    // Also store every created banner in Admin Notifications with its image
+    try {
+      await Notification.create({
+        title: cleanCta ? `📢 ${cleanCta}` : '📢 New Banner Announcement',
+        message: cleanCta
+          ? `Banner published: ${cleanCta}`
+          : 'New announcement banner published',
+        image_url: cleanImageUrl,
+        cta_text: cleanCta,
+        action_route: cleanRoute,
+        banner_id: doc.id,
+        status: activeFlag ? 'active' : 'inactive',
+        created_at: now,
+        updated_at: now,
+      });
+    } catch (notifErr) {
+      console.error('[PopupBanner] Failed to store banner notification:', notifErr);
+    }
+
     return res.status(201).json({ success: true, popupBanner: doc.toObject() });
   } catch (err) {
     return next(err);
@@ -2394,6 +2422,26 @@ export async function updateAdminPopupBanner(req, res, next) {
   }
 }
 
+export async function pushAdminPopupBanner(req, res, next) {
+  try {
+    const { PopupBanner } = await import('../models/index.js');
+    const { id } = req.params;
+    const now = new Date();
+    const updated = await PopupBanner.findOneAndUpdate(
+      { id: Number(id) },
+      {
+        $inc: { push_version: 1 },
+        $set: { is_active: true, pushed_at: now, updated_at: now },
+      },
+      { new: true, projection: { _id: 0, __v: 0 } }
+    ).lean();
+    if (!updated) return res.status(404).json({ message: 'Popup banner not found' });
+    return res.json({ success: true, popupBanner: updated });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 export async function deleteAdminPopupBanner(req, res, next) {
   try {
     const { PopupBanner } = await import('../models/index.js');
@@ -2408,8 +2456,14 @@ export async function deleteAdminPopupBanner(req, res, next) {
 export async function getStudentPopupBanner(req, res, next) {
   try {
     const { PopupBanner } = await import('../models/index.js');
-    const banner = await PopupBanner.findOne({ is_active: true }, { _id: 0, __v: 0 }).sort({ id: -1 }).lean();
-    return res.json({ success: true, popupBanner: banner || null });
+    const banners = await PopupBanner.find({ is_active: true }, { _id: 0, __v: 0 })
+      .sort({ pushed_at: -1, id: -1 })
+      .lean();
+    return res.json({
+      success: true,
+      popupBanner: banners[0] || null,
+      popupBanners: banners || [],
+    });
   } catch (err) {
     return next(err);
   }
