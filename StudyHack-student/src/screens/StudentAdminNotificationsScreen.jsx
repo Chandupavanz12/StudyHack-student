@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { apiFetch } from '../api/client.js';
+import { apiFetch, clearApiCache } from '../api/client.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 
 const CATEGORIES = ['All'];
@@ -20,6 +20,7 @@ export default function StudentAdminNotificationsScreen() {
       setError('');
       if (opts.showLoading) setLoading(true);
 
+      clearApiCache('/api/student/notifications');
       const res = await apiFetch('/api/student/notifications', { token });
       setNotifications(res?.notifications || []);
     } catch (e) {
