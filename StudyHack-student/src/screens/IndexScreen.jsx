@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRootNavigationState, useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,9 +7,10 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 export default function IndexScreen() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
+  const rootNavigationState = useRootNavigationState();
 
   useEffect(() => {
-    if (authLoading) return;
+    if (authLoading || !rootNavigationState?.key) return;
 
     if (!user) {
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -25,7 +26,7 @@ export default function IndexScreen() {
     } else {
       router.replace('/student/dashboard');
     }
-  }, [user, authLoading, router]);
+  }, [user, authLoading, rootNavigationState?.key, router]);
 
   return (
     <SafeAreaView style={styles.safeArea}>

@@ -1,6 +1,6 @@
+import { isRunningInExpoGo } from 'expo';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Device from 'expo-device';
-import { isRunningInExpoGo } from 'expo';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Platform } from 'react-native';
@@ -12,7 +12,7 @@ function isExpoGoClient() {
         if (typeof isRunningInExpoGo === 'function' && isRunningInExpoGo()) {
             return true;
         }
-    } catch (_) {}
+    } catch (_) { }
     return (
         Constants.appOwnership === 'expo' ||
         Constants.executionEnvironment === ExecutionEnvironment.StoreClient
@@ -20,9 +20,8 @@ function isExpoGoClient() {
 }
 
 function getNotificationsModule() {
-    // In Expo Go, remote push notifications are not supported (SDK 51+ / SDK 54).
-    // Loading expo-notifications in Expo Go triggers console.error/warnOfExpoGoPushUsage.
-    if (isExpoGoClient()) {
+    // Skip on web (Node SSR lacks localStorage) and in Expo Go (SDK 51+ / 54 unsupported).
+    if (Platform.OS === 'web' || isExpoGoClient()) {
         return null;
     }
     try {
@@ -88,7 +87,7 @@ export function usePushNotifications() {
                 .then((lastResp) => {
                     if (lastResp) handleNotificationTap(lastResp);
                 })
-                .catch(() => {});
+                .catch(() => { });
         }
 
         if (typeof notif.addNotificationResponseReceivedListener === 'function') {
