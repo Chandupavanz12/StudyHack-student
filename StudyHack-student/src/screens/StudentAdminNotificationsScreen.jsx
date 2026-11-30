@@ -1,5 +1,6 @@
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiFetch } from '../api/client.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
@@ -8,6 +9,7 @@ const CATEGORIES = ['All'];
 
 export default function StudentAdminNotificationsScreen() {
   const { token } = useAuth();
+  const router = useRouter();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -70,6 +72,28 @@ export default function StudentAdminNotificationsScreen() {
               </View>
               <Text style={styles.title}>{n.title}</Text>
               <Text style={styles.summary}>{n.message}</Text>
+              {!!n.image_url && (
+                <Image
+                  source={{ uri: n.image_url }}
+                  style={{ width: '100%', height: 220, borderRadius: 12, marginTop: 10, backgroundColor: '#f1f5f9' }}
+                  resizeMode="contain"
+                />
+              )}
+              {!!n.cta_text && !!n.action_route && (
+                <TouchableOpacity
+                  onPress={() => router.push(n.action_route)}
+                  style={{
+                    marginTop: 10,
+                    backgroundColor: '#2563eb',
+                    paddingVertical: 10,
+                    paddingHorizontal: 14,
+                    borderRadius: 10,
+                    alignSelf: 'flex-start',
+                  }}
+                >
+                  <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>{n.cta_text} →</Text>
+                </TouchableOpacity>
+              )}
               <View style={styles.cardFooter}>
                 <Text style={styles.dateText}>{new Date(n.created_at).toLocaleString()}</Text>
               </View>

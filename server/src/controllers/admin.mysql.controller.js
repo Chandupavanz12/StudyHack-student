@@ -1466,6 +1466,10 @@ export async function createNotification(req, res, next) {
     const titleRaw = typeof body.title === 'string' ? body.title.trim() : '';
     const status = typeof body.status === 'string' ? body.status : 'active';
 
+    const image_url = typeof body.image_url === 'string' ? body.image_url.trim() : '';
+    const cta_text = typeof body.cta_text === 'string' ? body.cta_text.trim() : '';
+    const action_route = typeof body.action_route === 'string' ? body.action_route.trim() : '';
+
     if (!message) {
       return badRequest(res, 'Validation failed', { message: 'message is required' });
     }
@@ -1475,6 +1479,9 @@ export async function createNotification(req, res, next) {
     const n = new Notification({
       title,
       message,
+      image_url,
+      cta_text,
+      action_route,
       status,
       created_at: new Date(),
       updated_at: new Date(),
@@ -1490,7 +1497,19 @@ export async function createNotification(req, res, next) {
       console.error('[Admin] Push hook error:', pushErr);
     }
 
-    return res.status(201).json({ notification: { id: n.id, title: n.title, message: n.message, status: n.status } });
+    return res.status(201).json({
+      notification: {
+        id: n.id,
+        title: n.title,
+        message: n.message,
+        image_url: n.image_url || '',
+        cta_text: n.cta_text || '',
+        action_route: n.action_route || '',
+        banner_id: n.banner_id || null,
+        status: n.status,
+        created_at: n.created_at,
+      },
+    });
   } catch (err) {
     return next(err);
   }
@@ -1501,7 +1520,17 @@ export async function listNotifications(req, res, next) {
     const rows = await Notification.find({}, { _id: 0, __v: 0 })
       .sort({ created_at: -1, id: -1 })
       .lean();
-    const notifications = (rows || []).map((n) => ({ id: n.id, title: n.title, message: n.message, status: n.status }));
+    const notifications = (rows || []).map((n) => ({
+      id: n.id,
+      title: n.title,
+      message: n.message,
+      image_url: n.image_url || '',
+      cta_text: n.cta_text || '',
+      action_route: n.action_route || '',
+      banner_id: n.banner_id || null,
+      status: n.status,
+      created_at: n.created_at,
+    }));
     return res.json({ notifications });
   } catch (err) {
     return next(err);
@@ -1516,6 +1545,9 @@ export async function updateNotification(req, res, next) {
     const updates = {};
     if (Object.prototype.hasOwnProperty.call(body, 'title')) updates.title = body.title;
     if (Object.prototype.hasOwnProperty.call(body, 'message')) updates.message = body.message;
+    if (Object.prototype.hasOwnProperty.call(body, 'image_url')) updates.image_url = body.image_url;
+    if (Object.prototype.hasOwnProperty.call(body, 'cta_text')) updates.cta_text = body.cta_text;
+    if (Object.prototype.hasOwnProperty.call(body, 'action_route')) updates.action_route = body.action_route;
     if (Object.prototype.hasOwnProperty.call(body, 'status')) updates.status = body.status;
 
     if (Object.keys(updates).length > 0) {
@@ -1525,7 +1557,19 @@ export async function updateNotification(req, res, next) {
 
     const n = await Notification.findOne({ id: Number(id) }, { _id: 0, __v: 0 }).lean();
     if (!n) return res.status(404).json({ message: 'Notification not found' });
-    return res.json({ notification: { id: n.id, title: n.title, message: n.message, status: n.status } });
+    return res.json({
+      notification: {
+        id: n.id,
+        title: n.title,
+        message: n.message,
+        image_url: n.image_url || '',
+        cta_text: n.cta_text || '',
+        action_route: n.action_route || '',
+        banner_id: n.banner_id || null,
+        status: n.status,
+        created_at: n.created_at,
+      },
+    });
   } catch (err) {
     return next(err);
   }
