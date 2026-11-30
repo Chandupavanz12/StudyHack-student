@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -90,6 +90,7 @@ const EXAM_CLIENT_CACHE = new Map();
 
 export default function ExamDetailsScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const params = useLocalSearchParams();
   const { token, user } = useAuth();
 
@@ -158,19 +159,31 @@ export default function ExamDetailsScreen() {
     return () => clearInterval(interval);
   }, [banners.length]);
 
-  // Hardware back button handler for Android
-  useEffect(() => {
-    const onBackPress = () => {
-      if (view === 'content' || view === 'plans' || view === 'activity') {
-        setView('modules');
-        return true;
-      }
-      return false; // let system navigate back to dashboard
-    };
+  // Hardware back button & swipe-back gesture handler for Android/iOS
+  useFocusEffect(
+    useCallback(() => {
+      const onBackPress = () => {
+        if (['content', 'plans', 'activity', 'subjects'].includes(view)) {
+          setView('modules');
+          return true;
+        }
+        return false; // let system navigate back to dashboard
+      };
 
-    const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
-    return () => sub.remove();
-  }, [view]);
+      const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+      return () => sub.remove();
+    }, [view])
+  );
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('beforeRemove', (e) => {
+      if (['content', 'plans', 'activity', 'subjects'].includes(view)) {
+        e.preventDefault();
+        setView('modules');
+      }
+    });
+    return unsubscribe;
+  }, [navigation, view]);
 
   // Load Exam Data in background without blocking screen
   const loadExamData = async (showContentSpinner = false) => {
@@ -286,7 +299,7 @@ export default function ExamDetailsScreen() {
   };
 
   const handleBack = () => {
-    if (view === 'content' || view === 'plans' || view === 'activity') {
+    if (['content', 'plans', 'activity', 'subjects'].includes(view)) {
       setView('modules');
     } else {
       router.back();
