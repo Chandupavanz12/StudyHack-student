@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -157,47 +157,77 @@ export default function StudentDashboardScreen() {
     loadDashboardData(false);
   }, [token]);
 
-  // Long Popup Ad Banner (shows at most once every 5 hours when student opens Home)
-  useEffect(() => {
+  // Long Popup Ad Banner (per-student, per-banner 5-hr interval; immediate for new banners or admin Push)
+  const checkPopupBanner = useCallback(async () => {
     if (!token) return;
-    let mounted = true;
+    const studentKey = String(user?.id || user?._id || user?.sub || user?.email || '').trim();
+    if (!studentKey) return;
+
     const FIVE_HOURS_MS = 5 * 60 * 60 * 1000;
-    const STORAGE_KEY = 'studyhack_popup_ad_last_shown_v1';
+    const STORAGE_KEY = `studyhack_popup_ad_seen_v2_${studentKey.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
 
-    (async () => {
+    try {
+      const res = await apiFetch('/api/student/popup-banner', { token }).catch(() => null);
+      const list = Array.isArray(res?.popupBanners)
+        ? res.popupBanners
+        : res?.popupBanner
+          ? [res.popupBanner]
+          : [];
+      const activeList = list.filter((item) => item && item.image_url);
+      if (activeList.length === 0) return;
+
+      let rawMap = null;
+      if (typeof window !== 'undefined' && window.localStorage) {
+        rawMap = window.localStorage.getItem(STORAGE_KEY);
+      }
+      if (!rawMap) {
+        rawMap = await SecureStore.getItemAsync(STORAGE_KEY).catch(() => null);
+      }
+
+      let seenMap = {};
       try {
-        let lastStr = null;
+        if (rawMap) seenMap = JSON.parse(rawMap) || {};
+      } catch {
+        seenMap = {};
+      }
+
+      const now = Date.now();
+      const dueBanner = activeList.find((pb) => {
+        const entry = seenMap[String(pb.id)];
+        if (!entry) return true; // Brand new banner for this student -> show immediately
+        const currentPushVersion = Number(pb.push_version || 1);
+        const seenPushVersion = Number(entry.pushVersion || 1);
+        if (currentPushVersion > seenPushVersion) return true; // Admin clicked Push -> show immediately
+        const lastSeenMs = Number(entry.lastSeenMs || 0);
+        return !lastSeenMs || now - lastSeenMs >= FIVE_HOURS_MS; // Per-student, per-banner 5-hr interval
+      });
+
+      if (!dueBanner) return;
+
+      seenMap[String(dueBanner.id)] = {
+        lastSeenMs: now,
+        pushVersion: Number(dueBanner.push_version || 1),
+      };
+      const serialized = JSON.stringify(seenMap);
+      try {
         if (typeof window !== 'undefined' && window.localStorage) {
-          lastStr = window.localStorage.getItem(STORAGE_KEY);
+          window.localStorage.setItem(STORAGE_KEY, serialized);
         }
-        if (!lastStr) {
-          lastStr = await SecureStore.getItemAsync(STORAGE_KEY).catch(() => null);
-        }
-        const lastMs = Number(lastStr || 0);
-        if (lastMs && Date.now() - lastMs < FIVE_HOURS_MS) return;
+      } catch { }
+      try {
+        await SecureStore.setItemAsync(STORAGE_KEY, serialized);
+      } catch { }
 
-        const res = await apiFetch('/api/student/popup-banner', { token }).catch(() => null);
-        const pb = res?.popupBanner;
-        if (mounted && pb && pb.image_url) {
-          setPopupBanner(pb);
-          setPopupVisible(true);
-          const nowStr = String(Date.now());
-          try {
-            if (typeof window !== 'undefined' && window.localStorage) {
-              window.localStorage.setItem(STORAGE_KEY, nowStr);
-            }
-          } catch {}
-          try {
-            await SecureStore.setItemAsync(STORAGE_KEY, nowStr);
-          } catch {}
-        }
-      } catch {}
-    })();
+      setPopupBanner(dueBanner);
+      setPopupVisible(true);
+    } catch { }
+  }, [token, user?.id, user?._id, user?.sub, user?.email]);
 
-    return () => {
-      mounted = false;
-    };
-  }, [token]);
+  useFocusEffect(
+    useCallback(() => {
+      checkPopupBanner();
+    }, [checkPopupBanner])
+  );
 
   // Auto-scroll hero banners every 4 seconds with smooth sliding animation
   useEffect(() => {
@@ -218,7 +248,8 @@ export default function StudentDashboardScreen() {
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     loadDashboardData(false);
-  }, [token]);
+    checkPopupBanner();
+  }, [token, checkPopupBanner]);
 
   useEffect(() => {
     if (params.error) {
