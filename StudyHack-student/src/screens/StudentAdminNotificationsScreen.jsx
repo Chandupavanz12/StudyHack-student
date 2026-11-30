@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiFetch } from '../api/client.js';
@@ -33,6 +33,12 @@ export default function StudentAdminNotificationsScreen() {
   useEffect(() => {
     loadNotifications({ showLoading: true });
   }, [token]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadNotifications({ showLoading: false });
+    }, [token])
+  );
 
   return (
     <SafeAreaView style={styles.safeArea}>
