@@ -575,9 +575,30 @@ ActivitySchema.pre('save', function touchUpdatedAt() {
 
 const Activity = mongoose.models.Activity || mongoose.model('Activity', ActivitySchema);
 
+const PopupBannerSchema = withNumericId(
+  new Schema(
+    {
+      image_url: { type: String, required: true },
+      cta_text: { type: String, default: '' },
+      action_route: { type: String, default: '' },
+      is_active: { type: Boolean, default: true, index: true },
+      created_at: { type: Date, default: () => new Date(), index: true },
+      updated_at: { type: Date, default: () => new Date() },
+    },
+    { collection: 'popup_banners' }
+  ),
+  'popup_banners'
+);
+
+PopupBannerSchema.pre('save', function touchUpdatedAt() {
+  this.updated_at = new Date();
+});
+
+const PopupBanner = mongoose.models.PopupBanner || mongoose.model('PopupBanner', PopupBannerSchema);
+
 export {
   Activity, Counter, ExamCentre,
-  ExamCentreYear, Feedback, LoginOtp, Material, MaterialCompletion, Menu, Notification, PasswordReset, Payment, Plan, Pyq, RegisterOtp, Result, Settings, Specimen,
+  ExamCentreYear, Feedback, LoginOtp, Material, MaterialCompletion, Menu, Notification, PasswordReset, Payment, Plan, PopupBanner, Pyq, RegisterOtp, Result, Settings, Specimen,
   Test,
   TestQuestion, User, UserAccess, UserNotification, Video
 };
