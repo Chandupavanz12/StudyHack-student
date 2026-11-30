@@ -109,6 +109,10 @@ import {
   createAdminActivity,
   updateAdminActivity,
   deleteAdminActivity,
+  getAdminPopupBanners,
+  createAdminPopupBanner,
+  updateAdminPopupBanner,
+  deleteAdminPopupBanner,
 } from '../controllers/exam.controller.js';
 
 export const adminRouter = Router();
@@ -152,6 +156,11 @@ adminRouter.get('/activities', listAdminActivities);
 adminRouter.post('/activities', createAdminActivity);
 adminRouter.put('/activities/:id', updateAdminActivity);
 adminRouter.delete('/activities/:id', deleteAdminActivity);
+
+adminRouter.get('/popup-banners', getAdminPopupBanners);
+adminRouter.post('/popup-banners', createAdminPopupBanner);
+adminRouter.put('/popup-banners/:id', updateAdminPopupBanner);
+adminRouter.delete('/popup-banners/:id', deleteAdminPopupBanner);
 
 adminRouter.get('/menu', getMenus);
 adminRouter.post('/menu', createMenu);

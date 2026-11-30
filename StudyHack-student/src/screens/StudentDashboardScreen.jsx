@@ -1,9 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   FlatList,
   Image,
+  Modal,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -108,6 +110,8 @@ export default function StudentDashboardScreen() {
   const [notifications, setNotifications] = useState([]);
   const [subscriptionsDisabled, setSubscriptionsDisabled] = useState([]);
   const [disabledExams, setDisabledExams] = useState([]);
+  const [popupBanner, setPopupBanner] = useState(null);
+  const [popupVisible, setPopupVisible] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
@@ -151,6 +155,48 @@ export default function StudentDashboardScreen() {
 
   useEffect(() => {
     loadDashboardData(false);
+  }, [token]);
+
+  // Long Popup Ad Banner (shows at most once every 5 hours when student opens Home)
+  useEffect(() => {
+    if (!token) return;
+    let mounted = true;
+    const FIVE_HOURS_MS = 5 * 60 * 60 * 1000;
+    const STORAGE_KEY = 'studyhack_popup_ad_last_shown_v1';
+
+    (async () => {
+      try {
+        let lastStr = null;
+        if (typeof window !== 'undefined' && window.localStorage) {
+          lastStr = window.localStorage.getItem(STORAGE_KEY);
+        }
+        if (!lastStr) {
+          lastStr = await SecureStore.getItemAsync(STORAGE_KEY).catch(() => null);
+        }
+        const lastMs = Number(lastStr || 0);
+        if (lastMs && Date.now() - lastMs < FIVE_HOURS_MS) return;
+
+        const res = await apiFetch('/api/student/popup-banner', { token }).catch(() => null);
+        const pb = res?.popupBanner;
+        if (mounted && pb && pb.image_url) {
+          setPopupBanner(pb);
+          setPopupVisible(true);
+          const nowStr = String(Date.now());
+          try {
+            if (typeof window !== 'undefined' && window.localStorage) {
+              window.localStorage.setItem(STORAGE_KEY, nowStr);
+            }
+          } catch {}
+          try {
+            await SecureStore.setItemAsync(STORAGE_KEY, nowStr);
+          } catch {}
+        }
+      } catch {}
+    })();
+
+    return () => {
+      mounted = false;
+    };
   }, [token]);
 
   // Auto-scroll hero banners every 4 seconds with smooth sliding animation
@@ -553,6 +599,49 @@ export default function StudentDashboardScreen() {
           <Text style={styles.bottomNavLabel}>Settings</Text>
         </TouchableOpacity>
       </View>
+
+      {/* 7. Long Popup Ad Banner Modal (every 5 hours, X to close, only optional CTA button navigates) */}
+      <Modal
+        visible={popupVisible && Boolean(popupBanner?.image_url)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPopupVisible(false)}
+      >
+        <View style={styles.popupBackdrop}>
+          <View style={styles.popupCard}>
+            <TouchableOpacity
+              style={styles.popupCloseBtn}
+              onPress={() => setPopupVisible(false)}
+              activeOpacity={0.8}
+              accessibilityLabel="Close ad banner"
+            >
+              <Text style={styles.popupCloseText}>✕</Text>
+            </TouchableOpacity>
+
+            <Image
+              source={{ uri: popupBanner?.image_url }}
+              style={styles.popupImage}
+              resizeMode="contain"
+            />
+
+            {!!popupBanner?.cta_text && !!popupBanner?.action_route && (
+              <View style={styles.popupCtaWrap}>
+                <TouchableOpacity
+                  style={styles.popupCtaBtn}
+                  onPress={() => {
+                    const targetRoute = popupBanner.action_route;
+                    setPopupVisible(false);
+                    router.push(targetRoute);
+                  }}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.popupCtaText}>{popupBanner.cta_text}</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -798,4 +887,62 @@ const styles = StyleSheet.create({
   bottomNavItemActive: { backgroundColor: '#ecfdf5' },
   bottomNavIcon: { fontSize: 19 },
   bottomNavLabel: { fontSize: 11, fontWeight: '700', color: '#64748b' },
+
+  // Long Popup Ad Banner Modal
+  popupBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 22,
+  },
+  popupCard: {
+    width: '100%',
+    maxWidth: 360,
+    backgroundColor: '#ffffff',
+    borderRadius: 22,
+    overflow: 'hidden',
+    position: 'relative',
+    shadowColor: '#000',
+    shadowOpacity: 0.35,
+    shadowRadius: 20,
+    elevation: 12,
+  },
+  popupCloseBtn: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    zIndex: 10,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  popupCloseText: { fontSize: 16, fontWeight: '900', color: '#0f172a' },
+  popupImage: { width: '100%', height: 420, backgroundColor: '#f8fafc' },
+  popupCtaWrap: {
+    padding: 14,
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: '#f1f5f9',
+  },
+  popupCtaBtn: {
+    width: '100%',
+    backgroundColor: '#facc15',
+    paddingVertical: 13,
+    borderRadius: 24,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  popupCtaText: { fontSize: 15, fontWeight: '900', color: '#0f172a' },
 });

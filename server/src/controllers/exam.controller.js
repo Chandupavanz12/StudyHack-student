@@ -2337,5 +2337,83 @@ export async function listStudentActivities(req, res, next) {
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// LONG POPUP AD BANNERS (Interstitial Modal every 5 hours on Student Home)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function getAdminPopupBanners(req, res, next) {
+  try {
+    const { PopupBanner } = await import('../models/index.js');
+    const rows = await PopupBanner.find({}, { _id: 0, __v: 0 }).sort({ id: -1 }).lean();
+    return res.json({ success: true, popupBanners: rows || [] });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function createAdminPopupBanner(req, res, next) {
+  try {
+    const { PopupBanner } = await import('../models/index.js');
+    const { image_url, cta_text = '', action_route = '', is_active = true } = req.body || {};
+    if (!image_url || !String(image_url).trim()) {
+      return res.status(400).json({ message: 'Banner image file is required' });
+    }
+    const doc = await PopupBanner.create({
+      image_url: String(image_url).trim(),
+      cta_text: String(cta_text || '').trim(),
+      action_route: String(action_route || '').trim(),
+      is_active: Boolean(is_active),
+    });
+    return res.status(201).json({ success: true, popupBanner: doc.toObject() });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function updateAdminPopupBanner(req, res, next) {
+  try {
+    const { PopupBanner } = await import('../models/index.js');
+    const { id } = req.params;
+    const body = req.body || {};
+    const updates = {};
+    if (body.image_url !== undefined) updates.image_url = String(body.image_url).trim();
+    if (body.cta_text !== undefined) updates.cta_text = String(body.cta_text || '').trim();
+    if (body.action_route !== undefined) updates.action_route = String(body.action_route || '').trim();
+    if (body.is_active !== undefined) updates.is_active = Boolean(body.is_active);
+    updates.updated_at = new Date();
+
+    const updated = await PopupBanner.findOneAndUpdate(
+      { id: Number(id) },
+      { $set: updates },
+      { new: true, projection: { _id: 0, __v: 0 } }
+    ).lean();
+    if (!updated) return res.status(404).json({ message: 'Popup banner not found' });
+    return res.json({ success: true, popupBanner: updated });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function deleteAdminPopupBanner(req, res, next) {
+  try {
+    const { PopupBanner } = await import('../models/index.js');
+    const { id } = req.params;
+    await PopupBanner.deleteOne({ id: Number(id) });
+    return res.json({ success: true, message: 'Popup banner deleted' });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function getStudentPopupBanner(req, res, next) {
+  try {
+    const { PopupBanner } = await import('../models/index.js');
+    const banner = await PopupBanner.findOne({ is_active: true }, { _id: 0, __v: 0 }).sort({ id: -1 }).lean();
+    return res.json({ success: true, popupBanner: banner || null });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 
 
