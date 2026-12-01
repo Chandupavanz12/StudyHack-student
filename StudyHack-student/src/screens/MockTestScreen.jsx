@@ -51,6 +51,8 @@ export default function MockTestScreen() {
   const webVideoRef = useRef(null);
   const webCanvasRef = useRef(null);
   const webPreviewMountRef = useRef(null);
+  const webTestPipMountRef = useRef(null);
+  const wsRef = useRef(null);
 
   const current = questions[currentIndex];
 
@@ -284,31 +286,58 @@ export default function MockTestScreen() {
     };
   }, [cameraGranted, testStarted]);
 
-  // Hidden background live camera relay (zero DB storage, live only while attending)
+  // Real-time WebSocket live camera relay + top-right PIP mount (zero DB storage, live only while attending)
   useEffect(() => {
     if (!testStarted || !cameraGranted || loading || !test || loadError) return;
 
     let active = true;
     const resolvedTestId = testId || test?.id;
 
+    // 1. Open WebSocket stream to server
+    const wsBase = String(apiBaseUrl || '').replace(/^http/i, 'ws').replace(/\/$/, '');
+    let ws = null;
+    const connectWs = () => {
+      if (!active) return;
+      try {
+        ws = new WebSocket(`${wsBase}/ws/proctor?token=${encodeURIComponent(token || '')}&mode=student`);
+        wsRef.current = ws;
+        ws.onclose = () => {
+          if (active && !submittedRef.current) {
+            setTimeout(connectWs, 1500);
+          }
+        };
+      } catch {}
+    };
+    connectWs();
+
+    // 2. Mount live camera video element inside the top-right PIP container on Web
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       const video = document.createElement('video');
       video.setAttribute('playsinline', 'true');
       video.muted = true;
       video.autoplay = true;
-      video.style.position = 'fixed';
-      video.style.width = '16px';
-      video.style.height = '16px';
-      video.style.opacity = '0.01';
-      video.style.pointerEvents = 'none';
-      video.style.bottom = '0px';
-      video.style.right = '0px';
-      video.style.zIndex = '-1';
+      video.style.width = '100%';
+      video.style.height = '100%';
+      video.style.objectFit = 'cover';
+      video.style.transform = 'scaleX(-1)';
+      video.style.backgroundColor = '#0f172a';
       if (webStreamRef.current) {
         video.srcObject = webStreamRef.current;
         video.play().catch(() => {});
       }
-      document.body.appendChild(video);
+      if (webTestPipMountRef.current) {
+        webTestPipMountRef.current.innerHTML = '';
+        webTestPipMountRef.current.appendChild(video);
+      } else {
+        video.style.position = 'fixed';
+        video.style.width = '16px';
+        video.style.height = '16px';
+        video.style.opacity = '0.01';
+        video.style.bottom = '0px';
+        video.style.right = '0px';
+        video.style.zIndex = '-1';
+        document.body.appendChild(video);
+      }
       webVideoRef.current = video;
 
       const canvas = document.createElement('canvas');
@@ -317,7 +346,39 @@ export default function MockTestScreen() {
       webCanvasRef.current = canvas;
     }
 
-    const sendFrame = async () => {
+    const pushFrameData = async (frameDataUri) => {
+      if (!frameDataUri || !active || submittedRef.current) return;
+      const sock = wsRef.current;
+      if (sock && sock.readyState === 1) {
+        try {
+          sock.send(
+            JSON.stringify({
+              type: 'frame',
+              testId: resolvedTestId,
+              testTitle: test?.title || 'Mock Test',
+              exam: test?.exam || '',
+              frameDataUri,
+              tabSwitchCount: tabSwitchCountRef.current,
+            })
+          );
+          return;
+        } catch {}
+      }
+      await apiFetch('/api/student/proctor/frame', {
+        token,
+        method: 'POST',
+        body: {
+          testId: resolvedTestId,
+          testTitle: test?.title || 'Mock Test',
+          exam: test?.exam || '',
+          frameDataUri,
+          tabSwitchCount: tabSwitchCountRef.current,
+        },
+      }).catch(() => {});
+    };
+
+    let timerId = null;
+    const captureLoop = async () => {
       if (!active || submittedRef.current) return;
       try {
         let frameDataUri = '';
@@ -328,12 +389,12 @@ export default function MockTestScreen() {
             const ctx = c.getContext('2d');
             if (ctx) {
               ctx.drawImage(v, 0, 0, c.width, c.height);
-              frameDataUri = c.toDataURL('image/jpeg', 0.45);
+              frameDataUri = c.toDataURL('image/jpeg', 0.38);
             }
           }
         } else if (cameraRef.current && typeof cameraRef.current.takePictureAsync === 'function') {
           const photo = await cameraRef.current.takePictureAsync({
-            quality: 0.15,
+            quality: 0.12,
             base64: true,
             skipProcessing: true,
             shutterSound: false,
@@ -343,31 +404,33 @@ export default function MockTestScreen() {
           }
         }
 
-        if (frameDataUri && active && !submittedRef.current) {
-          await apiFetch('/api/student/proctor/frame', {
-            token,
-            method: 'POST',
-            body: {
-              testId: resolvedTestId,
-              testTitle: test?.title || 'Mock Test',
-              exam: test?.exam || '',
-              frameDataUri,
-              tabSwitchCount: tabSwitchCountRef.current,
-            },
-          }).catch(() => {});
+        if (frameDataUri) {
+          await pushFrameData(frameDataUri);
         }
       } catch {}
+
+      if (active && !submittedRef.current) {
+        timerId = setTimeout(captureLoop, Platform.OS === 'web' ? 120 : 100);
+      }
     };
 
-    const initialTimer = setTimeout(sendFrame, 700);
-    const frameInterval = setInterval(sendFrame, 2000);
+    timerId = setTimeout(captureLoop, 300);
 
     return () => {
       active = false;
-      clearTimeout(initialTimer);
-      clearInterval(frameInterval);
-      if (Platform.OS === 'web' && webVideoRef.current && webVideoRef.current.parentNode) {
-        webVideoRef.current.parentNode.removeChild(webVideoRef.current);
+      if (timerId) clearTimeout(timerId);
+      try {
+        if (wsRef.current && wsRef.current.readyState === 1) {
+          wsRef.current.send(JSON.stringify({ type: 'stop', testId: resolvedTestId }));
+        }
+        wsRef.current?.close();
+      } catch {}
+      wsRef.current = null;
+      if (Platform.OS === 'web') {
+        if (webTestPipMountRef.current) webTestPipMountRef.current.innerHTML = '';
+        if (webVideoRef.current && webVideoRef.current.parentNode) {
+          webVideoRef.current.parentNode.removeChild(webVideoRef.current);
+        }
         webVideoRef.current = null;
       }
     };
@@ -616,14 +679,44 @@ export default function MockTestScreen() {
         </View>
       </View>
 
-      {/* Hidden Background Camera View for Native (valid surface size inside viewport, invisible behind UI) */}
-      {Platform.OS !== 'web' && cameraGranted && ExpoCameraView && (
-        <ExpoCameraView
-          ref={cameraRef}
-          facing="front"
-          style={{ position: 'absolute', width: 120, height: 120, opacity: 0.01, bottom: 0, right: 0, zIndex: -1 }}
+      {/* Top-Right Mini Live Camera PIP so Student Can Monitor Self During Test */}
+      {cameraGranted && (
+        <View
+          style={{
+            position: 'absolute',
+            top: Platform.OS === 'android' ? Math.max(StatusBar.currentHeight || 0, 14) + 56 : 64,
+            right: 12,
+            width: 84,
+            height: 108,
+            borderRadius: 12,
+            borderWidth: 2,
+            borderColor: '#10b981',
+            backgroundColor: '#0f172a',
+            overflow: 'hidden',
+            zIndex: 50,
+            elevation: 8,
+          }}
           pointerEvents="none"
-        />
+        >
+          {Platform.OS === 'web' ? (
+            <View ref={webTestPipMountRef} style={{ flex: 1 }} />
+          ) : ExpoCameraView ? (
+            <ExpoCameraView ref={cameraRef} facing="front" style={{ flex: 1 }} />
+          ) : null}
+          <View
+            style={{
+              position: 'absolute',
+              bottom: 3,
+              left: 4,
+              backgroundColor: 'rgba(15,23,42,0.75)',
+              paddingHorizontal: 5,
+              paddingVertical: 1,
+              borderRadius: 6,
+            }}
+          >
+            <Text style={{ color: '#4ade80', fontSize: 8.5, fontWeight: '900' }}>● LIVE</Text>
+          </View>
+        </View>
       )}
 
       {/* Background Camera Monitoring Notice */}
