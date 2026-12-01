@@ -110,6 +110,7 @@ export default function StudentDashboardScreen() {
     overallAccuracy: 0,
   });
   const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [subscriptionsDisabled, setSubscriptionsDisabled] = useState([]);
   const [disabledExams, setDisabledExams] = useState([]);
   const [popupBanner, setPopupBanner] = useState(null);
@@ -291,10 +292,60 @@ export default function StudentDashboardScreen() {
     }, 180);
   }, [popupQueue, router]);
 
+  const computeUnreadNotifCount = useCallback(async (notifsList) => {
+    const list = Array.isArray(notifsList) ? notifsList : [];
+    if (list.length === 0) {
+      setUnreadCount(0);
+      return;
+    }
+    const studentKey = String(user?.id || user?._id || user?.sub || user?.email || 'default')
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, '_');
+    const READ_KEY = `studyhack_notif_last_read_v1_${studentKey}`;
+    try {
+      let raw = null;
+      if (typeof window !== 'undefined' && window.localStorage) {
+        raw = window.localStorage.getItem(READ_KEY);
+      }
+      if (!raw) {
+        raw = await SecureStore.getItemAsync(READ_KEY).catch(() => null);
+      }
+      const lastReadMs = Number(raw || 0);
+      if (!lastReadMs) {
+        setUnreadCount(list.length);
+        return;
+      }
+      const count = list.filter((n) => {
+        const ts = n?.created_at ? new Date(n.created_at).getTime() : 0;
+        return ts > lastReadMs;
+      }).length;
+      setUnreadCount(count);
+    } catch {
+      setUnreadCount(list.length);
+    }
+  }, [user?.id, user?._id, user?.sub, user?.email]);
+
+  useEffect(() => {
+    computeUnreadNotifCount(notifications);
+  }, [notifications, computeUnreadNotifCount]);
+
   useFocusEffect(
     useCallback(() => {
-      checkPopupBanner();
-    }, [checkPopupBanner])
+      checkPopupBanner(false);
+      if (token) {
+        clearApiCache('/api/student/notifications');
+        apiFetch('/api/student/notifications', { token })
+          .then((res) => {
+            if (Array.isArray(res?.notifications)) {
+              setNotifications(res.notifications);
+              computeUnreadNotifCount(res.notifications);
+            } else {
+              computeUnreadNotifCount(notifications);
+            }
+          })
+          .catch(() => computeUnreadNotifCount(notifications));
+      }
+    }, [checkPopupBanner, token, computeUnreadNotifCount])
   );
 
   // Auto-scroll hero banners every 4 seconds with smooth sliding animation
@@ -356,7 +407,11 @@ export default function StudentDashboardScreen() {
               activeOpacity={0.75}
             >
               <Text style={styles.bellIcon}>🔔</Text>
-              {notifications.length > 0 && <View style={styles.notifBadge} />}
+              {unreadCount > 0 && (
+                <View style={styles.notifBadge}>
+                  <Text style={styles.notifBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+                </View>
+              )}
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -789,7 +844,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   bellIcon: { fontSize: 17 },
-  notifBadge: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#ef4444', position: 'absolute', top: 8, right: 8 },
+  notifBadge: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    backgroundColor: '#ef4444',
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: '#ffffff',
+  },
+  notifBadgeText: {
+    color: '#ffffff',
+    fontSize: 10,
+    fontWeight: '900',
+    lineHeight: 12,
+  },
   avatarWrapper: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: '#10b981' },
   avatarCircle: { width: '100%', height: '100%', borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   avatarLetter: { fontSize: 17, fontWeight: '900', color: '#ffffff' },
