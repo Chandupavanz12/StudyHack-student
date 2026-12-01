@@ -37,6 +37,7 @@ import {
   updateProfile,
   verifyPaymentRedirect,
   verifyPaymentStudent,
+  getSocialLinksStudent,
 } from '../controllers/student.mysql.controller.js';
 
 import {
@@ -111,6 +112,7 @@ studentRouter.get('/materials', listMaterialsStudent);
 
 studentRouter.get('/profile', getProfile);
 studentRouter.put('/profile', updateProfile);
+studentRouter.get('/social-links', getSocialLinksStudent);
 
 studentRouter.post('/feedback', submitFeedback);
 

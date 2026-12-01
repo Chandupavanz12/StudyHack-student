@@ -1817,13 +1817,21 @@ export async function createTestWithQuestions(req, res, next) {
     const MockQuestion = await getMockTestQuestionModel();
 
     const isFree = body.is_free !== false && body.isFree !== false;
+    const rawMode = String(body.testMode || body.test_mode || 'practice').toLowerCase().trim();
+    const testMode = rawMode === 'live_proctored' ? 'live_proctored' : 'practice';
+    const startTime = testMode === 'live_proctored' && (body.startTime || body.start_time) ? new Date(body.startTime || body.start_time) : null;
+    const endTime = testMode === 'live_proctored' && (body.endTime || body.end_time) ? new Date(body.endTime || body.end_time) : null;
+
     const t = new MockTest({
       title,
       is_active: Boolean(isActive),
       is_free: Boolean(isFree),
+      test_mode: testMode,
+      start_time: startTime,
+      end_time: endTime,
       question_count: Number(questionCount),
       per_question_seconds: Number(perQuestionSeconds),
-      marksCorrect: Number(marksCorrect),
+      marks_correct: Number(marksCorrect),
       created_at: new Date(),
       updated_at: new Date(),
     });
@@ -1884,13 +1892,21 @@ export async function createTest(req, res, next) {
 
     const MockTest = await getMockTestModel();
     const isFree = body.is_free !== false && body.isFree !== false;
+    const rawMode = String(body.testMode || body.test_mode || 'practice').toLowerCase().trim();
+    const testMode = rawMode === 'live_proctored' ? 'live_proctored' : 'practice';
+    const startTime = testMode === 'live_proctored' && (body.startTime || body.start_time) ? new Date(body.startTime || body.start_time) : null;
+    const endTime = testMode === 'live_proctored' && (body.endTime || body.end_time) ? new Date(body.endTime || body.end_time) : null;
+
     const t = new MockTest({
       title,
       is_active: Boolean(isActive),
       is_free: Boolean(isFree),
+      test_mode: testMode,
+      start_time: startTime,
+      end_time: endTime,
       question_count: Number(questionCount),
       per_question_seconds: Number(perQuestionSeconds),
-      marksCorrect: Number(marksCorrect),
+      marks_correct: Number(marksCorrect),
       created_at: new Date(),
       updated_at: new Date(),
     });
@@ -1923,6 +1939,9 @@ export async function listTests(req, res, next) {
       title: t.title,
       displayTitle: `[Agri] ${t.title}`,
       isActive: toBool(t.is_active),
+      testMode: t.test_mode || 'practice',
+      startTime: t.start_time || null,
+      endTime: t.end_time || null,
       questionCount: t.question_count,
       perQuestionSeconds: t.per_question_seconds,
       marksCorrect: t.marks_correct,
@@ -1940,6 +1959,7 @@ export async function listTests(req, res, next) {
         if (!pool) continue;
         const r = await pool.query(`
           SELECT t.id, t.exam, t.subject, t.title, t.is_active, t.marks_correct, t.per_question_seconds,
+                 t.test_mode, t.start_time, t.end_time,
                  COUNT(q.id) as question_count
           FROM mock_tests t
           LEFT JOIN mock_questions q ON q.test_id = t.id
@@ -1958,6 +1978,9 @@ export async function listTests(req, res, next) {
               displayTitle: `[${ex.toUpperCase()}] ${row.title}`,
               subject: row.subject,
               isActive: Boolean(row.is_active),
+              testMode: row.test_mode || 'practice',
+              startTime: row.start_time || null,
+              endTime: row.end_time || null,
               questionCount: Number(row.question_count || 0),
               perQuestionSeconds: row.per_question_seconds || 30,
               marksCorrect: row.marks_correct || 4,
@@ -1987,6 +2010,25 @@ export async function updateTest(req, res, next) {
     }
     const body = { ...(req.body || {}) };
 
+    // Handle re-enable for X minutes
+    if (body.reEnableMinutes && Number(body.reEnableMinutes) > 0) {
+      const now = new Date();
+      body.isActive = true;
+      body.testMode = 'live_proctored';
+      body.startTime = now.toISOString();
+      body.endTime = new Date(now.getTime() + Number(body.reEnableMinutes) * 60000).toISOString();
+    }
+
+    const parsedMode = body.testMode !== undefined || body.test_mode !== undefined
+      ? (String(body.testMode || body.test_mode).toLowerCase() === 'live_proctored' ? 'live_proctored' : 'practice')
+      : null;
+    const parsedStart = body.startTime !== undefined || body.start_time !== undefined
+      ? (body.startTime || body.start_time ? new Date(body.startTime || body.start_time) : null)
+      : undefined;
+    const parsedEnd = body.endTime !== undefined || body.end_time !== undefined
+      ? (body.endTime || body.end_time ? new Date(body.endTime || body.end_time) : null)
+      : undefined;
+
     // 1. Try updating in PostgreSQL
     try {
       const { getPucPool, getKcetNeetPool, getPoolForExam } = await import('../config/examPgs.js');
@@ -1999,14 +2041,22 @@ export async function updateTest(req, res, next) {
             is_active = COALESCE($2, is_active),
             per_question_seconds = COALESCE($3, per_question_seconds),
             marks_correct = COALESCE($4, marks_correct),
+            test_mode = COALESCE($5, test_mode),
+            start_time = CASE WHEN $6::boolean THEN $7::timestamptz ELSE start_time END,
+            end_time = CASE WHEN $8::boolean THEN $9::timestamptz ELSE end_time END,
             updated_at = NOW()
-           WHERE id = $5
+           WHERE id = $10
            RETURNING *`,
           [
             body.title !== undefined ? body.title : null,
             body.isActive !== undefined ? Boolean(body.isActive) : null,
             body.perQuestionSeconds !== undefined ? Number(body.perQuestionSeconds) : null,
             body.marksCorrect !== undefined ? Number(body.marksCorrect) : null,
+            parsedMode,
+            parsedStart !== undefined,
+            parsedStart !== undefined ? parsedStart : null,
+            parsedEnd !== undefined,
+            parsedEnd !== undefined ? parsedEnd : null,
             numericId,
           ]
         );
@@ -2017,6 +2067,9 @@ export async function updateTest(req, res, next) {
               id: row.id,
               title: row.title,
               isActive: Boolean(row.is_active),
+              testMode: row.test_mode || 'practice',
+              startTime: row.start_time || null,
+              endTime: row.end_time || null,
               perQuestionSeconds: row.per_question_seconds || 30,
               marksCorrect: row.marks_correct || 4,
             },
@@ -2032,6 +2085,9 @@ export async function updateTest(req, res, next) {
     if (Object.prototype.hasOwnProperty.call(body, 'questionCount')) updates.question_count = Number(body.questionCount);
     if (Object.prototype.hasOwnProperty.call(body, 'perQuestionSeconds')) updates.per_question_seconds = Number(body.perQuestionSeconds);
     if (Object.prototype.hasOwnProperty.call(body, 'marksCorrect')) updates.marks_correct = Number(body.marksCorrect);
+    if (parsedMode) updates.test_mode = parsedMode;
+    if (parsedStart !== undefined) updates.start_time = parsedStart;
+    if (parsedEnd !== undefined) updates.end_time = parsedEnd;
 
     const MockTest = await getMockTestModel();
 
@@ -2048,6 +2104,9 @@ export async function updateTest(req, res, next) {
         id: t.id,
         title: t.title,
         isActive: toBool(t.is_active),
+        testMode: t.test_mode || 'practice',
+        startTime: t.start_time || null,
+        endTime: t.end_time || null,
         questionCount: t.question_count,
         perQuestionSeconds: t.per_question_seconds,
         marksCorrect: t.marks_correct,
@@ -3116,6 +3175,51 @@ export async function deleteTestQuestion(req, res, next) {
     }
 
     return res.json({ success: true });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function getSocialLinksAdmin(req, res, next) {
+  try {
+    const settingsRow = await ensureSettings();
+    const links = settingsRow?.social_links || {};
+    return res.json({
+      success: true,
+      socialLinks: {
+        whatsapp: String(links.whatsapp || ''),
+        instagram: String(links.instagram || ''),
+        youtube: String(links.youtube || ''),
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function updateSocialLinksAdmin(req, res, next) {
+  try {
+    await ensureSettings();
+    const body = req.body || {};
+    const updates = {};
+    if (body.whatsapp !== undefined) updates['social_links.whatsapp'] = String(body.whatsapp || '').trim();
+    if (body.instagram !== undefined) updates['social_links.instagram'] = String(body.instagram || '').trim();
+    if (body.youtube !== undefined) updates['social_links.youtube'] = String(body.youtube || '').trim();
+
+    if (Object.keys(updates).length > 0) {
+      updates.updated_at = new Date();
+      await Settings.updateOne({ id: 1 }, { $set: updates });
+    }
+    const row = await Settings.findOne({ id: 1 }).lean();
+    const links = row?.social_links || {};
+    return res.json({
+      success: true,
+      socialLinks: {
+        whatsapp: String(links.whatsapp || ''),
+        instagram: String(links.instagram || ''),
+        youtube: String(links.youtube || ''),
+      },
+    });
   } catch (err) {
     return next(err);
   }

@@ -3,7 +3,6 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
-  Dimensions,
   Linking,
   Platform,
   RefreshControl,
@@ -24,6 +23,7 @@ export default function ProfileScreen() {
   const router = useRouter();
 
   const [profile, setProfile] = useState(null);
+  const [socialLinks, setSocialLinks] = useState({ whatsapp: '', instagram: '', youtube: '' });
   const [editMode, setEditMode] = useState(false);
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
@@ -49,13 +49,17 @@ export default function ProfileScreen() {
   const loadProfileData = async (showSpinner = false) => {
     if (showSpinner) setLoading(true);
     try {
-      const [profRes, progRes] = await Promise.all([
+      const [profRes, progRes, socialRes] = await Promise.all([
         apiFetch('/api/student/profile', { token }).catch(() => null),
         apiFetch('/api/student/aggregated-progress', { token }).catch(() => null),
+        apiFetch('/api/student/social-links', { token }).catch(() => null),
       ]);
       if (profRes?.user) {
         setProfile(profRes.user);
         setName(profRes.user.name);
+      }
+      if (socialRes?.socialLinks) {
+        setSocialLinks(socialRes.socialLinks);
       }
       if (progRes?.exams) {
         const colorMap = {
@@ -400,6 +404,63 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           </View>
         </View>
+
+        {/* ─── 4b. Social Media Links (Only platforms added by Admin) ─────────── */}
+        {(!!socialLinks.whatsapp || !!socialLinks.instagram || !!socialLinks.youtube) && (
+          <View style={styles.sectionBlock}>
+            <Text style={styles.sectionHeaderTitle}>Connect With Us</Text>
+            <View style={styles.menuCard}>
+              {!!socialLinks.whatsapp && (
+                <TouchableOpacity
+                  style={styles.menuRow}
+                  onPress={() => Linking.openURL(socialLinks.whatsapp)}
+                  activeOpacity={0.7}
+                >
+                  <View style={[styles.menuIconBox, { backgroundColor: '#dcfce7' }]}>
+                    <Text style={styles.menuIcon}>💬</Text>
+                  </View>
+                  <View style={styles.menuInfo}>
+                    <Text style={styles.menuTitle}>WhatsApp Group</Text>
+                    <Text style={styles.menuSubtitle}>Join for live updates &amp; announcements</Text>
+                  </View>
+                  <Text style={styles.menuArrow}>→</Text>
+                </TouchableOpacity>
+              )}
+              {!!socialLinks.youtube && (
+                <TouchableOpacity
+                  style={[styles.menuRow, !!socialLinks.whatsapp && styles.menuRowBorder]}
+                  onPress={() => Linking.openURL(socialLinks.youtube)}
+                  activeOpacity={0.7}
+                >
+                  <View style={[styles.menuIconBox, { backgroundColor: '#fee2e2' }]}>
+                    <Text style={styles.menuIcon}>📺</Text>
+                  </View>
+                  <View style={styles.menuInfo}>
+                    <Text style={styles.menuTitle}>YouTube Channel</Text>
+                    <Text style={styles.menuSubtitle}>Watch classes, solutions &amp; rank lists</Text>
+                  </View>
+                  <Text style={styles.menuArrow}>→</Text>
+                </TouchableOpacity>
+              )}
+              {!!socialLinks.instagram && (
+                <TouchableOpacity
+                  style={[styles.menuRow, (!!socialLinks.whatsapp || !!socialLinks.youtube) && styles.menuRowBorder]}
+                  onPress={() => Linking.openURL(socialLinks.instagram)}
+                  activeOpacity={0.7}
+                >
+                  <View style={[styles.menuIconBox, { backgroundColor: '#fce7f3' }]}>
+                    <Text style={styles.menuIcon}>📸</Text>
+                  </View>
+                  <View style={styles.menuInfo}>
+                    <Text style={styles.menuTitle}>Instagram</Text>
+                    <Text style={styles.menuSubtitle}>Follow StudyHack updates &amp; tips</Text>
+                  </View>
+                  <Text style={styles.menuArrow}>→</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        )}
 
         {/* ─── 5. Account Security ────────────────────────────────────────────── */}
         <View style={styles.sectionBlock}>
