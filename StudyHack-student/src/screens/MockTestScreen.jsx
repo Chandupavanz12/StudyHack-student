@@ -36,6 +36,8 @@ export default function MockTestScreen() {
   const [cameraGranted, setCameraGranted] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const [startingTest, setStartingTest] = useState(false);
+  const [liveNowMs, setLiveNowMs] = useState(Date.now());
+  const serverOffsetRef = useRef(0);
   const [tabSwitchCount, setTabSwitchCount] = useState(0);
   const [switchModal, setSwitchModal] = useState({ visible: false, title: '', message: '' });
   const intervalRef = useRef(null);
@@ -87,9 +89,22 @@ export default function MockTestScreen() {
           timeout,
         ]);
         if (!alive) return;
+        if (res.serverTime) {
+          serverOffsetRef.current = Number(res.serverTime) - Date.now();
+        }
+        setLiveNowMs(Date.now() + serverOffsetRef.current);
         setTest(res.test);
         setQuestions(Array.isArray(res.questions) ? res.questions : []);
-        setSecondsLeft((res.test?.questionCount || 0) * (res.test?.perQuestionSeconds || 0));
+        const totalDurationSec = (res.test?.questionCount || 0) * (res.test?.perQuestionSeconds || 0);
+        if (res.test?.testMode === 'live_proctored' && res.test?.endTime) {
+          const remainingWindowSec = Math.max(
+            0,
+            Math.floor((new Date(res.test.endTime).getTime() - (Date.now() + serverOffsetRef.current)) / 1000)
+          );
+          setSecondsLeft(totalDurationSec > 0 ? Math.min(totalDurationSec, remainingWindowSec) : remainingWindowSec);
+        } else {
+          setSecondsLeft(totalDurationSec);
+        }
 
         // Preload images to ensure they display quickly when user navigates to them
         if (Array.isArray(res.questions)) {
@@ -189,7 +204,8 @@ export default function MockTestScreen() {
         body: { responses: mappedResponses, timeTakenSec },
       });
       const autoFlag = isAutoSwitchSubmit === true ? '&autoSubmitted=1' : '';
-      router.replace(`/student/mock-test/result?testId=${resolvedTestId}${autoFlag}`);
+      const liveFlag = testRef.current?.testMode === 'live_proctored' ? '&liveSubmitted=1' : '';
+      router.replace(`/student/mock-test/result?testId=${resolvedTestId}${liveFlag}${autoFlag}`);
     } catch (err) {
       Alert.alert('Error', err?.message || 'Failed to submit test');
       setSubmitting(false);
@@ -287,9 +303,44 @@ export default function MockTestScreen() {
     };
   }, [cameraGranted, testStarted]);
 
-  // Real-time WebSocket live camera relay + top-right PIP mount (zero DB storage, live only while attending)
+  // Silent 1-second clock tick for Live Proctored Assessments (auto-start when window opens, auto-submit when endTime reached)
+  const isLiveProctored = test?.testMode === 'live_proctored';
+  const startTimeMs = test?.startTime ? new Date(test.startTime).getTime() : 0;
+  const endTimeMs = test?.endTime ? new Date(test.endTime).getTime() : 0;
+  const isEarly = isLiveProctored && startTimeMs > 0 && liveNowMs < startTimeMs;
+  const isWindowEnded = isLiveProctored && endTimeMs > 0 && liveNowMs >= endTimeMs;
+
   useEffect(() => {
-    if (!testStarted || !cameraGranted || loading || !test || loadError) return;
+    if (!isLiveProctored || submittedRef.current) return;
+    const t = setInterval(() => {
+      setLiveNowMs(Date.now() + serverOffsetRef.current);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [isLiveProctored]);
+
+  // Auto-start Live Proctored test as soon as startTime arrives (if camera granted)
+  useEffect(() => {
+    if (isLiveProctored && !testStarted && cameraGranted && !isEarly && !isWindowEnded) {
+      const totalDurationSec = (test?.questionCount || 0) * (test?.perQuestionSeconds || 0);
+      if (endTimeMs > 0) {
+        const rem = Math.max(0, Math.floor((endTimeMs - liveNowMs) / 1000));
+        setSecondsLeft(totalDurationSec > 0 ? Math.min(totalDurationSec, rem) : rem);
+      }
+      setStartTime(Date.now());
+      setTestStarted(true);
+    }
+  }, [isLiveProctored, testStarted, cameraGranted, isEarly, isWindowEnded, endTimeMs, liveNowMs, test]);
+
+  // Auto-submit Live Proctored test immediately when endTime arrives
+  useEffect(() => {
+    if (isLiveProctored && testStarted && isWindowEnded && !submittedRef.current && !submitting) {
+      handleSubmit(false);
+    }
+  }, [isLiveProctored, testStarted, isWindowEnded, submitting, handleSubmit]);
+
+  // Real-time WebSocket live camera relay + top-right PIP mount (ONLY for Live Proctored Assessments)
+  useEffect(() => {
+    if (!isLiveProctored || !testStarted || !cameraGranted || loading || !test || loadError) return;
 
     let active = true;
     const resolvedTestId = testId || test?.id;
@@ -562,6 +613,15 @@ export default function MockTestScreen() {
     );
   }
 
+  const formatCountdown = (ms) => {
+    const totalSec = Math.max(0, Math.ceil(ms / 1000));
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+  };
+
   const imageUrl = current.imageUrl?.startsWith('http') ? current.imageUrl : `${apiBaseUrl}${current.imageUrl?.startsWith('/') ? '' : '/'}${current.imageUrl || ''}`;
   const isTextMcq =
     (test?.exam && ['puc', 'kcet', 'neet'].includes(String(test.exam).toLowerCase())) ||
@@ -619,9 +679,11 @@ export default function MockTestScreen() {
                 <Text style={{ fontSize: 13, color: '#334155', lineHeight: 19 }}>
                   • <Text style={{ fontWeight: '700' }}>Answered Indication:</Text> Selected options are highlighted clearly in blue/green. Unanswered questions remain unmarked until you tap an option.
                 </Text>
-                <Text style={{ fontSize: 13, color: '#334155', lineHeight: 19 }}>
-                  • <Text style={{ fontWeight: '700' }}>Mandatory Camera Access:</Text> Front camera access is required to attend this test. Live monitoring is <Text style={{ fontWeight: '700' }}>not stored</Text> in any database — it is only visible live to the administrator during the test.
-                </Text>
+                {isLiveProctored && (
+                  <Text style={{ fontSize: 13, color: '#334155', lineHeight: 19 }}>
+                    • <Text style={{ fontWeight: '700' }}>Mandatory Camera Access:</Text> Front camera access is required for this Live Proctored Assessment. Live monitoring is <Text style={{ fontWeight: '700' }}>not stored</Text> in any database — it is only visible live to the administrator during the test. Only 1 attempt is permitted.
+                  </Text>
+                )}
                 <Text style={{ fontSize: 13, color: '#334155', lineHeight: 19 }}>
                   • <Text style={{ fontWeight: '700' }}>Tab-Switching Policy:</Text> Switching tabs or leaving the app <Text style={{ fontWeight: '700', color: '#b91c1c' }}>3 times (3/3)</Text> will automatically submit your test to maintain exam integrity.
                 </Text>
@@ -630,13 +692,40 @@ export default function MockTestScreen() {
                 </Text>
               </View>
 
+              {isLiveProctored && isEarly && (
+                <View style={{ backgroundColor: '#fffbeb', borderWidth: 1, borderColor: '#fde68a', borderRadius: 14, padding: 14, gap: 4 }}>
+                  <Text style={{ fontSize: 14, fontWeight: '900', color: '#92400e' }}>
+                    ⏳ You are early! Waiting for test to start...
+                  </Text>
+                  <Text style={{ fontSize: 13, color: '#78350f', fontWeight: '600' }}>
+                    Starts in: <Text style={{ fontWeight: '900', fontSize: 15 }}>{formatCountdown(startTimeMs - liveNowMs)}</Text>
+                  </Text>
+                  <Text style={{ fontSize: 11.5, color: '#92400e' }}>
+                    Grant camera access below — the test will start automatically when the countdown reaches 00:00.
+                  </Text>
+                </View>
+              )}
+
               {!!cameraError && (
                 <View style={{ backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fecaca', borderRadius: 12, padding: 12 }}>
                   <Text style={{ color: '#b91c1c', fontSize: 13, fontWeight: '700' }}>📷 {cameraError}</Text>
                 </View>
               )}
 
-              {!cameraGranted && (
+              {!isLiveProctored ? (
+                <TouchableOpacity
+                  onPress={() => {
+                    setStartTime(Date.now());
+                    setTestStarted(true);
+                  }}
+                  style={{ backgroundColor: '#059669', paddingVertical: 15, borderRadius: 14, alignItems: 'center', marginTop: 4 }}
+                  activeOpacity={0.85}
+                >
+                  <Text style={{ color: '#fff', fontSize: 15, fontWeight: '900' }}>
+                    🚀 Start Practice Test
+                  </Text>
+                </TouchableOpacity>
+              ) : !cameraGranted ? (
                 <TouchableOpacity
                   onPress={handleGrantCameraAccess}
                   disabled={startingTest}
@@ -644,26 +733,26 @@ export default function MockTestScreen() {
                   activeOpacity={0.85}
                 >
                   <Text style={{ color: '#fff', fontSize: 15, fontWeight: '900' }}>
-                    {startingTest ? 'Requesting Camera Access...' : '📷 Grant Camera Access & Preview'}
+                    {startingTest ? 'Requesting Camera Access...' : isEarly ? '📷 Grant Camera Access & Wait' : '📷 Grant Camera Access & Preview'}
                   </Text>
                 </TouchableOpacity>
-              )}
+              ) : null}
             </View>
           </View>
         </ScrollView>
       )}
 
-      {/* 2. Single Persistent Camera Container (BELOW instructions during preview -> TOP-RIGHT monitoring bar during test) */}
-      {cameraGranted && (
+      {/* 2. Single Persistent Camera Container (ONLY for Live Proctored Assessments) */}
+      {isLiveProctored && cameraGranted && (
         <View
           style={
             testStarted
               ? {
-                  backgroundColor: '#ecfdf5',
+                  backgroundColor: tabSwitchCount > 0 ? '#fef2f2' : '#f8fafc',
                   borderBottomWidth: 1,
-                  borderBottomColor: '#a7f3d0',
+                  borderBottomColor: tabSwitchCount > 0 ? '#fecaca' : '#e2e8f0',
                   paddingHorizontal: 12,
-                  paddingVertical: 8,
+                  paddingVertical: 6,
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -681,19 +770,23 @@ export default function MockTestScreen() {
         >
           {testStarted ? (
             <View style={{ flex: 1, gap: 4 }}>
-              <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#065f46' }}>
-                📷 Camera monitoring is active in the background to maintain test integrity.
-              </Text>
               {tabSwitchCount > 0 && (
                 <Text style={{ fontSize: 11.5, fontWeight: '800', color: tabSwitchCount >= 2 ? '#b91c1c' : '#92400e' }}>
                   ⚠️ Tab Switch Warning ({tabSwitchCount}/3): 3 switches will auto-submit your test.
+                </Text>
+              )}
+              {endTimeMs > 0 && (
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#475569' }}>
+                  ⏱️ Window closes in {formatCountdown(endTimeMs - liveNowMs)}
                 </Text>
               )}
             </View>
           ) : (
             <View style={{ backgroundColor: '#ecfdf5', borderWidth: 1, borderColor: '#a7f3d0', borderRadius: 10, padding: 8 }}>
               <Text style={{ color: '#047857', fontSize: 12, fontWeight: '800' }}>
-                ✓ Camera Preview — Ensure your face is visible below, then tap Start Test Now.
+                {isEarly
+                  ? `✓ Camera Ready — Test will start automatically in ${formatCountdown(startTimeMs - liveNowMs)}`
+                  : '✓ Camera Preview — Ensure your face is visible below, then tap Start Test Now.'}
               </Text>
             </View>
           )}
@@ -755,14 +848,37 @@ export default function MockTestScreen() {
           {!testStarted && (
             <TouchableOpacity
               onPress={handleStartTestAfterCamera}
-              style={{ backgroundColor: '#2563eb', paddingVertical: 14, borderRadius: 14, alignItems: 'center' }}
+              disabled={isEarly}
+              style={{
+                backgroundColor: isEarly ? '#94a3b8' : '#2563eb',
+                paddingVertical: 14,
+                borderRadius: 14,
+                alignItems: 'center',
+              }}
               activeOpacity={0.85}
             >
               <Text style={{ color: '#fff', fontSize: 15, fontWeight: '900' }}>
-                🚀 Start Test Now
+                {isEarly ? `⏳ Starts in ${formatCountdown(startTimeMs - liveNowMs)}` : '🚀 Start Test Now'}
               </Text>
             </TouchableOpacity>
           )}
+        </View>
+      )}
+
+      {/* Tab-Switch Warning Bar for Practice Tests */}
+      {!isLiveProctored && testStarted && tabSwitchCount > 0 && (
+        <View
+          style={{
+            backgroundColor: tabSwitchCount >= 2 ? '#fef2f2' : '#fffbeb',
+            borderBottomWidth: 1,
+            borderBottomColor: tabSwitchCount >= 2 ? '#fecaca' : '#fde68a',
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+          }}
+        >
+          <Text style={{ fontSize: 12, fontWeight: '800', color: tabSwitchCount >= 2 ? '#b91c1c' : '#92400e' }}>
+            ⚠️ Tab Switch Warning ({tabSwitchCount}/3): Switching tabs 3 times will automatically submit your test.
+          </Text>
         </View>
       )}
 

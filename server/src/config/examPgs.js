@@ -114,11 +114,18 @@ CREATE TABLE IF NOT EXISTS mock_tests (
   passing_marks INT DEFAULT 20,
   per_question_seconds INT DEFAULT 30,
   marks_correct INT DEFAULT 4,
+  test_mode VARCHAR(30) DEFAULT 'practice',
+  start_time TIMESTAMPTZ DEFAULT NULL,
+  end_time TIMESTAMPTZ DEFAULT NULL,
   is_free BOOLEAN DEFAULT true,
   is_active BOOLEAN DEFAULT true,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE mock_tests ADD COLUMN IF NOT EXISTS test_mode VARCHAR(30) DEFAULT 'practice';
+ALTER TABLE mock_tests ADD COLUMN IF NOT EXISTS start_time TIMESTAMPTZ DEFAULT NULL;
+ALTER TABLE mock_tests ADD COLUMN IF NOT EXISTS end_time TIMESTAMPTZ DEFAULT NULL;
 
 CREATE TABLE IF NOT EXISTS mock_questions (
   id SERIAL PRIMARY KEY,

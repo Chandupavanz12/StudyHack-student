@@ -68,6 +68,11 @@ const SettingsSchema = new Schema(
     notifications_enabled: { type: Boolean, default: true },
     subscriptions_disabled: { type: [String], default: [] },
     disabled_exams: { type: [String], default: [] },
+    social_links: {
+      whatsapp: { type: String, default: '' },
+      instagram: { type: String, default: '' },
+      youtube: { type: String, default: '' },
+    },
     created_at: { type: Date, default: () => new Date() },
     updated_at: { type: Date, default: () => new Date() },
   },
@@ -459,6 +464,9 @@ const TestSchema = withNumericId(
     {
       title: { type: String, required: true },
       is_active: { type: Boolean, default: true, index: true },
+      test_mode: { type: String, default: 'practice' },
+      start_time: { type: Date, default: null },
+      end_time: { type: Date, default: null },
       question_count: { type: Number, default: 0 },
       per_question_seconds: { type: Number, default: 30 },
       marks_correct: { type: Number, default: 4 },

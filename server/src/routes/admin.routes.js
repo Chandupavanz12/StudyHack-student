@@ -44,6 +44,8 @@ import {
   getFeedbacks,
   getMenus,
   getSettings,
+  getSocialLinksAdmin,
+  updateSocialLinksAdmin,
   getTestQuestions,
   listExamCentres,
   listExamCentreYears,
@@ -239,6 +241,8 @@ adminRouter.delete('/tests/:id/questions/:questionId', deleteTestQuestion);
 
 adminRouter.get('/settings', getSettings);
 adminRouter.put('/settings', updateSettings);
+adminRouter.get('/social-links', getSocialLinksAdmin);
+adminRouter.put('/social-links', updateSocialLinksAdmin);
 
 adminRouter.get('/results', listResults);
 adminRouter.get('/results/export.csv', exportResultsCsv);

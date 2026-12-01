@@ -1,20 +1,27 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Alert, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Alert, Image, Linking } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { apiFetch } from '../api/client.js';
 import { API_BASE_URL as apiBaseUrl } from '../config/env';
 
+const YOUTUBE_CHANNEL_URL = 'https://youtube.com/@a1kannada-xm3eh?si=zuvZPmRXO562Clws';
+const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/HRIODNOueO7CBx4Zg5YpUC?s=cl&p=a&iam=2';
+
 export default function MockTestResultScreen() {
   const { token } = useAuth();
   const router = useRouter();
-  const { testId, autoSubmitted } = useLocalSearchParams();
+  const { testId, autoSubmitted, liveSubmitted } = useLocalSearchParams();
 
   const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(liveSubmitted !== '1');
 
   useEffect(() => {
+    if (liveSubmitted === '1') {
+      setLoading(false);
+      return;
+    }
     let alive = true;
     (async () => {
       try {
@@ -36,6 +43,77 @@ export default function MockTestResultScreen() {
     })();
     return () => { alive = false; };
   }, [token, testId]);
+
+  if (liveSubmitted === '1') {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <ScrollView contentContainerStyle={[styles.container, { paddingTop: 28 }]}>
+          {autoSubmitted === '1' && (
+            <View
+              style={{
+                backgroundColor: '#fef2f2',
+                borderWidth: 1,
+                borderColor: '#fecaca',
+                borderRadius: 14,
+                padding: 14,
+                gap: 4,
+              }}
+            >
+              <Text style={{ fontSize: 14, fontWeight: '900', color: '#b91c1c' }}>
+                ⚠️ Test Automatically Submitted (3/3 Tab Switches)
+              </Text>
+              <Text style={{ fontSize: 12.5, color: '#7f1d1d', lineHeight: 18 }}>
+                Your test was automatically submitted because you switched tabs or apps 3 times. This policy helps maintain the integrity of the test.
+              </Text>
+            </View>
+          )}
+
+          <View style={[styles.card, { padding: 22, gap: 14, alignItems: 'center' }]}>
+            <Text style={{ fontSize: 44 }}>🎉</Text>
+            <Text style={{ fontSize: 21, fontWeight: '900', color: '#0f172a', textAlign: 'center' }}>
+              Thank You for Attending the Test!
+            </Text>
+            <Text style={{ fontSize: 14, color: '#334155', textAlign: 'center', lineHeight: 21 }}>
+              Your responses have been submitted successfully. The result and rank list will be shared on our YouTube channel and WhatsApp group.
+            </Text>
+            <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#059669', textAlign: 'center' }}>
+              Subscribe and join below for more updates!
+            </Text>
+
+            <TouchableOpacity
+              onPress={() => Linking.openURL(YOUTUBE_CHANNEL_URL)}
+              style={{ width: '100%', backgroundColor: '#dc2626', paddingVertical: 14, borderRadius: 12, alignItems: 'center', marginTop: 4 }}
+              activeOpacity={0.85}
+            >
+              <Text style={{ color: '#fff', fontSize: 15, fontWeight: '900' }}>
+                📺 Subscribe to YouTube Channel
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => Linking.openURL(WHATSAPP_GROUP_URL)}
+              style={{ width: '100%', backgroundColor: '#16a34a', paddingVertical: 14, borderRadius: 12, alignItems: 'center' }}
+              activeOpacity={0.85}
+            >
+              <Text style={{ color: '#fff', fontSize: 15, fontWeight: '900' }}>
+                💬 Join WhatsApp Group
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => router.replace('/student/dashboard')}
+              style={{ width: '100%', backgroundColor: '#f1f5f9', paddingVertical: 13, borderRadius: 12, alignItems: 'center', marginTop: 4 }}
+              activeOpacity={0.85}
+            >
+              <Text style={{ color: '#0f172a', fontSize: 14, fontWeight: '800' }}>
+                ← Back to Dashboard
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
 
   if (loading) {
     return (

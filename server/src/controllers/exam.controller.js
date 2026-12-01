@@ -1652,8 +1652,15 @@ export async function createAdminExamTest(req, res, next) {
       per_question_seconds = 30,
       marks_correct = 4,
       is_free = true,
+      test_mode = 'practice',
+      start_time = null,
+      end_time = null,
       questions = [],
     } = req.body;
+
+    const normalizedMode = String(test_mode || 'practice').toLowerCase().trim() === 'live_proctored' ? 'live_proctored' : 'practice';
+    const parsedStartTime = normalizedMode === 'live_proctored' && start_time ? new Date(start_time) : null;
+    const parsedEndTime = normalizedMode === 'live_proctored' && end_time ? new Date(end_time) : null;
 
     const normalizedExam = String(exam || '').toLowerCase().trim();
     if (!['puc', 'kcet', 'neet'].includes(normalizedExam)) {
@@ -1667,8 +1674,9 @@ export async function createAdminExamTest(req, res, next) {
     const testResult = await pool.query(
       `INSERT INTO mock_tests (
         exam, subject, title, instructions, duration_minutes, 
-        total_marks, passing_marks, per_question_seconds, marks_correct, is_free, is_active
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true)
+        total_marks, passing_marks, per_question_seconds, marks_correct, is_free, is_active,
+        test_mode, start_time, end_time
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true, $11, $12, $13)
       RETURNING *`,
       [
         normalizedExam,
@@ -1681,6 +1689,9 @@ export async function createAdminExamTest(req, res, next) {
         Number(per_question_seconds),
         Number(marks_correct),
         Boolean(is_free),
+        normalizedMode,
+        parsedStartTime,
+        parsedEndTime,
       ]
     );
 

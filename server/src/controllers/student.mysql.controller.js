@@ -1754,6 +1754,28 @@ export async function startTest(req, res, next) {
         }
       }
 
+      const pgMode = String(pgTest.test_mode || 'practice').toLowerCase() === 'live_proctored' ? 'live_proctored' : 'practice';
+      if (pgMode === 'live_proctored') {
+        const MockResult = await getMockResultModel();
+        const existingPg = await foundPool.query(
+          'SELECT id FROM mock_results WHERE user_id = $1 AND test_id = $2 LIMIT 1',
+          [userId, Number(testId)]
+        ).catch(() => ({ rows: [] }));
+        const existingMongo = await MockResult.findOne({ user_id: userId, test_id: Number(testId) }).select({ id: 1 }).lean();
+        if (existingPg.rows.length > 0 || existingMongo) {
+          return res.status(403).json({
+            code: 'ALREADY_ATTEMPTED',
+            message: 'You have already attended this Live Proctored Assessment. Only one attempt is permitted.',
+          });
+        }
+        if (pgTest.end_time && Date.now() > new Date(pgTest.end_time).getTime()) {
+          return res.status(403).json({
+            code: 'TEST_ENDED',
+            message: 'This Live Proctored Assessment has ended.',
+          });
+        }
+      }
+
       const questions = pgQuestions.map((q, idx) => ({
         index: idx,
         id: q.id,
@@ -1771,6 +1793,9 @@ export async function startTest(req, res, next) {
           title: pgTest.title,
           exam: pgTest.exam,
           subject: pgTest.subject,
+          testMode: pgMode,
+          startTime: pgTest.start_time || null,
+          endTime: pgTest.end_time || null,
           questionCount: questions.length,
           durationMinutes: pgTest.duration_minutes || 30,
           perQuestionSeconds: pgTest.per_question_seconds || 30,
@@ -1780,6 +1805,24 @@ export async function startTest(req, res, next) {
         questions,
         serverTime: Date.now(),
       });
+    }
+
+    const mongoMode = String(test.test_mode || 'practice').toLowerCase() === 'live_proctored' ? 'live_proctored' : 'practice';
+    if (mongoMode === 'live_proctored') {
+      const MockResult = await getMockResultModel();
+      const existing = await MockResult.findOne({ user_id: Number(req.user.sub), test_id: Number(testId) }).select({ id: 1 }).lean();
+      if (existing) {
+        return res.status(403).json({
+          code: 'ALREADY_ATTEMPTED',
+          message: 'You have already attended this Live Proctored Assessment. Only one attempt is permitted.',
+        });
+      }
+      if (test.end_time && Date.now() > new Date(test.end_time).getTime()) {
+        return res.status(403).json({
+          code: 'TEST_ENDED',
+          message: 'This Live Proctored Assessment has ended.',
+        });
+      }
     }
 
     // Fetch questions using aggregation to check for image presence without downloading 12MB of base64 data
@@ -1876,6 +1919,9 @@ export async function startTest(req, res, next) {
       test: {
         id: test.id,
         title: test.title,
+        testMode: mongoMode,
+        startTime: test.start_time || null,
+        endTime: test.end_time || null,
         questionCount: test.question_count,
         perQuestionSeconds: test.per_question_seconds,
         marksCorrect: test.marks_correct,
@@ -2004,6 +2050,7 @@ export async function submitTest(req, res, next) {
       }
 
       return res.json({
+        testMode: pgTest.test_mode || 'practice',
         result: {
           id: inserted._id || inserted.id,
           testId: Number(testId),
@@ -2100,6 +2147,7 @@ export async function submitTest(req, res, next) {
     const rank = Number(betterCount || 0) + 1;
 
     return res.status(201).json({
+      testMode: test?.test_mode || 'practice',
       result: {
         id: inserted.id,
         score,
@@ -2932,5 +2980,22 @@ export async function serveRazorpayCheckoutHtml(req, res) {
   `;
   res.setHeader('Content-Type', 'text/html');
   res.send(html);
+}
+
+export async function getSocialLinksStudent(req, res, next) {
+  try {
+    const settingsRow = await ensureSettings();
+    const links = settingsRow?.social_links || {};
+    return res.json({
+      success: true,
+      socialLinks: {
+        whatsapp: String(links.whatsapp || '').trim(),
+        instagram: String(links.instagram || '').trim(),
+        youtube: String(links.youtube || '').trim(),
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
 }
 
