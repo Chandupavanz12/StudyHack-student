@@ -1701,6 +1701,9 @@ export async function listActiveTests(req, res, next) {
         questionCount: t.question_count,
         perQuestionSeconds: t.per_question_seconds,
         marksCorrect: t.marks_correct,
+        testMode: t.test_mode || 'practice',
+        startTime: t.start_time || null,
+        endTime: t.end_time || null,
         isFree,
         locked,
       };

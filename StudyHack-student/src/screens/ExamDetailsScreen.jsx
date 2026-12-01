@@ -137,6 +137,14 @@ export default function ExamDetailsScreen() {
   const [materials, setMaterials] = useState(cachedData?.materials || []);
   const [pyqs, setPyqs] = useState(cachedData?.pyqs || []);
   const [tests, setTests] = useState(cachedData?.tests || []);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const hasLive = tests.some((t) => String(t.testMode || '').toLowerCase() === 'live_proctored' && t.endTime);
+    if (!hasLive) return;
+    const id = setInterval(() => setNowMs(Date.now()), 5000);
+    return () => clearInterval(id);
+  }, [tests]);
   const [plans, setPlans] = useState(cachedData?.plans || []);
   const [activePlanCodes, setActivePlanCodes] = useState(cachedData?.activePlanCodes || []);
   const [isSubscribed, setIsSubscribed] = useState(cachedData?.isSubscribed || false);
@@ -263,7 +271,7 @@ export default function ExamDetailsScreen() {
           apiFetch('/api/student/aggregated-progress', { token }).catch(() => null),
           apiFetch(`/api/student/exam/materials?exam=${examId}`, { token }).catch(() => null),
           apiFetch(`/api/student/exam/pyqs?exam=${examId}`, { token }).catch(() => null),
-          apiFetch(`/api/student/exam/tests?exam=${examId}`, { token }).catch(() => null),
+          apiFetch(`/api/student/exam/tests?exam=${examId}`, { token, noCache: true }).catch(() => null),
           apiFetch(`/api/student/exam/plans?exam=${examId}`, { token }).catch(() => null),
         ]);
 
@@ -892,9 +900,13 @@ export default function ExamDetailsScreen() {
           const displayedMaterials = materials.filter(
             (item) => isAll || !item.subject || item.subject.toLowerCase() === selectedSubject.toLowerCase()
           );
-          const displayedTests = tests.filter(
-            (test) => isAll || !test.subject || test.subject.toLowerCase() === selectedSubject.toLowerCase()
-          );
+          const displayedTests = tests.filter((test) => {
+            if (String(test.testMode || '').toLowerCase() === 'live_proctored' && test.endTime) {
+              const endMs = new Date(test.endTime).getTime();
+              if (Number.isFinite(endMs) && nowMs > endMs) return false;
+            }
+            return isAll || !test.subject || test.subject.toLowerCase() === selectedSubject.toLowerCase();
+          });
           const displayedPyqs = pyqs.filter(
             (pyq) => isAll || !pyq.subject || pyq.subject.toLowerCase() === selectedSubject.toLowerCase()
           );
