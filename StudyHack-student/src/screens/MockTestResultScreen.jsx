@@ -9,7 +9,7 @@ import { API_BASE_URL as apiBaseUrl } from '../config/env';
 export default function MockTestResultScreen() {
   const { token } = useAuth();
   const router = useRouter();
-  const { testId } = useLocalSearchParams();
+  const { testId, autoSubmitted } = useLocalSearchParams();
 
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -76,6 +76,26 @@ export default function MockTestResultScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.container}>
+        {autoSubmitted === '1' && (
+          <View
+            style={{
+              backgroundColor: '#fef2f2',
+              borderWidth: 1,
+              borderColor: '#fecaca',
+              borderRadius: 14,
+              padding: 14,
+              gap: 4,
+            }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: '900', color: '#b91c1c' }}>
+              ⚠️ Test Automatically Submitted (3/3 Tab Switches)
+            </Text>
+            <Text style={{ fontSize: 12.5, color: '#7f1d1d', lineHeight: 18 }}>
+              Your test was automatically submitted because you switched tabs or apps 3 times. This policy helps maintain the integrity of the test.
+            </Text>
+          </View>
+        )}
+
         {/* Header */}
         <View style={styles.card}>
           <View style={styles.cardBody}>

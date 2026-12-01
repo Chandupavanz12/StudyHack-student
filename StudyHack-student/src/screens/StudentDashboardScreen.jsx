@@ -19,6 +19,7 @@ import { apiFetch, clearApiCache } from '../api/client.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 
 let _popupBannersMemCache = null;
+let _notifsMemCache = null;
 
 // ─── StudyHack Logo Component ────────────────────────────────────────────────
 function StudyHackLogo() {
@@ -109,7 +110,7 @@ export default function StudentDashboardScreen() {
     totalScore: 0,
     overallAccuracy: 0,
   });
-  const [notifications, setNotifications] = useState([]);
+  const [notifications, setNotifications] = useState(() => (Array.isArray(_notifsMemCache) ? _notifsMemCache : []));
   const [unreadCount, setUnreadCount] = useState(0);
   const [subscriptionsDisabled, setSubscriptionsDisabled] = useState([]);
   const [disabledExams, setDisabledExams] = useState([]);
@@ -149,7 +150,9 @@ export default function StudentDashboardScreen() {
       }
 
       const rows = Array.isArray(notifRes?.notifications) ? notifRes.notifications : [];
+      _notifsMemCache = rows;
       setNotifications(rows);
+      computeUnreadNotifCount(rows);
     } catch (err) {
       setError(err?.message || 'Failed to load dashboard data');
     } finally {
@@ -333,10 +336,14 @@ export default function StudentDashboardScreen() {
     useCallback(() => {
       checkPopupBanner(false);
       if (token) {
+        if (Array.isArray(_notifsMemCache)) {
+          computeUnreadNotifCount(_notifsMemCache);
+        }
         clearApiCache('/api/student/notifications');
         apiFetch('/api/student/notifications', { token })
           .then((res) => {
             if (Array.isArray(res?.notifications)) {
+              _notifsMemCache = res.notifications;
               setNotifications(res.notifications);
               computeUnreadNotifCount(res.notifications);
             } else {
