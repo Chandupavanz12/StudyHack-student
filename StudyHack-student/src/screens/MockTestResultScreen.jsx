@@ -104,6 +104,25 @@ export default function MockTestResultScreen() {
           </View>
         </View>
 
+        {/* YouTube Rank List Announcement */}
+        <View
+          style={{
+            backgroundColor: '#eff6ff',
+            borderWidth: 1,
+            borderColor: '#bfdbfe',
+            borderRadius: 14,
+            padding: 14,
+            gap: 4,
+          }}
+        >
+          <Text style={{ fontSize: 14, fontWeight: '900', color: '#1e40af' }}>
+            📺 Rank List Announcement
+          </Text>
+          <Text style={{ fontSize: 13, color: '#1e3a8a', fontWeight: '600', lineHeight: 19 }}>
+            The rank list will be announced on our YouTube channel. Keep watching the channel for updates!
+          </Text>
+        </View>
+
         {/* Score Card */}
         <View style={styles.grid2}>
           <View style={styles.card}>

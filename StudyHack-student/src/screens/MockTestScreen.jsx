@@ -7,6 +7,16 @@ import { API_BASE_URL as apiBaseUrl } from '../config/env';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useBlockScreenshots } from '../hooks/useBlockScreenshots.js';
 
+let ExpoCamera = null;
+let ExpoCameraView = null;
+if (Platform.OS !== 'web') {
+  try {
+    const camMod = require('expo-camera');
+    ExpoCamera = camMod.Camera || null;
+    ExpoCameraView = camMod.CameraView || null;
+  } catch {}
+}
+
 export default function MockTestScreen() {
   useBlockScreenshots(true);
   const { id: testId } = useLocalSearchParams();
@@ -22,6 +32,10 @@ export default function MockTestScreen() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [testStarted, setTestStarted] = useState(false);
+  const [cameraGranted, setCameraGranted] = useState(false);
+  const [cameraError, setCameraError] = useState('');
+  const [startingTest, setStartingTest] = useState(false);
   const [tabSwitchCount, setTabSwitchCount] = useState(0);
   const [switchModal, setSwitchModal] = useState({ visible: false, title: '', message: '' });
   const intervalRef = useRef(null);
@@ -32,6 +46,10 @@ export default function MockTestScreen() {
   const tabSwitchCountRef = useRef(0);
   const lastSwitchTsRef = useRef(0);
   const appStateRef = useRef(AppState.currentState || 'active');
+  const cameraRef = useRef(null);
+  const webStreamRef = useRef(null);
+  const webVideoRef = useRef(null);
+  const webCanvasRef = useRef(null);
 
   const current = questions[currentIndex];
 
@@ -95,6 +113,7 @@ export default function MockTestScreen() {
   }, [testId, token]);
 
   useEffect(() => {
+    if (!testStarted) return;
     if (secondsLeft === null || secondsLeft <= 0) {
       if (secondsLeft === 0) handleSubmit();
       return;
@@ -110,7 +129,7 @@ export default function MockTestScreen() {
       });
     }, 1000);
     return () => clearInterval(intervalRef.current);
-  }, [secondsLeft]);
+  }, [testStarted, secondsLeft]);
 
   useEffect(() => {
     responsesRef.current = responses;
@@ -149,6 +168,17 @@ export default function MockTestScreen() {
         selected: currentResponses[q.id] ?? null,
       }));
       const resolvedTestId = testId || testRef.current?.id;
+      if (webStreamRef.current) {
+        try {
+          webStreamRef.current.getTracks().forEach((t) => t.stop());
+        } catch {}
+        webStreamRef.current = null;
+      }
+      await apiFetch('/api/student/proctor/stop', {
+        token,
+        method: 'POST',
+        body: { testId: resolvedTestId },
+      }).catch(() => {});
       await apiFetch(`/api/student/tests/${resolvedTestId}/submit`, {
         token,
         method: 'POST',
@@ -163,9 +193,157 @@ export default function MockTestScreen() {
     }
   }, [submitting, startTime, testId, token, router]);
 
+  const stopProctoringResources = useCallback(() => {
+    if (webStreamRef.current) {
+      try {
+        webStreamRef.current.getTracks().forEach((t) => t.stop());
+      } catch {}
+      webStreamRef.current = null;
+    }
+    const resolvedTestId = testId || testRef.current?.id;
+    if (resolvedTestId && token) {
+      apiFetch('/api/student/proctor/stop', {
+        token,
+        method: 'POST',
+        body: { testId: resolvedTestId },
+      }).catch(() => {});
+    }
+  }, [testId, token]);
+
+  useEffect(() => {
+    return () => {
+      stopProctoringResources();
+    };
+  }, [stopProctoringResources]);
+
+  const handleRequestCameraAndStart = async () => {
+    if (startingTest) return;
+    setCameraError('');
+    setStartingTest(true);
+    try {
+      if (Platform.OS === 'web') {
+        if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+          setCameraError('Camera access is mandatory to attend this test, and your browser does not support camera access.');
+          return;
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } },
+          audio: false,
+        });
+        webStreamRef.current = stream;
+      } else {
+        const reqFn = ExpoCamera?.requestCameraPermissionsAsync;
+        if (typeof reqFn !== 'function') {
+          setCameraError('Camera module is unavailable. Please enable camera support to start the test.');
+          return;
+        }
+        const { status } = await reqFn();
+        if (status !== 'granted') {
+          setCameraError('Camera access is mandatory to attend this test. Please allow camera permission and try again.');
+          return;
+        }
+      }
+      setCameraGranted(true);
+      setStartTime(Date.now());
+      setTestStarted(true);
+    } catch (err) {
+      setCameraError(err?.message || 'Camera permission denied. Camera access is mandatory to attend this test.');
+    } finally {
+      setStartingTest(false);
+    }
+  };
+
+  // Hidden background live camera relay (zero DB storage, live only while attending)
+  useEffect(() => {
+    if (!testStarted || !cameraGranted || loading || !test || loadError) return;
+
+    let active = true;
+    const resolvedTestId = testId || test?.id;
+
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const video = document.createElement('video');
+      video.setAttribute('playsinline', 'true');
+      video.muted = true;
+      video.autoplay = true;
+      video.style.position = 'fixed';
+      video.style.width = '2px';
+      video.style.height = '2px';
+      video.style.opacity = '0.01';
+      video.style.pointerEvents = 'none';
+      video.style.top = '-10px';
+      video.style.left = '-10px';
+      if (webStreamRef.current) {
+        video.srcObject = webStreamRef.current;
+        video.play().catch(() => {});
+      }
+      document.body.appendChild(video);
+      webVideoRef.current = video;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 240;
+      canvas.height = 180;
+      webCanvasRef.current = canvas;
+    }
+
+    const sendFrame = async () => {
+      if (!active || submittedRef.current) return;
+      try {
+        let frameDataUri = '';
+        if (Platform.OS === 'web') {
+          const v = webVideoRef.current;
+          const c = webCanvasRef.current;
+          if (v && c && v.readyState >= 2) {
+            const ctx = c.getContext('2d');
+            if (ctx) {
+              ctx.drawImage(v, 0, 0, c.width, c.height);
+              frameDataUri = c.toDataURL('image/jpeg', 0.45);
+            }
+          }
+        } else if (cameraRef.current && typeof cameraRef.current.takePictureAsync === 'function') {
+          const photo = await cameraRef.current.takePictureAsync({
+            quality: 0.15,
+            base64: true,
+            skipProcessing: true,
+            shutterSound: false,
+          });
+          if (photo?.base64) {
+            frameDataUri = `data:image/jpeg;base64,${photo.base64}`;
+          }
+        }
+
+        if (frameDataUri && active && !submittedRef.current) {
+          await apiFetch('/api/student/proctor/frame', {
+            token,
+            method: 'POST',
+            body: {
+              testId: resolvedTestId,
+              testTitle: test?.title || 'Mock Test',
+              exam: test?.exam || '',
+              frameDataUri,
+              tabSwitchCount: tabSwitchCountRef.current,
+            },
+          }).catch(() => {});
+        }
+      } catch {}
+    };
+
+    const initialTimer = setTimeout(sendFrame, 700);
+    const frameInterval = setInterval(sendFrame, 2000);
+
+    return () => {
+      active = false;
+      clearTimeout(initialTimer);
+      clearInterval(frameInterval);
+      if (Platform.OS === 'web' && webVideoRef.current && webVideoRef.current.parentNode) {
+        webVideoRef.current.parentNode.removeChild(webVideoRef.current);
+        webVideoRef.current = null;
+      }
+    };
+  }, [testStarted, cameraGranted, loading, test, loadError, testId, token]);
+
   // Tab / App switching detection (3 strikes -> auto-submit to maintain test integrity)
   useEffect(() => {
-    if (loading || !test || loadError) return;
+    if (!testStarted || loading || !test || loadError) return;
 
     const handleTabSwitchDetected = () => {
       if (submittedRef.current || submitting) return;
@@ -283,6 +461,77 @@ export default function MockTestScreen() {
     );
   }
 
+  if (!testStarted) {
+    return (
+      <SafeAreaView style={[styles.safeArea, { paddingTop: Platform.OS === 'android' ? Math.max(StatusBar.currentHeight || 0, 14) : 0 }]} edges={['top', 'bottom']}>
+        <ScrollView contentContainerStyle={[styles.container, { paddingBottom: 40 }]}>
+          <View style={styles.card}>
+            <View style={[styles.cardBody, { gap: 14 }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: '#059669', textTransform: 'uppercase' }}>
+                  📋 Test Instructions
+                </Text>
+                <TouchableOpacity onPress={() => router.back()} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: '#f1f5f9' }}>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155' }}>← Back</Text>
+                </TouchableOpacity>
+              </View>
+
+              <Text style={{ fontSize: 20, fontWeight: '900', color: '#0f172a' }}>{test.title}</Text>
+
+              <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+                <View style={{ flex: 1, minWidth: 95, backgroundColor: '#eff6ff', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#bfdbfe' }}>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#1e40af' }}>Questions</Text>
+                  <Text style={{ fontSize: 18, fontWeight: '900', color: '#0f172a', marginTop: 2 }}>{questions.length}</Text>
+                </View>
+                <View style={{ flex: 1, minWidth: 95, backgroundColor: '#ecfdf5', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#a7f3d0' }}>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#047857' }}>Marks / Q</Text>
+                  <Text style={{ fontSize: 18, fontWeight: '900', color: '#0f172a', marginTop: 2 }}>+{test?.marksCorrect || 4}</Text>
+                </View>
+                <View style={{ flex: 1, minWidth: 95, backgroundColor: '#fef3c7', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#fde68a' }}>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#92400e' }}>Duration</Text>
+                  <Text style={{ fontSize: 18, fontWeight: '900', color: '#0f172a', marginTop: 2 }}>{formatTime(secondsLeft)}</Text>
+                </View>
+              </View>
+
+              <View style={{ gap: 10, backgroundColor: '#f8fafc', borderRadius: 14, padding: 14, borderWidth: 1, borderColor: '#e2e8f0' }}>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: '#0f172a' }}>Important Exam Rules</Text>
+                <Text style={{ fontSize: 13, color: '#334155', lineHeight: 19 }}>
+                  • <Text style={{ fontWeight: '700' }}>Answered Indication:</Text> Selected options are highlighted clearly in blue/green. Unanswered questions remain unmarked until you tap an option.
+                </Text>
+                <Text style={{ fontSize: 13, color: '#334155', lineHeight: 19 }}>
+                  • <Text style={{ fontWeight: '700' }}>Mandatory Camera Access:</Text> Front camera access is required to attend this test. Monitoring runs silently in the background and is <Text style={{ fontWeight: '700' }}>not stored</Text> in any database — it is only visible live to the administrator during the test.
+                </Text>
+                <Text style={{ fontSize: 13, color: '#334155', lineHeight: 19 }}>
+                  • <Text style={{ fontWeight: '700' }}>Tab-Switching Policy:</Text> Switching tabs or leaving the app <Text style={{ fontWeight: '700', color: '#b91c1c' }}>3 times (3/3)</Text> will automatically submit your test to maintain exam integrity.
+                </Text>
+                <Text style={{ fontSize: 13, color: '#334155', lineHeight: 19 }}>
+                  • <Text style={{ fontWeight: '700' }}>No Screenshots:</Text> Screen capture is disabled during the test.
+                </Text>
+              </View>
+
+              {!!cameraError && (
+                <View style={{ backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fecaca', borderRadius: 12, padding: 12 }}>
+                  <Text style={{ color: '#b91c1c', fontSize: 13, fontWeight: '700' }}>📷 {cameraError}</Text>
+                </View>
+              )}
+
+              <TouchableOpacity
+                onPress={handleRequestCameraAndStart}
+                disabled={startingTest}
+                style={{ backgroundColor: '#059669', paddingVertical: 15, borderRadius: 14, alignItems: 'center', marginTop: 4 }}
+                activeOpacity={0.85}
+              >
+                <Text style={{ color: '#fff', fontSize: 15, fontWeight: '900' }}>
+                  {startingTest ? 'Requesting Camera Access...' : '📷 Grant Camera Access & Start Test'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
+
   const imageUrl = current.imageUrl?.startsWith('http') ? current.imageUrl : `${apiBaseUrl}${current.imageUrl?.startsWith('/') ? '' : '/'}${current.imageUrl || ''}`;
   const isTextMcq =
     (test?.exam && ['puc', 'kcet', 'neet'].includes(String(test.exam).toLowerCase())) ||
@@ -298,6 +547,35 @@ export default function MockTestScreen() {
             {formatTime(secondsLeft)}
           </Text>
         </View>
+      </View>
+
+      {/* Hidden Background Camera View for Native (zero test space used) */}
+      {Platform.OS !== 'web' && cameraGranted && ExpoCameraView && (
+        <ExpoCameraView
+          ref={cameraRef}
+          facing="front"
+          style={{ position: 'absolute', width: 2, height: 2, opacity: 0.01, top: -20, left: -20 }}
+          pointerEvents="none"
+        />
+      )}
+
+      {/* Background Camera Monitoring Notice */}
+      <View
+        style={{
+          backgroundColor: '#ecfdf5',
+          borderBottomWidth: 1,
+          borderBottomColor: '#a7f3d0',
+          paddingHorizontal: 14,
+          paddingVertical: 6,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+        }}
+      >
+        <Text style={{ fontSize: 13 }}>📷</Text>
+        <Text style={{ flex: 1, fontSize: 11.5, fontWeight: '700', color: '#065f46' }}>
+          Camera monitoring is active in the background to maintain test integrity.
+        </Text>
       </View>
 
       {tabSwitchCount > 0 && (

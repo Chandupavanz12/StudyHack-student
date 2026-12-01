@@ -884,6 +884,9 @@ export async function submitExamTest(req, res, next) {
       ]
     );
 
+    const { clearLiveProctorSession } = await import('./proctor.controller.js');
+    clearLiveProctorSession(userId, id);
+
     return res.json({
       success: true,
       result: {

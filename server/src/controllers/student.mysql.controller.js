@@ -1892,6 +1892,7 @@ export async function submitTest(req, res, next) {
   try {
     const { testId } = req.params;
     const userId = Number(req.user.sub);
+    import('./proctor.controller.js').then((m) => m.clearLiveProctorSession(userId, testId)).catch(() => {});
 
     const settingsRow = await ensureSettings();
     if (!toBool(settingsRow.tests_enabled)) {
