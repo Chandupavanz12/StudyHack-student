@@ -15,8 +15,10 @@ import {
   View
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { apiFetch } from '../api/client.js';
+import { apiFetch, clearApiCache } from '../api/client.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
+
+let _popupBannersMemCache = null;
 
 // ─── StudyHack Logo Component ────────────────────────────────────────────────
 function StudyHackLogo() {
@@ -160,24 +162,21 @@ export default function StudentDashboardScreen() {
   }, [token]);
 
   // Long Popup Ad Banner (per-student, per-banner 5-hr interval; immediate for new banners or admin Push)
-  const checkPopupBanner = useCallback(async () => {
+  const lastPopupFetchRef = useRef(0);
+  const checkPopupBanner = useCallback(async (forceFresh = false) => {
     if (!token) return;
     const studentKey = String(user?.id || user?._id || user?.sub || user?.email || '').trim();
     if (!studentKey) return;
 
+    const nowTs = Date.now();
+    if (!forceFresh && nowTs - lastPopupFetchRef.current < 1200) return;
+    lastPopupFetchRef.current = nowTs;
+
     const FIVE_HOURS_MS = 5 * 60 * 60 * 1000;
     const STORAGE_KEY = `studyhack_popup_ad_seen_v2_${studentKey.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
 
-    try {
-      const res = await apiFetch('/api/student/popup-banner', { token }).catch(() => null);
-      const list = Array.isArray(res?.popupBanners)
-        ? res.popupBanners
-        : res?.popupBanner
-          ? [res.popupBanner]
-          : [];
-      const activeList = list.filter((item) => item && item.image_url);
-      if (activeList.length === 0) return;
-
+    const evaluateAndShow = async (activeList) => {
+      if (!activeList || activeList.length === 0) return;
       let rawMap = null;
       if (typeof window !== 'undefined' && window.localStorage) {
         rawMap = window.localStorage.getItem(STORAGE_KEY);
@@ -225,8 +224,30 @@ export default function StudentDashboardScreen() {
       setPopupQueue(dueBanners);
       setPopupBanner(firstBanner);
       setPopupVisible(true);
+    };
+
+    try {
+      if (Array.isArray(_popupBannersMemCache) && _popupBannersMemCache.length > 0) {
+        await evaluateAndShow(_popupBannersMemCache);
+      }
+      if (forceFresh) {
+        clearApiCache('/api/student/popup-banner');
+      }
+      const res = await apiFetch('/api/student/popup-banner', { token }).catch(() => null);
+      const list = Array.isArray(res?.popupBanners)
+        ? res.popupBanners
+        : res?.popupBanner
+          ? [res.popupBanner]
+          : [];
+      const activeList = list.filter((item) => item && item.image_url);
+      _popupBannersMemCache = activeList;
+      await evaluateAndShow(activeList);
     } catch { }
   }, [token, user?.id, user?._id, user?.sub, user?.email]);
+
+  useEffect(() => {
+    checkPopupBanner(true);
+  }, [checkPopupBanner]);
 
   const handleCloseOrAdvancePopup = useCallback(async (navigateRoute = null) => {
     if (navigateRoute) {

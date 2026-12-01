@@ -2341,6 +2341,8 @@ export async function listStudentActivities(req, res, next) {
 // LONG POPUP AD BANNERS (Interstitial Modal every 5 hours on Student Home)
 // ─────────────────────────────────────────────────────────────────────────────
 
+let _popupBannersCache = null;
+
 export async function getAdminPopupBanners(req, res, next) {
   try {
     const { PopupBanner } = await import('../models/index.js');
@@ -2372,6 +2374,7 @@ export async function createAdminPopupBanner(req, res, next) {
       push_version: 1,
       pushed_at: now,
     });
+    _popupBannersCache = null;
 
     // Also store every created banner in Admin Notifications with its image
     try {
@@ -2416,6 +2419,7 @@ export async function updateAdminPopupBanner(req, res, next) {
       { new: true, projection: { _id: 0, __v: 0 } }
     ).lean();
     if (!updated) return res.status(404).json({ message: 'Popup banner not found' });
+    _popupBannersCache = null;
 
     if (body.is_active !== undefined) {
       await Notification.updateMany(
@@ -2444,6 +2448,7 @@ export async function pushAdminPopupBanner(req, res, next) {
       { new: true, projection: { _id: 0, __v: 0 } }
     ).lean();
     if (!updated) return res.status(404).json({ message: 'Popup banner not found' });
+    _popupBannersCache = null;
 
     // Ensure an Admin Notification with image exists and is bumped to the top
     try {
@@ -2492,6 +2497,7 @@ export async function deleteAdminPopupBanner(req, res, next) {
     const { PopupBanner } = await import('../models/index.js');
     const { id } = req.params;
     await PopupBanner.deleteOne({ id: Number(id) });
+    _popupBannersCache = null;
     return res.json({ success: true, message: 'Popup banner deleted' });
   } catch (err) {
     return next(err);
@@ -2500,14 +2506,22 @@ export async function deleteAdminPopupBanner(req, res, next) {
 
 export async function getStudentPopupBanner(req, res, next) {
   try {
+    if (Array.isArray(_popupBannersCache)) {
+      return res.json({
+        success: true,
+        popupBanner: _popupBannersCache[0] || null,
+        popupBanners: _popupBannersCache,
+      });
+    }
     const { PopupBanner } = await import('../models/index.js');
     const banners = await PopupBanner.find({ is_active: true }, { _id: 0, __v: 0 })
       .sort({ pushed_at: -1, id: -1 })
       .lean();
+    _popupBannersCache = banners || [];
     return res.json({
       success: true,
-      popupBanner: banners[0] || null,
-      popupBanners: banners || [],
+      popupBanner: _popupBannersCache[0] || null,
+      popupBanners: _popupBannersCache,
     });
   } catch (err) {
     return next(err);
