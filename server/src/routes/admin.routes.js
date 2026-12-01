@@ -116,6 +116,11 @@ import {
   deleteAdminPopupBanner,
 } from '../controllers/exam.controller.js';
 
+import {
+  listLiveProctorSessions,
+  flagProctorSessionCopied,
+} from '../controllers/proctor.controller.js';
+
 export const adminRouter = Router();
 
 adminRouter.use(requireAuth, requireRole('admin'));
@@ -163,6 +168,9 @@ adminRouter.post('/popup-banners', createAdminPopupBanner);
 adminRouter.put('/popup-banners/:id', updateAdminPopupBanner);
 adminRouter.post('/popup-banners/:id/push', pushAdminPopupBanner);
 adminRouter.delete('/popup-banners/:id', deleteAdminPopupBanner);
+
+adminRouter.get('/proctor/live', listLiveProctorSessions);
+adminRouter.post('/proctor/flag', flagProctorSessionCopied);
 
 adminRouter.get('/menu', getMenus);
 adminRouter.post('/menu', createMenu);

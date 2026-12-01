@@ -52,6 +52,11 @@ import {
   getStudentPopupBanner,
 } from '../controllers/exam.controller.js';
 
+import {
+  pushProctorFrame,
+  stopProctorSession,
+} from '../controllers/proctor.controller.js';
+
 export const studentRouter = Router();
 
 const paymentLimiter = simpleRateLimit({
@@ -93,6 +98,8 @@ studentRouter.get('/notifications', listNotificationsStudent);
 studentRouter.get('/tests', listActiveTests);
 studentRouter.get('/tests/:testId/start', startTest);
 studentRouter.post('/tests/:testId/submit', submitTest);
+studentRouter.post('/proctor/frame', pushProctorFrame);
+studentRouter.post('/proctor/stop', stopProctorSession);
 
 studentRouter.get('/results', myResults);
 studentRouter.get('/results/:id', resultDetails);
