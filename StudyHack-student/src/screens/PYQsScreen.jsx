@@ -8,6 +8,7 @@ import { apiFetch } from '../api/client.js';
 import ExamSelectorView, { EXAM_OPTIONS } from '../components/ExamSelectorView.jsx';
 import { API_BASE_URL as apiBaseUrl } from '../config/env';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import { useBlockScreenshots } from '../hooks/useBlockScreenshots.js';
 
 const PYQS_CLIENT_CACHE = new Map();
 
@@ -19,6 +20,7 @@ const SUBJECTS_BY_EXAM = {
 };
 
 export default function PYQsScreen() {
+  useBlockScreenshots(true);
   const { token } = useAuth();
   const router = useRouter();
   const params = useLocalSearchParams();

@@ -1,12 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Platform, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Image, Platform, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiFetch } from '../api/client.js';
 import { API_BASE_URL as apiBaseUrl } from '../config/env';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import { useBlockScreenshots } from '../hooks/useBlockScreenshots.js';
 
 export default function MockTestScreen() {
+  useBlockScreenshots(true);
   const { id: testId } = useLocalSearchParams();
   const { token } = useAuth();
   const router = useRouter();
@@ -20,8 +22,15 @@ export default function MockTestScreen() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [tabSwitchCount, setTabSwitchCount] = useState(0);
   const intervalRef = useRef(null);
   const submittedRef = useRef(false);
+  const responsesRef = useRef({});
+  const questionsRef = useRef([]);
+  const testRef = useRef(null);
+  const tabSwitchCountRef = useRef(0);
+  const lastSwitchTsRef = useRef(0);
+  const appStateRef = useRef(AppState.currentState || 'active');
 
   const current = questions[currentIndex];
 
@@ -102,6 +111,18 @@ export default function MockTestScreen() {
     return () => clearInterval(intervalRef.current);
   }, [secondsLeft]);
 
+  useEffect(() => {
+    responsesRef.current = responses;
+  }, [responses]);
+
+  useEffect(() => {
+    questionsRef.current = questions;
+  }, [questions]);
+
+  useEffect(() => {
+    testRef.current = test;
+  }, [test]);
+
   const handleSelect = useCallback((optionIndex) => {
     setResponses((r) => ({ ...r, [current.id]: optionIndex }));
   }, [current]);
@@ -114,29 +135,91 @@ export default function MockTestScreen() {
     }
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = useCallback(async (autoSwitchMsg = null) => {
     if (submitting || submittedRef.current) return;
     setSubmitting(true);
     submittedRef.current = true;
     try {
       const timeTakenSec = Math.round((Date.now() - startTime) / 1000);
-      const mappedResponses = questions.map((q) => ({
+      const currentQuestions = questionsRef.current;
+      const currentResponses = responsesRef.current;
+      const mappedResponses = currentQuestions.map((q) => ({
         specimenId: q.id,
-        selected: responses[q.id] ?? null,
+        selected: currentResponses[q.id] ?? null,
       }));
-      const resolvedTestId = testId || test?.id;
+      const resolvedTestId = testId || testRef.current?.id;
       await apiFetch(`/api/student/tests/${resolvedTestId}/submit`, {
         token,
         method: 'POST',
         body: { responses: mappedResponses, timeTakenSec },
       });
+      if (typeof autoSwitchMsg === 'string' && autoSwitchMsg) {
+        Alert.alert('Test Automatically Submitted', autoSwitchMsg);
+      }
       router.replace(`/student/mock-test/result?testId=${resolvedTestId}`);
     } catch (err) {
       Alert.alert('Error', err?.message || 'Failed to submit test');
       setSubmitting(false);
       submittedRef.current = false;
     }
-  };
+  }, [submitting, startTime, testId, token, router]);
+
+  // Tab / App switching detection (3 strikes -> auto-submit to maintain test integrity)
+  useEffect(() => {
+    if (loading || !test || loadError) return;
+
+    const handleTabSwitchDetected = () => {
+      if (submittedRef.current || submitting) return;
+      const now = Date.now();
+      if (now - lastSwitchTsRef.current < 1500) return;
+      lastSwitchTsRef.current = now;
+
+      const nextCount = tabSwitchCountRef.current + 1;
+      tabSwitchCountRef.current = nextCount;
+      setTabSwitchCount(nextCount);
+
+      if (nextCount >= 3) {
+        handleSubmit(
+          'Your test has been automatically submitted because you switched tabs/apps 3 times (3/3). This policy helps maintain the integrity of the test.'
+        );
+      } else {
+        const remaining = 3 - nextCount;
+        Alert.alert(
+          `Tab Switch Warning (${nextCount}/3)`,
+          `Switching tabs or apps is not permitted during the test. After ${remaining} more ${remaining === 1 ? 'switch' : 'switches'}, your test will be automatically submitted to maintain test integrity.`
+        );
+      }
+    };
+
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      const prev = appStateRef.current;
+      appStateRef.current = nextState;
+      if (prev === 'active' && (nextState === 'background' || nextState === 'inactive')) {
+        handleTabSwitchDetected();
+      }
+    });
+
+    let cleanupWeb = null;
+    if (Platform.OS === 'web' && typeof document !== 'undefined' && typeof window !== 'undefined') {
+      const onVisibilityChange = () => {
+        if (document.hidden) handleTabSwitchDetected();
+      };
+      const onWindowBlur = () => {
+        handleTabSwitchDetected();
+      };
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      window.addEventListener('blur', onWindowBlur);
+      cleanupWeb = () => {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        window.removeEventListener('blur', onWindowBlur);
+      };
+    }
+
+    return () => {
+      appStateSub.remove();
+      if (cleanupWeb) cleanupWeb();
+    };
+  }, [loading, test, loadError, submitting, handleSubmit]);
 
   const formatTime = (s) => {
     if (s === null) return '--:--';
@@ -203,6 +286,33 @@ export default function MockTestScreen() {
           </Text>
         </View>
       </View>
+
+      {tabSwitchCount > 0 && (
+        <View
+          style={{
+            backgroundColor: tabSwitchCount >= 2 ? '#fef2f2' : '#fffbeb',
+            borderBottomWidth: 1,
+            borderBottomColor: tabSwitchCount >= 2 ? '#fecaca' : '#fde68a',
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <Text style={{ fontSize: 15 }}>⚠️</Text>
+          <Text
+            style={{
+              flex: 1,
+              fontSize: 12,
+              fontWeight: '700',
+              color: tabSwitchCount >= 2 ? '#b91c1c' : '#92400e',
+            }}
+          >
+            Tab Switch Warning ({tabSwitchCount}/3): Switching tabs 3 times will automatically submit your test to maintain test integrity.
+          </Text>
+        </View>
+      )}
 
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.card}>
