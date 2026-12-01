@@ -28,9 +28,17 @@ export default function StudentTestsScreen() {
   );
   const [selectedSubject, setSelectedSubject] = useState('All');
   const [tests, setTests] = useState([]);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [subscriptionsDisabled, setSubscriptionsDisabled] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const hasLive = tests.some((t) => String(t.testMode || '').toLowerCase() === 'live_proctored' && t.endTime);
+    if (!hasLive) return;
+    const id = setInterval(() => setNowMs(Date.now()), 5000);
+    return () => clearInterval(id);
+  }, [tests]);
 
   useEffect(() => {
     if (params.exam) {
@@ -62,14 +70,14 @@ export default function StudentTestsScreen() {
         setError('');
         let list = [];
         if (selectedExam === 'agri') {
-          const res = await apiFetch('/api/student/tests', { token });
+          const res = await apiFetch('/api/student/tests', { token, noCache: true });
           list = Array.isArray(res?.tests) ? res.tests : [];
         } else {
           const subjParam =
             selectedSubject && selectedSubject !== 'All'
               ? `&subject=${encodeURIComponent(selectedSubject.toLowerCase())}`
               : '';
-          const res = await apiFetch(`/api/student/exam/tests?exam=${selectedExam}${subjParam}`, { token });
+          const res = await apiFetch(`/api/student/exam/tests?exam=${selectedExam}${subjParam}`, { token, noCache: true });
           list = Array.isArray(res?.tests) ? res.tests : [];
         }
         if (!alive) return;
@@ -178,9 +186,25 @@ export default function StudentTestsScreen() {
               Mock tests for {examInfo.name}{selectedSubject !== 'All' ? ` (${selectedSubject})` : ''} will appear here soon.
             </Text>
           </View>
-        ) : (
+        ) : (() => {
+          const visibleTests = tests.filter((t) => {
+            if (String(t.testMode || '').toLowerCase() === 'live_proctored' && t.endTime) {
+              const endMs = new Date(t.endTime).getTime();
+              if (Number.isFinite(endMs) && nowMs > endMs) return false;
+            }
+            return true;
+          });
+          return visibleTests.length === 0 ? (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyEmoji}>📝</Text>
+              <Text style={styles.emptyTitle}>No Mock Tests Yet</Text>
+              <Text style={styles.emptyText}>
+                Mock tests for {examInfo.name}{selectedSubject !== 'All' ? ` (${selectedSubject})` : ''} will appear here soon.
+              </Text>
+            </View>
+          ) : (
           <View style={styles.grid}>
-            {tests.map((t) => (
+            {visibleTests.map((t) => (
               <View key={t.id} style={styles.testCard}>
                 <View style={[styles.cardAccent, { backgroundColor: examInfo.color }]} />
                 <View style={styles.testCardBody}>
@@ -238,7 +262,8 @@ export default function StudentTestsScreen() {
               </View>
             ))}
           </View>
-        )}
+          );
+        })()}
       </ScrollView>
     </SafeAreaView>
   );

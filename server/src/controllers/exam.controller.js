@@ -782,6 +782,9 @@ export async function getExamTests(req, res, next) {
         passingMarks: t.passing_marks,
         perQuestionSeconds: t.per_question_seconds || 30,
         marksCorrect: t.marks_correct || 4,
+        testMode: t.test_mode || 'practice',
+        startTime: t.start_time || null,
+        endTime: t.end_time || null,
         isFree,
         locked,
       };

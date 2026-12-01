@@ -62,6 +62,7 @@ export default function MockTestScreen() {
   useEffect(() => {
     let alive = true;
     (async () => {
+      let resolvedTestId = testId;
       try {
         setLoading(true);
         setLoadError('');
@@ -71,7 +72,6 @@ export default function MockTestScreen() {
         setResponses({});
         setStartTime(Date.now());
 
-        let resolvedTestId = testId;
         if (!resolvedTestId) {
           const list = await apiFetch('/api/student/tests', { token });
           const first = list.tests?.[0];
