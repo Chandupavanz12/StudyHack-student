@@ -22,6 +22,7 @@ import { apiFetch, clearApiCache } from '../api/client.js';
 import PlansCarouselSection from '../components/PlansCarouselSection.jsx';
 import { API_BASE_URL } from '../config/env.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import { useBlockScreenshots } from '../hooks/useBlockScreenshots.js';
 
 const EXAM_CONFIG = {
   puc: {
@@ -106,11 +107,16 @@ export default function ExamDetailsScreen() {
     ['materials', 'tests', 'pyqs', 'plans'].includes(initialModule) ? initialModule : 'materials'
   ); // 'materials' | 'tests' | 'pyqs' | 'plans'
   const [selectedSubject, setSelectedSubject] = useState('All');
-  const [activities, setActivities] = useState([]);
-  const [selectedActivity, setSelectedActivity] = useState(null);
-  const [examProgress, setExamProgress] = useState({ progressPercent: 0, testsAttended: 0, avgAccuracy: 0 });
-
   const cachedData = EXAM_CLIENT_CACHE.get(examId);
+
+  // Prevent screenshots when viewing Study Materials, PYQs, or Mock Tests
+  useBlockScreenshots(view === 'content');
+
+  const [activities, setActivities] = useState(cachedData?.activities || []);
+  const [selectedActivity, setSelectedActivity] = useState(null);
+  const [examProgress, setExamProgress] = useState(
+    cachedData?.examProgress || { progressPercent: 0, testsAttended: 0, avgAccuracy: 0 }
+  );
 
   const [banners, setBanners] = useState(cachedData?.banners || [
     {
@@ -137,7 +143,7 @@ export default function ExamDetailsScreen() {
   const [justActivated, setJustActivated] = useState(false);
   const [subscriptionDisabled, setSubscriptionDisabled] = useState(cachedData?.subscriptionDisabled || false);
   const [activePlanCode, setActivePlanCode] = useState(cachedData?.activePlanCode || null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(!cachedData);
   const [fetchingContent, setFetchingContent] = useState(!cachedData);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -185,53 +191,61 @@ export default function ExamDetailsScreen() {
     return unsubscribe;
   }, [navigation, view]);
 
-  // Load Exam Data in background without blocking screen
+  // Load ALL Exam Data together before rendering dashboard so banners, packages, progress & content appear simultaneously
   const loadExamData = async (showContentSpinner = false) => {
-    if (showContentSpinner) setFetchingContent(true);
+    if (showContentSpinner) {
+      setLoading(true);
+      setFetchingContent(true);
+    }
     try {
       setError('');
-      // Load top banner, activities & exam progress for this exam
-      const [bannerRes, actRes, progRes] = await Promise.all([
-        apiFetch(`/api/student/banners?exam=${examId}`, { token }).catch(() => null),
-        apiFetch(`/api/student/activities?exam=${examId}`, { token }).catch(() => null),
-        apiFetch('/api/student/aggregated-progress', { token }).catch(() => null),
-      ]);
-      if (Array.isArray(actRes?.activities)) {
-        setActivities(actRes.activities);
-      }
-      if (Array.isArray(progRes?.exams)) {
-        const foundProg = progRes.exams.find((e) => String(e.exam).toLowerCase() === examId);
-        if (foundProg) {
-          setExamProgress({
-            progressPercent: Number(foundProg.progressPercent || 0),
-            testsAttended: Number(foundProg.testsAttended || 0),
-            avgAccuracy: Number(foundProg.avgAccuracy || 0),
-          });
-        }
-      }
-      let currentBanners = banners;
-      if (Array.isArray(bannerRes?.banners) && bannerRes.banners.length > 0) {
-        currentBanners = bannerRes.banners;
-        setBanners(currentBanners);
-      }
 
       if (examId === 'agri') {
-        // Agri practical loads existing Mongo endpoints
-        const [planRes] = await Promise.all([
+        const [bannerRes, actRes, progRes, planRes] = await Promise.all([
+          apiFetch(`/api/student/banners?exam=${examId}`, { token }).catch(() => null),
+          apiFetch(`/api/student/activities?exam=${examId}`, { token }).catch(() => null),
+          apiFetch('/api/student/aggregated-progress', { token }).catch(() => null),
           apiFetch('/api/student/premium/plans', { token }).catch(() => null),
         ]);
+
+        const nextActivities = Array.isArray(actRes?.activities) ? actRes.activities : [];
+        let nextProgress = examProgress;
+        if (Array.isArray(progRes?.exams)) {
+          const foundProg = progRes.exams.find((e) => String(e.exam).toLowerCase() === examId);
+          if (foundProg) {
+            nextProgress = {
+              progressPercent: Number(foundProg.progressPercent || 0),
+              testsAttended: Number(foundProg.testsAttended || 0),
+              avgAccuracy: Number(foundProg.avgAccuracy || 0),
+            };
+          }
+        }
+        const currentBanners =
+          Array.isArray(bannerRes?.banners) && bannerRes.banners.length > 0 ? bannerRes.banners : banners;
+
         const newPlans = Array.isArray(planRes?.plans) ? planRes.plans : [];
         const newSubscribed = Boolean(planRes?.hasActivePlan);
         const subDisabled = Boolean(planRes?.subscriptionDisabled);
         const activeCode = planRes?.activePlanCode || null;
-        const activeCodes = Array.isArray(planRes?.activePlanCodes) ? planRes.activePlanCodes : (activeCode ? [activeCode] : []);
+        const activeCodes = Array.isArray(planRes?.activePlanCodes)
+          ? planRes.activePlanCodes
+          : activeCode
+            ? [activeCode]
+            : [];
+
+        setActivities(nextActivities);
+        setExamProgress(nextProgress);
+        setBanners(currentBanners);
         setPlans(newPlans);
         setActivePlanCodes(activeCodes);
         setIsSubscribed(newSubscribed);
         setSubscriptionDisabled(subDisabled);
         setActivePlanCode(activeCode);
+
         EXAM_CLIENT_CACHE.set(examId, {
           banners: currentBanners,
+          activities: nextActivities,
+          examProgress: nextProgress,
           plans: newPlans,
           activePlanCodes: activeCodes,
           isSubscribed: newSubscribed,
@@ -242,13 +256,31 @@ export default function ExamDetailsScreen() {
           tests: [],
         });
       } else {
-        // PUC / KCET / NEET loads from Neon Postgres endpoints (fetch all subjects, filter inline in top row)
-        const [matRes, pyqRes, testRes, planRes] = await Promise.all([
+        // PUC / KCET / NEET: fetch banners, activities, progress, materials, PYQs, tests & plans all in parallel
+        const [bannerRes, actRes, progRes, matRes, pyqRes, testRes, planRes] = await Promise.all([
+          apiFetch(`/api/student/banners?exam=${examId}`, { token }).catch(() => null),
+          apiFetch(`/api/student/activities?exam=${examId}`, { token }).catch(() => null),
+          apiFetch('/api/student/aggregated-progress', { token }).catch(() => null),
           apiFetch(`/api/student/exam/materials?exam=${examId}`, { token }).catch(() => null),
           apiFetch(`/api/student/exam/pyqs?exam=${examId}`, { token }).catch(() => null),
           apiFetch(`/api/student/exam/tests?exam=${examId}`, { token }).catch(() => null),
           apiFetch(`/api/student/exam/plans?exam=${examId}`, { token }).catch(() => null),
         ]);
+
+        const nextActivities = Array.isArray(actRes?.activities) ? actRes.activities : [];
+        let nextProgress = examProgress;
+        if (Array.isArray(progRes?.exams)) {
+          const foundProg = progRes.exams.find((e) => String(e.exam).toLowerCase() === examId);
+          if (foundProg) {
+            nextProgress = {
+              progressPercent: Number(foundProg.progressPercent || 0),
+              testsAttended: Number(foundProg.testsAttended || 0),
+              avgAccuracy: Number(foundProg.avgAccuracy || 0),
+            };
+          }
+        }
+        const currentBanners =
+          Array.isArray(bannerRes?.banners) && bannerRes.banners.length > 0 ? bannerRes.banners : banners;
 
         const newMaterials = Array.isArray(matRes?.materials) ? matRes.materials : [];
         const newPyqs = Array.isArray(pyqRes?.pyqs) ? pyqRes.pyqs : [];
@@ -257,8 +289,15 @@ export default function ExamDetailsScreen() {
         const newSubscribed = Boolean(planRes?.hasActivePlan || matRes?.isSubscribed);
         const subDisabled = Boolean(planRes?.subscriptionDisabled);
         const activeCode = planRes?.activePlanCode || null;
-        const activeCodes = Array.isArray(planRes?.activePlanCodes) ? planRes.activePlanCodes : (activeCode ? [activeCode] : []);
+        const activeCodes = Array.isArray(planRes?.activePlanCodes)
+          ? planRes.activePlanCodes
+          : activeCode
+            ? [activeCode]
+            : [];
 
+        setActivities(nextActivities);
+        setExamProgress(nextProgress);
+        setBanners(currentBanners);
         setMaterials(newMaterials);
         setPyqs(newPyqs);
         setTests(newTests);
@@ -270,6 +309,8 @@ export default function ExamDetailsScreen() {
 
         EXAM_CLIENT_CACHE.set(examId, {
           banners: currentBanners,
+          activities: nextActivities,
+          examProgress: nextProgress,
           plans: newPlans,
           activePlanCodes: activeCodes,
           isSubscribed: newSubscribed,
@@ -539,6 +580,22 @@ export default function ExamDetailsScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[config.themeColor]} />}
       >
+        {loading ? (
+          <View style={{ paddingVertical: 110, alignItems: 'center', justifyContent: 'center', gap: 18 }}>
+            <ActivityIndicator
+              size="large"
+              color={config.themeColor}
+              style={{ transform: [{ scale: 1.7 }] }}
+            />
+            <Text style={{ fontSize: 16, fontWeight: '800', color: '#0f172a', marginTop: 10 }}>
+              Loading {config.name} Dashboard...
+            </Text>
+            <Text style={{ fontSize: 13, color: '#64748b', fontWeight: '500' }}>
+              Preparing banners, packages, progress &amp; study materials
+            </Text>
+          </View>
+        ) : (
+        <>
         {/* Error Notification */}
         {!!error && (
           <View style={styles.errorBanner}>
@@ -1372,6 +1429,8 @@ export default function ExamDetailsScreen() {
               onViewAllPlans={() => router.push(`/student/all-plans?exam=${examId}`)}
             />
           </View>
+        )}
+        </>
         )}
       </ScrollView>
     </SafeAreaView>

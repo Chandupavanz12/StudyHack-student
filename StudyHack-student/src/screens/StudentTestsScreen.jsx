@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiFetch } from '../api/client.js';
 import ExamSelectorView, { EXAM_OPTIONS } from '../components/ExamSelectorView.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import { useBlockScreenshots } from '../hooks/useBlockScreenshots.js';
 
 const TESTS_CLIENT_CACHE = new Map();
 
@@ -17,6 +18,7 @@ const SUBJECTS_BY_EXAM = {
 };
 
 export default function StudentTestsScreen() {
+  useBlockScreenshots(true);
   const { token } = useAuth();
   const router = useRouter();
   const params = useLocalSearchParams();
