@@ -1672,13 +1672,25 @@ export async function listActiveTests(req, res, next) {
         const MockTest = await getMockTestModel();
         return MockTest.find({ is_active: true, question_count: { $gt: 0 } })
           .sort({ created_at: -1, id: -1 })
-          .select({ id: 1, title: 1, is_active: 1, is_free: 1, question_count: 1, per_question_seconds: 1, marks_correct: 1 })
+          .select({ id: 1, title: 1, is_active: 1, is_free: 1, question_count: 1, per_question_seconds: 1, marks_correct: 1, test_mode: 1, start_time: 1, end_time: 1 })
           .lean();
       }),
     ]);
     const isSubscribed = Boolean(accessChecks[0] || accessChecks[1] || accessChecks[2]);
 
-    const tests = (rows || []).map((t) => {
+    const nowMs = Date.now();
+    const visibleRows = (rows || []).filter((t) => {
+      const mode = String(t.test_mode || 'practice').toLowerCase();
+      if (mode === 'live_proctored' && t.end_time) {
+        const endMs = new Date(t.end_time).getTime();
+        if (Number.isFinite(endMs) && nowMs > endMs) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    const tests = visibleRows.map((t) => {
       const isFree = t.is_free === true || t.is_free === null || t.is_free === undefined ? (t.is_free !== false) : false;
       const bulkUnlocked = isItemUnlockedByBulk(bulkItems, 'tests', 'agri', t.id);
       const locked = !isFree && !isSubscribed && !bulkUnlocked;

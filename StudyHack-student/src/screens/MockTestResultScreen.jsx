@@ -12,7 +12,7 @@ const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/HRIODNOueO7CBx4Zg5YpUC?s=c
 export default function MockTestResultScreen() {
   const { token } = useAuth();
   const router = useRouter();
-  const { testId, autoSubmitted, liveSubmitted } = useLocalSearchParams();
+  const { testId, autoSubmitted, liveSubmitted, alreadyCompleted } = useLocalSearchParams();
 
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(liveSubmitted !== '1');
@@ -69,12 +69,16 @@ export default function MockTestResultScreen() {
           )}
 
           <View style={[styles.card, { padding: 22, gap: 14, alignItems: 'center' }]}>
-            <Text style={{ fontSize: 44 }}>🎉</Text>
+            <Text style={{ fontSize: 44 }}>{alreadyCompleted === '1' ? '✅' : '🎉'}</Text>
             <Text style={{ fontSize: 21, fontWeight: '900', color: '#0f172a', textAlign: 'center' }}>
-              Thank You for Attending the Test!
+              {alreadyCompleted === '1'
+                ? 'You Have Already Completed the Test'
+                : 'Thank You for Attending the Test!'}
             </Text>
             <Text style={{ fontSize: 14, color: '#334155', textAlign: 'center', lineHeight: 21 }}>
-              Your responses have been submitted successfully. The result and rank list will be shared on our YouTube channel and WhatsApp group.
+              {alreadyCompleted === '1'
+                ? 'You have already submitted your responses for this test. The result and rank list will be shared on our YouTube channel and WhatsApp group.'
+                : 'Your responses have been submitted successfully. The result and rank list will be shared on our YouTube channel and WhatsApp group.'}
             </Text>
             <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#059669', textAlign: 'center' }}>
               Subscribe and join below for more updates!

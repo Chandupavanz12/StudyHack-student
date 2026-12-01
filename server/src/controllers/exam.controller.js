@@ -754,7 +754,19 @@ export async function getExamTests(req, res, next) {
       userId ? getUserBulkAllowedItems(userId) : Promise.resolve(null),
     ]);
 
-    const tests = rows.map((t) => {
+    const nowMs = Date.now();
+    const visibleRows = (rows || []).filter((t) => {
+      const mode = String(t.test_mode || 'practice').toLowerCase();
+      if (mode === 'live_proctored' && t.end_time) {
+        const endMs = new Date(t.end_time).getTime();
+        if (Number.isFinite(endMs) && nowMs > endMs) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    const tests = visibleRows.map((t) => {
       const isFree = t.is_free === true || t.is_free === null || t.is_free === undefined ? (t.is_free !== false) : false;
       const locked = !isFree && !hasAccess && !isItemUnlockedByBulk(bulkItems, 'tests', exam, t.id);
 

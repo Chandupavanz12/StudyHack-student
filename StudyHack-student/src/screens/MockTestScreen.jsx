@@ -123,6 +123,10 @@ export default function MockTestScreen() {
         }
       } catch (err) {
         if (!alive) return;
+        if (err?.data?.code === 'ALREADY_ATTEMPTED') {
+          router.replace(`/student/mock-test/result?testId=${resolvedTestId}&liveSubmitted=1&alreadyCompleted=1`);
+          return;
+        }
         setLoadError(err?.message || 'Failed to start test');
       } finally {
         if (alive) setLoading(false);
