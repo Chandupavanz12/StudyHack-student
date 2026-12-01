@@ -403,6 +403,7 @@ export default function MockTestScreen() {
             base64: true,
             skipProcessing: true,
             shutterSound: false,
+            animateShutter: false,
           });
           if (photo?.base64) {
             frameDataUri = `data:image/jpeg;base64,${photo.base64}`;
@@ -415,7 +416,7 @@ export default function MockTestScreen() {
       } catch {}
 
       if (active && !submittedRef.current) {
-        timerId = setTimeout(captureLoop, Platform.OS === 'web' ? 120 : 450);
+        timerId = setTimeout(captureLoop, Platform.OS === 'web' ? 120 : 900);
       }
     };
 
@@ -591,119 +592,9 @@ export default function MockTestScreen() {
         </View>
       )}
 
-      {/* Single Persistent Camera + Monitoring Bar (Preview before start -> Compact Top-Right PIP during test, zero overlap) */}
-      {cameraGranted && (
-        <View
-          style={
-            testStarted
-              ? {
-                  backgroundColor: '#ecfdf5',
-                  borderBottomWidth: 1,
-                  borderBottomColor: '#a7f3d0',
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 10,
-                }
-              : {
-                  backgroundColor: '#f8fafc',
-                  paddingHorizontal: 16,
-                  paddingTop: 12,
-                  gap: 10,
-                }
-          }
-        >
-          {testStarted ? (
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#065f46' }}>
-                📷 Camera monitoring is active in the background to maintain test integrity.
-              </Text>
-              {tabSwitchCount > 0 && (
-                <Text style={{ fontSize: 11.5, fontWeight: '800', color: tabSwitchCount >= 2 ? '#b91c1c' : '#92400e' }}>
-                  ⚠️ Tab Switch Warning ({tabSwitchCount}/3): 3 switches will auto-submit your test.
-                </Text>
-              )}
-            </View>
-          ) : (
-            <View style={{ backgroundColor: '#ecfdf5', borderWidth: 1, borderColor: '#a7f3d0', borderRadius: 12, padding: 10 }}>
-              <Text style={{ color: '#047857', fontSize: 12.5, fontWeight: '800' }}>
-                ✓ Live Camera Preview — Ensure your face is clearly visible, then tap Start Test Now.
-              </Text>
-            </View>
-          )}
-
-          {/* Single Camera Instance (never unmounted between Preview and Active Test!) */}
-          <View
-            style={
-              testStarted
-                ? {
-                    width: 68,
-                    height: 86,
-                    borderRadius: 10,
-                    borderWidth: 2,
-                    borderColor: '#10b981',
-                    backgroundColor: '#0f172a',
-                    overflow: 'hidden',
-                  }
-                : {
-                    width: '100%',
-                    height: 210,
-                    borderRadius: 14,
-                    borderWidth: 2,
-                    borderColor: '#10b981',
-                    backgroundColor: '#0f172a',
-                    overflow: 'hidden',
-                  }
-            }
-          >
-            {Platform.OS === 'web' ? (
-              <View
-                ref={testStarted ? webTestPipMountRef : webPreviewMountRef}
-                style={{ flex: 1, width: '100%', height: '100%' }}
-              />
-            ) : ExpoCameraView ? (
-              <ExpoCameraView
-                ref={cameraRef}
-                facing="front"
-                onCameraReady={() => {
-                  cameraReadyRef.current = true;
-                }}
-                style={{ flex: 1 }}
-              />
-            ) : null}
-            <View
-              style={{
-                position: 'absolute',
-                bottom: 4,
-                left: 4,
-                backgroundColor: 'rgba(15,23,42,0.78)',
-                paddingHorizontal: 5,
-                paddingVertical: 1,
-                borderRadius: 6,
-              }}
-            >
-              <Text style={{ color: '#4ade80', fontSize: 8.5, fontWeight: '900' }}>● LIVE</Text>
-            </View>
-          </View>
-
-          {!testStarted && (
-            <TouchableOpacity
-              onPress={handleStartTestAfterCamera}
-              style={{ backgroundColor: '#2563eb', paddingVertical: 14, borderRadius: 14, alignItems: 'center' }}
-              activeOpacity={0.85}
-            >
-              <Text style={{ color: '#fff', fontSize: 15, fontWeight: '900' }}>
-                🚀 Start Test Now
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      )}
-
-      {!testStarted ? (
-        <ScrollView contentContainerStyle={[styles.container, { paddingBottom: 40 }]}>
+      {/* 1. Instructions ScrollView (shown FIRST above Camera Preview before test starts) */}
+      {!testStarted && (
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.container, { paddingBottom: 16 }]}>
           <View style={styles.card}>
             <View style={[styles.cardBody, { gap: 14 }]}>
               <Text style={{ fontSize: 20, fontWeight: '900', color: '#0f172a' }}>{test.title}</Text>
@@ -760,8 +651,124 @@ export default function MockTestScreen() {
             </View>
           </View>
         </ScrollView>
-      ) : (
-        <ScrollView contentContainerStyle={styles.container}>
+      )}
+
+      {/* 2. Single Persistent Camera Container (BELOW instructions during preview -> TOP-RIGHT monitoring bar during test) */}
+      {cameraGranted && (
+        <View
+          style={
+            testStarted
+              ? {
+                  backgroundColor: '#ecfdf5',
+                  borderBottomWidth: 1,
+                  borderBottomColor: '#a7f3d0',
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                }
+              : {
+                  backgroundColor: '#ffffff',
+                  borderTopWidth: 1,
+                  borderTopColor: '#e2e8f0',
+                  paddingHorizontal: 16,
+                  paddingVertical: 12,
+                  gap: 10,
+                }
+          }
+        >
+          {testStarted ? (
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#065f46' }}>
+                📷 Camera monitoring is active in the background to maintain test integrity.
+              </Text>
+              {tabSwitchCount > 0 && (
+                <Text style={{ fontSize: 11.5, fontWeight: '800', color: tabSwitchCount >= 2 ? '#b91c1c' : '#92400e' }}>
+                  ⚠️ Tab Switch Warning ({tabSwitchCount}/3): 3 switches will auto-submit your test.
+                </Text>
+              )}
+            </View>
+          ) : (
+            <View style={{ backgroundColor: '#ecfdf5', borderWidth: 1, borderColor: '#a7f3d0', borderRadius: 10, padding: 8 }}>
+              <Text style={{ color: '#047857', fontSize: 12, fontWeight: '800' }}>
+                ✓ Camera Preview — Ensure your face is visible below, then tap Start Test Now.
+              </Text>
+            </View>
+          )}
+
+          <View
+            style={
+              testStarted
+                ? {
+                    width: 68,
+                    height: 86,
+                    borderRadius: 10,
+                    borderWidth: 2,
+                    borderColor: '#10b981',
+                    backgroundColor: '#0f172a',
+                    overflow: 'hidden',
+                  }
+                : {
+                    width: '100%',
+                    height: 175,
+                    borderRadius: 14,
+                    borderWidth: 2,
+                    borderColor: '#10b981',
+                    backgroundColor: '#0f172a',
+                    overflow: 'hidden',
+                  }
+            }
+          >
+            {Platform.OS === 'web' ? (
+              <View
+                ref={testStarted ? webTestPipMountRef : webPreviewMountRef}
+                style={{ flex: 1, width: '100%', height: '100%' }}
+              />
+            ) : ExpoCameraView ? (
+              <ExpoCameraView
+                ref={cameraRef}
+                facing="front"
+                animateShutter={false}
+                onCameraReady={() => {
+                  cameraReadyRef.current = true;
+                }}
+                style={{ flex: 1 }}
+              />
+            ) : null}
+            <View
+              style={{
+                position: 'absolute',
+                bottom: 4,
+                left: 4,
+                backgroundColor: 'rgba(15,23,42,0.78)',
+                paddingHorizontal: 5,
+                paddingVertical: 1,
+                borderRadius: 6,
+              }}
+            >
+              <Text style={{ color: '#4ade80', fontSize: 8.5, fontWeight: '900' }}>● LIVE</Text>
+            </View>
+          </View>
+
+          {!testStarted && (
+            <TouchableOpacity
+              onPress={handleStartTestAfterCamera}
+              style={{ backgroundColor: '#2563eb', paddingVertical: 14, borderRadius: 14, alignItems: 'center' }}
+              activeOpacity={0.85}
+            >
+              <Text style={{ color: '#fff', fontSize: 15, fontWeight: '900' }}>
+                🚀 Start Test Now
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
+      {/* 3. Active Test Questions ScrollView */}
+      {testStarted && (
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.container}>
         <View style={styles.card}>
           <View style={styles.cardBody}>
             {/* Agri Practical Specimen Image */}
