@@ -111,7 +111,9 @@ export default function StudentDashboardScreen() {
   const [subscriptionsDisabled, setSubscriptionsDisabled] = useState([]);
   const [disabledExams, setDisabledExams] = useState([]);
   const [popupBanner, setPopupBanner] = useState(null);
+  const [popupQueue, setPopupQueue] = useState([]);
   const [popupVisible, setPopupVisible] = useState(false);
+  const popupSeenCtxRef = useRef({ storageKey: '', seenMap: {} });
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
@@ -192,7 +194,7 @@ export default function StudentDashboardScreen() {
       }
 
       const now = Date.now();
-      const dueBanner = activeList.find((pb) => {
+      const dueBanners = activeList.filter((pb) => {
         const entry = seenMap[String(pb.id)];
         if (!entry) return true; // Brand new banner for this student -> show immediately
         const currentPushVersion = Number(pb.push_version || 1);
@@ -202,12 +204,14 @@ export default function StudentDashboardScreen() {
         return !lastSeenMs || now - lastSeenMs >= FIVE_HOURS_MS; // Per-student, per-banner 5-hr interval
       });
 
-      if (!dueBanner) return;
+      if (dueBanners.length === 0) return;
 
-      seenMap[String(dueBanner.id)] = {
+      const firstBanner = dueBanners[0];
+      seenMap[String(firstBanner.id)] = {
         lastSeenMs: now,
-        pushVersion: Number(dueBanner.push_version || 1),
+        pushVersion: Number(firstBanner.push_version || 1),
       };
+      popupSeenCtxRef.current = { storageKey: STORAGE_KEY, seenMap };
       const serialized = JSON.stringify(seenMap);
       try {
         if (typeof window !== 'undefined' && window.localStorage) {
@@ -218,10 +222,53 @@ export default function StudentDashboardScreen() {
         await SecureStore.setItemAsync(STORAGE_KEY, serialized);
       } catch { }
 
-      setPopupBanner(dueBanner);
+      setPopupQueue(dueBanners);
+      setPopupBanner(firstBanner);
       setPopupVisible(true);
     } catch { }
   }, [token, user?.id, user?._id, user?.sub, user?.email]);
+
+  const handleCloseOrAdvancePopup = useCallback(async (navigateRoute = null) => {
+    if (navigateRoute) {
+      setPopupVisible(false);
+      setPopupQueue((prev) => prev.slice(1));
+      router.push(navigateRoute);
+      return;
+    }
+
+    const rest = popupQueue.slice(1);
+    if (rest.length === 0) {
+      setPopupVisible(false);
+      setPopupQueue([]);
+      setPopupBanner(null);
+      return;
+    }
+
+    const nextBanner = rest[0];
+    const { storageKey, seenMap } = popupSeenCtxRef.current;
+    if (storageKey) {
+      seenMap[String(nextBanner.id)] = {
+        lastSeenMs: Date.now(),
+        pushVersion: Number(nextBanner.push_version || 1),
+      };
+      const serialized = JSON.stringify(seenMap);
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem(storageKey, serialized);
+        }
+      } catch { }
+      try {
+        await SecureStore.setItemAsync(storageKey, serialized);
+      } catch { }
+    }
+
+    setPopupVisible(false);
+    setPopupQueue(rest);
+    setPopupBanner(nextBanner);
+    setTimeout(() => {
+      setPopupVisible(true);
+    }, 180);
+  }, [popupQueue, router]);
 
   useFocusEffect(
     useCallback(() => {
@@ -636,13 +683,13 @@ export default function StudentDashboardScreen() {
         visible={popupVisible && Boolean(popupBanner?.image_url)}
         transparent
         animationType="fade"
-        onRequestClose={() => setPopupVisible(false)}
+        onRequestClose={() => handleCloseOrAdvancePopup(null)}
       >
         <View style={styles.popupBackdrop}>
           <View style={styles.popupCard}>
             <TouchableOpacity
               style={styles.popupCloseBtn}
-              onPress={() => setPopupVisible(false)}
+              onPress={() => handleCloseOrAdvancePopup(null)}
               activeOpacity={0.8}
               accessibilityLabel="Close ad banner"
             >
@@ -659,11 +706,7 @@ export default function StudentDashboardScreen() {
               <View style={styles.popupCtaWrap}>
                 <TouchableOpacity
                   style={styles.popupCtaBtn}
-                  onPress={() => {
-                    const targetRoute = popupBanner.action_route;
-                    setPopupVisible(false);
-                    router.push(targetRoute);
-                  }}
+                  onPress={() => handleCloseOrAdvancePopup(popupBanner.action_route)}
                   activeOpacity={0.85}
                 >
                   <Text style={styles.popupCtaText}>{popupBanner.cta_text}</Text>

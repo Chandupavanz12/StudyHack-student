@@ -1394,7 +1394,7 @@ export async function listPayments(req, res, next) {
 
     const rows = await Payment.find({}, { _id: 0, __v: 0 })
       .sort({ created_at: -1, id: -1 })
-      .limit(200)
+      .limit(5000)
       .lean();
 
     const userIds = [...new Set((rows || []).map((r) => Number(r.user_id)).filter((x) => Number.isFinite(x)))];
@@ -1422,6 +1422,18 @@ export async function listPayments(req, res, next) {
       }
       if (!Array.isArray(accessModules)) accessModules = ['all'];
 
+      let paymentMethod = 'Razorpay';
+      const orderStr = String(r.razorpay_order_id || '');
+      if (orderStr.startsWith('ADMIN_') || String(planName).includes('(Admin Grant)')) {
+        paymentMethod = 'Admin Grant';
+      } else if (orderStr.startsWith('free_') || r.status === 'free') {
+        paymentMethod = 'Free / Promo';
+      } else if (r.razorpay_payment_id || orderStr.startsWith('order_')) {
+        paymentMethod = 'Razorpay';
+      } else {
+        paymentMethod = 'Online';
+      }
+
       return {
         id: r.id,
         userId: r.user_id,
@@ -1432,6 +1444,7 @@ export async function listPayments(req, res, next) {
         planName,
         accessModules,
         amountPaise: Number(r.amount_paise || 0),
+        paymentMethod,
         orderId: r.razorpay_order_id,
         paymentId: r.razorpay_payment_id,
         status: r.status,
