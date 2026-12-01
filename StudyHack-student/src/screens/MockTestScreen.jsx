@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Image, Platform, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Image, Modal, Platform, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiFetch } from '../api/client.js';
 import { API_BASE_URL as apiBaseUrl } from '../config/env';
@@ -23,6 +23,7 @@ export default function MockTestScreen() {
   const [loadError, setLoadError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [tabSwitchCount, setTabSwitchCount] = useState(0);
+  const [switchModal, setSwitchModal] = useState({ visible: false, title: '', message: '' });
   const intervalRef = useRef(null);
   const submittedRef = useRef(false);
   const responsesRef = useRef({});
@@ -135,7 +136,7 @@ export default function MockTestScreen() {
     }
   };
 
-  const handleSubmit = useCallback(async (autoSwitchMsg = null) => {
+  const handleSubmit = useCallback(async (isAutoSwitchSubmit = false) => {
     if (submitting || submittedRef.current) return;
     setSubmitting(true);
     submittedRef.current = true;
@@ -153,10 +154,8 @@ export default function MockTestScreen() {
         method: 'POST',
         body: { responses: mappedResponses, timeTakenSec },
       });
-      if (typeof autoSwitchMsg === 'string' && autoSwitchMsg) {
-        Alert.alert('Test Automatically Submitted', autoSwitchMsg);
-      }
-      router.replace(`/student/mock-test/result?testId=${resolvedTestId}`);
+      const autoFlag = isAutoSwitchSubmit === true ? '&autoSubmitted=1' : '';
+      router.replace(`/student/mock-test/result?testId=${resolvedTestId}${autoFlag}`);
     } catch (err) {
       Alert.alert('Error', err?.message || 'Failed to submit test');
       setSubmitting(false);
@@ -171,7 +170,7 @@ export default function MockTestScreen() {
     const handleTabSwitchDetected = () => {
       if (submittedRef.current || submitting) return;
       const now = Date.now();
-      if (now - lastSwitchTsRef.current < 1500) return;
+      if (now - lastSwitchTsRef.current < 1200) return;
       lastSwitchTsRef.current = now;
 
       const nextCount = tabSwitchCountRef.current + 1;
@@ -179,15 +178,15 @@ export default function MockTestScreen() {
       setTabSwitchCount(nextCount);
 
       if (nextCount >= 3) {
-        handleSubmit(
-          'Your test has been automatically submitted because you switched tabs/apps 3 times (3/3). This policy helps maintain the integrity of the test.'
-        );
+        handleSubmit(true);
       } else {
         const remaining = 3 - nextCount;
-        Alert.alert(
-          `Tab Switch Warning (${nextCount}/3)`,
-          `Switching tabs or apps is not permitted during the test. After ${remaining} more ${remaining === 1 ? 'switch' : 'switches'}, your test will be automatically submitted to maintain test integrity.`
-        );
+        const warnTitle = `Tab Switch Warning (${nextCount}/3)`;
+        const warnMsg = `Switching tabs or windows is not permitted during the test. After ${remaining} more ${remaining === 1 ? 'switch' : 'switches'}, your test will be automatically submitted to maintain the integrity of the test.`;
+        setSwitchModal({ visible: true, title: warnTitle, message: warnMsg });
+        if (Platform.OS !== 'web') {
+          Alert.alert(warnTitle, warnMsg);
+        }
       }
     };
 
@@ -201,17 +200,31 @@ export default function MockTestScreen() {
 
     let cleanupWeb = null;
     if (Platform.OS === 'web' && typeof document !== 'undefined' && typeof window !== 'undefined') {
+      let blurTimer = null;
       const onVisibilityChange = () => {
-        if (document.hidden) handleTabSwitchDetected();
+        if (document.visibilityState === 'hidden' || document.hidden) {
+          handleTabSwitchDetected();
+        }
       };
       const onWindowBlur = () => {
+        if (blurTimer) clearTimeout(blurTimer);
+        blurTimer = setTimeout(() => {
+          if (!document.hasFocus() || document.hidden) {
+            handleTabSwitchDetected();
+          }
+        }, 120);
+      };
+      const onPageHide = () => {
         handleTabSwitchDetected();
       };
       document.addEventListener('visibilitychange', onVisibilityChange);
       window.addEventListener('blur', onWindowBlur);
+      window.addEventListener('pagehide', onPageHide);
       cleanupWeb = () => {
+        if (blurTimer) clearTimeout(blurTimer);
         document.removeEventListener('visibilitychange', onVisibilityChange);
         window.removeEventListener('blur', onWindowBlur);
+        window.removeEventListener('pagehide', onPageHide);
       };
     }
 
@@ -455,6 +468,30 @@ export default function MockTestScreen() {
           </View>
         </View>
       </ScrollView>
+      <Modal
+        visible={switchModal.visible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSwitchModal({ visible: false, title: '', message: '' })}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.65)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+          <View style={{ width: '100%', maxWidth: 380, backgroundColor: '#fff', borderRadius: 20, padding: 20, borderWidth: 1, borderColor: '#fecaca' }}>
+            <Text style={{ fontSize: 17, fontWeight: '900', color: '#b91c1c', marginBottom: 8 }}>
+              ⚠️ {switchModal.title}
+            </Text>
+            <Text style={{ fontSize: 13.5, color: '#334155', lineHeight: 20, marginBottom: 16 }}>
+              {switchModal.message}
+            </Text>
+            <TouchableOpacity
+              onPress={() => setSwitchModal({ visible: false, title: '', message: '' })}
+              style={{ backgroundColor: '#dc2626', paddingVertical: 11, borderRadius: 12, alignItems: 'center' }}
+              activeOpacity={0.85}
+            >
+              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>I Understand, Resume Test</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
