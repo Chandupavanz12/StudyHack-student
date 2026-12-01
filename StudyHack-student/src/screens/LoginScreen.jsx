@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
+  Linking,
   Platform,
   StyleSheet,
   Text,
@@ -187,6 +188,27 @@ export default function LoginScreen() {
           <Text style={styles.registerLead}>New to StudyHack?</Text>
           <Text style={styles.registerAccent}>Create an Account  ›</Text>
         </View>
+      </TouchableOpacity>
+
+      {/* Support Email */}
+      <TouchableOpacity
+        onPress={() => Linking.openURL('mailto:studyhacksupport@gmail.com')}
+        activeOpacity={0.75}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 6,
+          paddingTop: 6,
+        }}
+      >
+        <Ionicons name="mail-outline" size={15} color="#059669" />
+        <Text style={{ fontSize: 12.5, color: '#64748b', fontWeight: '600' }}>
+          Support:{' '}
+          <Text style={{ color: '#059669', fontWeight: '800', textDecorationLine: 'underline' }}>
+            studyhacksupport@gmail.com
+          </Text>
+        </Text>
       </TouchableOpacity>
     </StudentAuthShell>
   );

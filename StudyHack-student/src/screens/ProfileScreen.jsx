@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Dimensions,
+  Linking,
   Platform,
   RefreshControl,
   ScrollView,
@@ -376,6 +377,24 @@ export default function ProfileScreen() {
               <View style={styles.menuInfo}>
                 <Text style={styles.menuTitle}>Feedback & Help Desk</Text>
                 <Text style={styles.menuSubtitle}>Submit suggestions or report technical issues</Text>
+              </View>
+              <Text style={styles.menuArrow}>→</Text>
+            </TouchableOpacity>
+
+            {/* Support Email */}
+            <TouchableOpacity
+              style={[styles.menuRow, styles.menuRowBorder]}
+              onPress={() => Linking.openURL('mailto:studyhacksupport@gmail.com')}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.menuIconBox, { backgroundColor: '#ecfdf5' }]}>
+                <Text style={styles.menuIcon}>📧</Text>
+              </View>
+              <View style={styles.menuInfo}>
+                <Text style={styles.menuTitle}>Support Email</Text>
+                <Text style={[styles.menuSubtitle, { color: '#059669', fontWeight: '700' }]}>
+                  studyhacksupport@gmail.com
+                </Text>
               </View>
               <Text style={styles.menuArrow}>→</Text>
             </TouchableOpacity>

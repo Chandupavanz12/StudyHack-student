@@ -44,8 +44,27 @@ export default function StudentAdminNotificationsScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>ADMIN ALERTS</Text>
-        <Text style={styles.headerSubtitle}>Official Messages from StudyHack</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.14)',
+              paddingHorizontal: 12,
+              paddingVertical: 6,
+              borderRadius: 10,
+            }}
+            activeOpacity={0.8}
+          >
+            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>← Back</Text>
+          </TouchableOpacity>
+          <View style={{ backgroundColor: '#10b981', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 }}>
+            <Text style={{ color: '#fff', fontSize: 11.5, fontWeight: '800' }}>
+              {notifications.length} {notifications.length === 1 ? 'Alert' : 'Alerts'}
+            </Text>
+          </View>
+        </View>
+        <Text style={styles.headerTitle}>📢 Admin Alerts</Text>
+        <Text style={styles.headerSubtitle}>Official announcements, banners &amp; schedule updates</Text>
       </View>
 
       {!!error && (
@@ -56,7 +75,10 @@ export default function StudentAdminNotificationsScreen() {
 
       {loading && !refreshing ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#ef4444" />
+          <ActivityIndicator size="large" color="#059669" />
+          <Text style={{ marginTop: 10, color: '#64748b', fontSize: 13.5, fontWeight: '600' }}>
+            Loading announcements...
+          </Text>
         </View>
       ) : (
         <FlatList
@@ -69,41 +91,56 @@ export default function StudentAdminNotificationsScreen() {
             setRefreshing(true);
             loadNotifications({ showLoading: false });
           }}
-          ListEmptyComponent={<Text style={styles.emptyText}>No admin notifications yet.</Text>}
+          ListEmptyComponent={
+            <View style={{ alignItems: 'center', backgroundColor: '#fff', padding: 28, borderRadius: 20, borderWidth: 1, borderColor: '#e2e8f0', marginTop: 16 }}>
+              <Text style={{ fontSize: 36, marginBottom: 8 }}>🔔</Text>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: '#0f172a' }}>No Admin Alerts Yet</Text>
+              <Text style={{ fontSize: 13, color: '#64748b', textAlign: 'center', marginTop: 4 }}>
+                Official announcements and promotional banners from StudyHack will appear here.
+              </Text>
+            </View>
+          }
           renderItem={({ item: n }) => (
             <View style={styles.card}>
-              <View style={styles.cardHeader}>
-                <View style={[styles.badge, { backgroundColor: '#ef4444' }]}>
-                  <Text style={[styles.badgeText, { color: '#fff' }]}>Admin Notice</Text>
+              <View style={[styles.cardHeader, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }]}>
+                <View style={[styles.badge, { backgroundColor: n.image_url ? '#059669' : '#ef4444', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 }]}>
+                  <Text style={[styles.badgeText, { color: '#fff', fontSize: 11, fontWeight: '800' }]}>
+                    {n.image_url ? '🖼️ Banner Notice' : '📢 Admin Notice'}
+                  </Text>
                 </View>
+                <Text style={{ fontSize: 11, color: '#64748b', fontWeight: '600' }}>
+                  {n.created_at ? new Date(n.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''}
+                </Text>
               </View>
-              <Text style={styles.title}>{n.title}</Text>
-              <Text style={styles.summary}>{n.message}</Text>
+              <Text style={[styles.title, { fontSize: 16, fontWeight: '800', color: '#0f172a' }]}>{n.title}</Text>
+              {!!n.message && (
+                <Text style={[styles.summary, { fontSize: 13.5, color: '#475569', marginTop: 4, lineHeight: 19 }]}>{n.message}</Text>
+              )}
               {!!n.image_url && (
-                <Image
-                  source={{ uri: n.image_url }}
-                  style={{ width: '100%', height: 220, borderRadius: 12, marginTop: 10, backgroundColor: '#f1f5f9' }}
-                  resizeMode="contain"
-                />
+                <View style={{ marginTop: 12, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: '#e2e8f0', backgroundColor: '#f8fafc' }}>
+                  <Image
+                    source={{ uri: n.image_url }}
+                    style={{ width: '100%', height: 240 }}
+                    resizeMode="contain"
+                  />
+                </View>
               )}
               {!!n.cta_text && !!n.action_route && (
                 <TouchableOpacity
                   onPress={() => router.push(n.action_route)}
                   style={{
-                    marginTop: 10,
+                    marginTop: 12,
                     backgroundColor: '#2563eb',
                     paddingVertical: 10,
-                    paddingHorizontal: 14,
-                    borderRadius: 10,
+                    paddingHorizontal: 16,
+                    borderRadius: 12,
                     alignSelf: 'flex-start',
                   }}
+                  activeOpacity={0.85}
                 >
                   <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>{n.cta_text} →</Text>
                 </TouchableOpacity>
               )}
-              <View style={styles.cardFooter}>
-                <Text style={styles.dateText}>{new Date(n.created_at).toLocaleString()}</Text>
-              </View>
             </View>
           )}
         />

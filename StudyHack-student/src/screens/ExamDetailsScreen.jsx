@@ -138,7 +138,7 @@ export default function ExamDetailsScreen() {
   const [subscriptionDisabled, setSubscriptionDisabled] = useState(cachedData?.subscriptionDisabled || false);
   const [activePlanCode, setActivePlanCode] = useState(cachedData?.activePlanCode || null);
   const [loading, setLoading] = useState(false);
-  const [fetchingContent, setFetchingContent] = useState(false);
+  const [fetchingContent, setFetchingContent] = useState(!cachedData);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [payingPlanId, setPayingPlanId] = useState(null);
@@ -290,7 +290,7 @@ export default function ExamDetailsScreen() {
   };
 
   useEffect(() => {
-    loadExamData(false);
+    loadExamData(!cachedData);
   }, [examId]);
 
   const onRefresh = () => {
@@ -912,7 +912,13 @@ export default function ExamDetailsScreen() {
               {/* 1. If Materials Module */}
               {selectedModule === 'materials' && (
                 <View style={styles.itemsList}>
-                  {displayedMaterials.length === 0 ? (
+                  {fetchingContent && displayedMaterials.length === 0 ? (
+                    <View style={styles.emptyCard}>
+                      <ActivityIndicator size="large" color={config.themeColor} />
+                      <Text style={[styles.emptyTitle, { marginTop: 12 }]}>Loading Study Materials...</Text>
+                      <Text style={styles.emptySub}>Fetching {config.name} notes &amp; PDFs</Text>
+                    </View>
+                  ) : displayedMaterials.length === 0 ? (
                     <View style={styles.emptyCard}>
                       <Text style={styles.emptyIcon}>📂</Text>
                       <Text style={styles.emptyTitle}>No Materials Found</Text>
@@ -988,7 +994,13 @@ export default function ExamDetailsScreen() {
               {/* 2. If Mock Tests Module */}
               {selectedModule === 'tests' && (
                 <View style={styles.itemsList}>
-                  {displayedTests.length === 0 ? (
+                  {fetchingContent && displayedTests.length === 0 ? (
+                    <View style={styles.emptyCard}>
+                      <ActivityIndicator size="large" color={config.themeColor} />
+                      <Text style={[styles.emptyTitle, { marginTop: 12 }]}>Loading Mock Tests...</Text>
+                      <Text style={styles.emptySub}>Fetching {config.name} practice tests</Text>
+                    </View>
+                  ) : displayedTests.length === 0 ? (
                     <View style={styles.emptyCard}>
                       <Text style={styles.emptyIcon}>📝</Text>
                       <Text style={styles.emptyTitle}>No Mock Tests Found</Text>
@@ -1059,7 +1071,13 @@ export default function ExamDetailsScreen() {
               {/* 3. If PYQs Module */}
               {selectedModule === 'pyqs' && (
                 <View style={styles.itemsList}>
-                  {displayedPyqs.length === 0 ? (
+                  {fetchingContent && displayedPyqs.length === 0 ? (
+                    <View style={styles.emptyCard}>
+                      <ActivityIndicator size="large" color={config.themeColor} />
+                      <Text style={[styles.emptyTitle, { marginTop: 12 }]}>Loading Previous Year Papers...</Text>
+                      <Text style={styles.emptySub}>Fetching {config.name} past papers</Text>
+                    </View>
+                  ) : displayedPyqs.length === 0 ? (
                     <View style={styles.emptyCard}>
                       <Text style={styles.emptyIcon}>📑</Text>
                       <Text style={styles.emptyTitle}>No PYQs Found</Text>
