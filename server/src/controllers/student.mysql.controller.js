@@ -447,7 +447,7 @@ export async function listPlansStudent(req, res, next) {
         if (active.comboActive) {
           activePlanCodes.push('combo', 'pyq', 'materials');
         }
-      } catch (_) {}
+      } catch (_) { }
     }
     activePlanCodes = [...new Set(activePlanCodes)];
 
@@ -518,7 +518,7 @@ export async function listPlansStudent(req, res, next) {
           });
         }
       }
-    } catch (_) {}
+    } catch (_) { }
 
     activePlanCodes = [...new Set(activePlanCodes)];
     return res.json({
@@ -1662,10 +1662,10 @@ export async function listActiveTests(req, res, next) {
     const [accessChecks, bulkItems, rows] = await Promise.all([
       userId
         ? Promise.all([
-            canAccessPlan(userId, role, 'combo'),
-            canAccessPlan(userId, role, 'materials'),
-            canAccessPlan(userId, role, 'pyq'),
-          ])
+          canAccessPlan(userId, role, 'combo'),
+          canAccessPlan(userId, role, 'materials'),
+          canAccessPlan(userId, role, 'pyq'),
+        ])
         : Promise.resolve([false, false, false]),
       Number.isFinite(userId) ? getUserBulkAllowedItems(userId) : Promise.resolve(null),
       getOrSetCached('tests:active:agri:v1', 45000, async () => {
@@ -2319,7 +2319,10 @@ export async function requestPasswordReset(req, res, next) {
     const smtpUser = process.env.SMTP_USER;
     const pass = process.env.SMTP_PASS;
     const secure = String(process.env.SMTP_SECURE || '').toLowerCase() === 'true';
-    const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@example.com';
+    const fromRaw = String(process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@studyhack.in').trim();
+    const fromMatch = fromRaw.match(/^(.*)<([^>]+)>\s*$/);
+    const fromEmail = fromMatch ? String(fromMatch[2] || '').trim() : fromRaw;
+    const from = `StudyHack <${fromEmail}>`;
 
     if (host && smtpUser && pass) {
       const transporter = nodemailer.createTransport({
@@ -2332,8 +2335,8 @@ export async function requestPasswordReset(req, res, next) {
       await transporter.sendMail({
         from,
         to: email,
-        subject: 'Password Reset OTP',
-        text: `Your password reset OTP is ${otp}. This OTP is valid for 10 minutes. If you did not request this, you can ignore this email.`,
+        subject: 'StudyHack — Password Reset OTP',
+        text: `Your StudyHack password reset OTP is ${otp}. This OTP is valid for 10 minutes. If you did not request this, you can ignore this email.`,
       });
 
       return res.json({ message: 'OTP sent to your registered email.' });

@@ -1,4 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,12 +9,28 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 const CATEGORIES = ['All'];
 
 export default function StudentAdminNotificationsScreen() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const router = useRouter();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+
+  const markAllRead = useCallback(async () => {
+    const studentKey = String(user?.id || user?._id || user?.sub || user?.email || 'default')
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, '_');
+    const READ_KEY = `studyhack_notif_last_read_v1_${studentKey}`;
+    const nowStr = String(Date.now());
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(READ_KEY, nowStr);
+      }
+    } catch {}
+    try {
+      await SecureStore.setItemAsync(READ_KEY, nowStr);
+    } catch {}
+  }, [user?.id, user?._id, user?.sub, user?.email]);
 
   const loadNotifications = async (opts = { showLoading: true }) => {
     try {
@@ -23,6 +40,7 @@ export default function StudentAdminNotificationsScreen() {
       clearApiCache('/api/student/notifications');
       const res = await apiFetch('/api/student/notifications', { token });
       setNotifications(res?.notifications || []);
+      await markAllRead();
     } catch (e) {
       setError(e?.message || 'Failed to load notifications');
     } finally {

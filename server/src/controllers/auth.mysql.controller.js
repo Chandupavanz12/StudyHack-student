@@ -106,10 +106,11 @@ function getSmtpTransporter() {
 export async function sendMail({ toEmail, subject, text }) {
   const brevoApiKey = String(process.env.BREVO_API_KEY || '').trim();
   const fromRaw = String(process.env.SMTP_FROM || process.env.SMTP_USER || '').trim();
-  const fallbackFrom = fromRaw || 'no-reply@example.com';
+  const fallbackFrom = fromRaw || 'no-reply@studyhack.in';
   const fromMatch = fallbackFrom.match(/^(.*)<([^>]+)>\s*$/);
-  const fromName = fromMatch ? String(fromMatch[1] || '').trim() : '';
   const fromEmail = fromMatch ? String(fromMatch[2] || '').trim() : fallbackFrom;
+  const fromName = 'StudyHack';
+  const formattedFrom = `${fromName} <${fromEmail}>`;
 
   if (brevoApiKey) {
     // eslint-disable-next-line no-console
@@ -121,11 +122,10 @@ export async function sendMail({ toEmail, subject, text }) {
   }
 
   // Fallback: SMTP
-  const from = fromRaw || String(process.env.SMTP_USER || '').trim() || 'no-reply@example.com';
   // eslint-disable-next-line no-console
-  console.log(`[mail] → SMTP  to="${toEmail}"  subject="${subject}"`);
+  console.log(`[mail] → SMTP  from="${formattedFrom}"  to="${toEmail}"  subject="${subject}"`);
   const transporter = getSmtpTransporter();
-  await transporter.sendMail({ from, to: toEmail, subject, text });
+  await transporter.sendMail({ from: formattedFrom, to: toEmail, subject, text });
   // eslint-disable-next-line no-console
   console.log(`[mail] ✓ SMTP sent OK to "${toEmail}"`);
 }
@@ -180,8 +180,8 @@ export async function requestRegisterOtp(req, res, next) {
     try {
       await sendMail({
         toEmail: emailInput,
-        subject: 'Registration OTP',
-        text: `Your registration OTP is ${otp}. This OTP is valid for 10 minutes.`,
+        subject: 'StudyHack — Registration OTP',
+        text: `Your StudyHack registration OTP is ${otp}. This OTP is valid for 10 minutes.`,
       });
     } catch (e) {
       return handleMailError(e, res, 'requestRegisterOtp');
@@ -299,8 +299,8 @@ export async function requestPasswordResetByEmail(req, res, next) {
     try {
       await sendMail({
         toEmail: user.email,
-        subject: 'Password Reset OTP',
-        text: `Your password reset OTP is ${otp}. This OTP is valid for 10 minutes. If you did not request this, you can ignore this email.`,
+        subject: 'StudyHack — Password Reset OTP',
+        text: `Your StudyHack password reset OTP is ${otp}. This OTP is valid for 10 minutes. If you did not request this, you can ignore this email.`,
       });
     } catch (e) {
       return handleMailError(e, res, 'requestPasswordResetByEmail');
@@ -375,8 +375,8 @@ export async function requestLoginOtpByEmail(req, res, next) {
     try {
       await sendMail({
         toEmail: user.email,
-        subject: 'Login OTP',
-        text: `Your login OTP is ${otp}. This OTP is valid for 10 minutes. If you did not request this, you can ignore this email.`,
+        subject: 'StudyHack — Login OTP',
+        text: `Your StudyHack login OTP is ${otp}. This OTP is valid for 10 minutes. If you did not request this, you can ignore this email.`,
       });
     } catch (e) {
       return handleMailError(e, res, 'requestLoginOtpByEmail');
@@ -569,8 +569,8 @@ export async function adminLogin(req, res, next) {
     try {
       await sendMail({
         toEmail: user.email,
-        subject: 'Admin Login OTP',
-        text: `Your admin login OTP is ${otp}. This OTP is valid for 10 minutes.`,
+        subject: 'StudyHack Admin — Login OTP',
+        text: `Your StudyHack admin login OTP is ${otp}. This OTP is valid for 10 minutes.`,
       });
     } catch (e) {
       return handleMailError(e, res, 'adminLoginOtp');
