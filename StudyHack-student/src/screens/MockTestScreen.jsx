@@ -50,6 +50,7 @@ export default function MockTestScreen() {
   const webStreamRef = useRef(null);
   const webVideoRef = useRef(null);
   const webCanvasRef = useRef(null);
+  const webPreviewMountRef = useRef(null);
 
   const current = questions[currentIndex];
 
@@ -216,7 +217,7 @@ export default function MockTestScreen() {
     };
   }, [stopProctoringResources]);
 
-  const handleRequestCameraAndStart = async () => {
+  const handleGrantCameraAccess = async () => {
     if (startingTest) return;
     setCameraError('');
     setStartingTest(true);
@@ -244,14 +245,44 @@ export default function MockTestScreen() {
         }
       }
       setCameraGranted(true);
-      setStartTime(Date.now());
-      setTestStarted(true);
     } catch (err) {
       setCameraError(err?.message || 'Camera permission denied. Camera access is mandatory to attend this test.');
     } finally {
       setStartingTest(false);
     }
   };
+
+  const handleStartTestAfterCamera = () => {
+    if (!cameraGranted) return;
+    setStartTime(Date.now());
+    setTestStarted(true);
+  };
+
+  // Mount visible live camera preview on Web when cameraGranted && !testStarted
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !cameraGranted || testStarted || typeof document === 'undefined') return;
+    const container = webPreviewMountRef.current;
+    if (!container || !webStreamRef.current) return;
+
+    const video = document.createElement('video');
+    video.setAttribute('playsinline', 'true');
+    video.muted = true;
+    video.autoplay = true;
+    video.style.width = '100%';
+    video.style.height = '220px';
+    video.style.objectFit = 'cover';
+    video.style.borderRadius = '14px';
+    video.style.backgroundColor = '#0f172a';
+    video.style.transform = 'scaleX(-1)';
+    video.srcObject = webStreamRef.current;
+    video.play().catch(() => {});
+    container.innerHTML = '';
+    container.appendChild(video);
+
+    return () => {
+      if (container) container.innerHTML = '';
+    };
+  }, [cameraGranted, testStarted]);
 
   // Hidden background live camera relay (zero DB storage, live only while attending)
   useEffect(() => {
@@ -266,12 +297,13 @@ export default function MockTestScreen() {
       video.muted = true;
       video.autoplay = true;
       video.style.position = 'fixed';
-      video.style.width = '2px';
-      video.style.height = '2px';
+      video.style.width = '16px';
+      video.style.height = '16px';
       video.style.opacity = '0.01';
       video.style.pointerEvents = 'none';
-      video.style.top = '-10px';
-      video.style.left = '-10px';
+      video.style.bottom = '0px';
+      video.style.right = '0px';
+      video.style.zIndex = '-1';
       if (webStreamRef.current) {
         video.srcObject = webStreamRef.current;
         video.play().catch(() => {});
@@ -515,16 +547,51 @@ export default function MockTestScreen() {
                 </View>
               )}
 
-              <TouchableOpacity
-                onPress={handleRequestCameraAndStart}
-                disabled={startingTest}
-                style={{ backgroundColor: '#059669', paddingVertical: 15, borderRadius: 14, alignItems: 'center', marginTop: 4 }}
-                activeOpacity={0.85}
-              >
-                <Text style={{ color: '#fff', fontSize: 15, fontWeight: '900' }}>
-                  {startingTest ? 'Requesting Camera Access...' : '📷 Grant Camera Access & Start Test'}
-                </Text>
-              </TouchableOpacity>
+              {cameraGranted ? (
+                <View style={{ gap: 12 }}>
+                  <View style={{ backgroundColor: '#ecfdf5', borderWidth: 1, borderColor: '#a7f3d0', borderRadius: 12, padding: 10 }}>
+                    <Text style={{ color: '#047857', fontSize: 12.5, fontWeight: '800' }}>
+                      ✓ Live Camera Preview — Please ensure your face is clearly visible. Once you start the test, the camera preview will be hidden and monitored in the background.
+                    </Text>
+                  </View>
+
+                  {Platform.OS === 'web' ? (
+                    <View
+                      ref={webPreviewMountRef}
+                      style={{ width: '100%', height: 220, borderRadius: 14, overflow: 'hidden', backgroundColor: '#0f172a' }}
+                    />
+                  ) : ExpoCameraView ? (
+                    <View style={{ width: '100%', height: 240, borderRadius: 14, overflow: 'hidden', backgroundColor: '#0f172a' }}>
+                      <ExpoCameraView
+                        ref={cameraRef}
+                        facing="front"
+                        style={{ flex: 1 }}
+                      />
+                    </View>
+                  ) : null}
+
+                  <TouchableOpacity
+                    onPress={handleStartTestAfterCamera}
+                    style={{ backgroundColor: '#2563eb', paddingVertical: 15, borderRadius: 14, alignItems: 'center' }}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={{ color: '#fff', fontSize: 15, fontWeight: '900' }}>
+                      🚀 Start Test Now
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  onPress={handleGrantCameraAccess}
+                  disabled={startingTest}
+                  style={{ backgroundColor: '#059669', paddingVertical: 15, borderRadius: 14, alignItems: 'center', marginTop: 4 }}
+                  activeOpacity={0.85}
+                >
+                  <Text style={{ color: '#fff', fontSize: 15, fontWeight: '900' }}>
+                    {startingTest ? 'Requesting Camera Access...' : '📷 Grant Camera Access & Preview'}
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
         </ScrollView>
@@ -549,12 +616,12 @@ export default function MockTestScreen() {
         </View>
       </View>
 
-      {/* Hidden Background Camera View for Native (zero test space used) */}
+      {/* Hidden Background Camera View for Native (valid surface size inside viewport, invisible behind UI) */}
       {Platform.OS !== 'web' && cameraGranted && ExpoCameraView && (
         <ExpoCameraView
           ref={cameraRef}
           facing="front"
-          style={{ position: 'absolute', width: 2, height: 2, opacity: 0.01, top: -20, left: -20 }}
+          style={{ position: 'absolute', width: 120, height: 120, opacity: 0.01, bottom: 0, right: 0, zIndex: -1 }}
           pointerEvents="none"
         />
       )}
