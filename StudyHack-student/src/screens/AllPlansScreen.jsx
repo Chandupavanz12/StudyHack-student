@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiFetch, clearApiCache } from '../api/client.js';
+import CouponApplyBox from '../components/CouponApplyBox.jsx';
 import { API_BASE_URL } from '../config/env.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 
@@ -38,6 +39,7 @@ export default function AllPlansScreen() {
   const [subscriptionDisabled, setSubscriptionDisabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [payingPlanId, setPayingPlanId] = useState(null);
+  const [appliedCoupons, setAppliedCoupons] = useState({});
   const [error, setError] = useState('');
 
   const loadPlans = async () => {
@@ -70,11 +72,13 @@ export default function AllPlansScreen() {
 
   const handleSubscribe = async (plan) => {
     try {
+      const planKey = String(plan.id || plan.code);
+      const applied = appliedCoupons[planKey];
       setPayingPlanId(plan.id || plan.code);
       const res = await apiFetch('/api/student/premium/create-order', {
         token,
         method: 'POST',
-        body: { planId: plan.id, planCode: plan.code, exam: examId },
+        body: { planId: plan.id, planCode: plan.code, exam: examId, couponCode: applied?.code || undefined },
       });
 
       if (res?.alreadyActive) {
@@ -200,6 +204,26 @@ export default function AllPlansScreen() {
                   </View>
 
                   <View style={{ marginTop: 'auto' }}>
+                    {!isActive && Number(plan.pricePaise ?? plan.price_paise ?? 0) > 0 && (
+                      <CouponApplyBox
+                        token={token}
+                        planCode={plan.code || ''}
+                        planId={plan.id || null}
+                        exam={examId}
+                        originalPricePaise={Number(plan.pricePaise ?? plan.price_paise ?? 0)}
+                        appliedCoupon={appliedCoupons[String(plan.id || plan.code)] || null}
+                        onApply={(c) =>
+                          setAppliedCoupons((prev) => ({ ...prev, [String(plan.id || plan.code)]: c }))
+                        }
+                        onRemove={() =>
+                          setAppliedCoupons((prev) => {
+                            const next = { ...prev };
+                            delete next[String(plan.id || plan.code)];
+                            return next;
+                          })
+                        }
+                      />
+                    )}
                     {isActive ? (
                       <TouchableOpacity
                         style={[styles.ctaBtn, { backgroundColor: '#10b981' }]}
@@ -218,7 +242,16 @@ export default function AllPlansScreen() {
                         {isPaying ? (
                           <ActivityIndicator size="small" color="#fff" />
                         ) : (
-                          <Text style={styles.ctaBtnText}>{priceRupees <= 0 ? '🚀 Activate' : '💳 Unlock Now'}</Text>
+                          <Text style={styles.ctaBtnText}>
+                            {(() => {
+                              const app = appliedCoupons[String(plan.id || plan.code)];
+                              if (app) {
+                                const finalRs = Math.round(Number(app.finalPricePaise || 0) / 100);
+                                return finalRs <= 0 ? '🚀 Activate Free' : `💳 Pay ₹${finalRs}`;
+                              }
+                              return priceRupees <= 0 ? '🚀 Activate' : '💳 Unlock Now';
+                            })()}
+                          </Text>
                         )}
                       </TouchableOpacity>
                     )}

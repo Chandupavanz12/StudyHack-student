@@ -571,6 +571,7 @@ export async function createPaymentOrderStudent(req, res, next) {
     const planCode = String(req.body?.planCode || req.body?.code || '').trim().toLowerCase();
     const planId = req.body?.planId || req.body?.id;
     const exam = String(req.body?.exam || '').toLowerCase().trim();
+    const couponCode = String(req.body?.couponCode || '').trim().toUpperCase();
 
     // ── Check if this is an Exam Plan (PUC, KCET, NEET, Global) ──────────────
     if ((exam && exam !== 'agri') || (!['pyq', 'materials', 'combo'].includes(planCode) && (planId || planCode))) {
@@ -617,9 +618,34 @@ export async function createPaymentOrderStudent(req, res, next) {
       }
 
       if (pgPlan && pgPlan.status === 'active') {
-        const pricePaise = Number(pgPlan.price_paise || 0);
+        const originalPricePaise = Number(pgPlan.price_paise || 0);
+        let pricePaise = originalPricePaise;
+        let discountPaise = 0;
+        let appliedCouponCode = null;
         const durationDays = Number(pgPlan.duration_days || 365);
         const targetExam = pgPlan.exam || exam || 'kcet';
+
+        if (couponCode && originalPricePaise > 0) {
+          const { validateCouponForPurchase } = await import('./coupon.controller.js');
+          const planKey = String(pgPlan.code || '').startsWith('activity_')
+            ? `activity:${String(pgPlan.code).replace('activity_', '')}`
+            : `${String(targetExam).toLowerCase()}:${String(pgPlan.code || pgPlan.id).toLowerCase()}`;
+          const cRes = await validateCouponForPurchase({
+            code: couponCode,
+            userId,
+            planKey,
+            planCode: pgPlan.code,
+            planId: pgPlan.id,
+            exam: targetExam,
+            originalPricePaise,
+          });
+          if (!cRes.valid) {
+            return res.status(400).json({ message: cRes.message });
+          }
+          pricePaise = cRes.finalPricePaise;
+          discountPaise = cRes.discountPaise;
+          appliedCouponCode = cRes.coupon.code;
+        }
         let accessModules = pgPlan.access_modules;
         if (typeof accessModules === 'string') {
           try { accessModules = JSON.parse(accessModules); } catch { accessModules = [accessModules]; }
@@ -638,11 +664,21 @@ export async function createPaymentOrderStudent(req, res, next) {
         }
 
         if (pricePaise <= 0) {
+          if (appliedCouponCode) {
+            const { redeemCouponAtomic } = await import('./coupon.controller.js');
+            const redeemed = await redeemCouponAtomic(appliedCouponCode, userId);
+            if (!redeemed) {
+              return res.status(409).json({ message: 'Coupon usage limit reached or expired' });
+            }
+          }
           await grantExamAccess(userId, targetExam, pgPlan.code, accessModules, durationDays, allowedItems);
           await new Payment({
             user_id: userId,
             plan_id: Number(pgPlan.id || 0),
             amount_paise: 0,
+            original_amount_paise: originalPricePaise,
+            discount_paise: discountPaise,
+            coupon_code: appliedCouponCode,
             razorpay_order_id: `free_${userId}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`,
             exam: String(targetExam),
             plan_code: String(pgPlan.code),
@@ -669,6 +705,7 @@ export async function createPaymentOrderStudent(req, res, next) {
             accessModules: JSON.stringify(accessModules),
             durationDays: String(durationDays),
             planName: String(pgPlan.name),
+            couponCode: appliedCouponCode || '',
           },
         });
 
@@ -676,6 +713,9 @@ export async function createPaymentOrderStudent(req, res, next) {
           user_id: userId,
           plan_id: Number(pgPlan.id || 0),
           amount_paise: pricePaise,
+          original_amount_paise: originalPricePaise,
+          discount_paise: discountPaise,
+          coupon_code: appliedCouponCode,
           razorpay_order_id: String(order.id),
           exam: String(targetExam),
           plan_code: String(pgPlan.code),
@@ -716,7 +756,38 @@ export async function createPaymentOrderStudent(req, res, next) {
       return res.json({ alreadyActive: true, plan: { code: plan.code, name: plan.name } });
     }
 
-    if (toBool(plan.is_free) || Number(plan.price_paise || 0) <= 0) {
+    let finalAgriPaise = Number(plan.price_paise || 0);
+    const originalAgriPaise = finalAgriPaise;
+    let discountAgriPaise = 0;
+    let appliedAgriCoupon = null;
+
+    if (couponCode && !toBool(plan.is_free) && originalAgriPaise > 0) {
+      const { validateCouponForPurchase } = await import('./coupon.controller.js');
+      const cRes = await validateCouponForPurchase({
+        code: couponCode,
+        userId,
+        planKey: `agri:${planCode}`,
+        planCode,
+        planId: plan.id,
+        exam: 'agri',
+        originalPricePaise: originalAgriPaise,
+      });
+      if (!cRes.valid) {
+        return res.status(400).json({ message: cRes.message });
+      }
+      finalAgriPaise = cRes.finalPricePaise;
+      discountAgriPaise = cRes.discountPaise;
+      appliedAgriCoupon = cRes.coupon.code;
+    }
+
+    if (toBool(plan.is_free) || finalAgriPaise <= 0) {
+      if (appliedAgriCoupon) {
+        const { redeemCouponAtomic } = await import('./coupon.controller.js');
+        const redeemed = await redeemCouponAtomic(appliedAgriCoupon, userId);
+        if (!redeemed) {
+          return res.status(409).json({ message: 'Coupon usage limit reached or expired' });
+        }
+      }
       const expiry = await grantAccessForPlan(userId, planCode, durationDays);
       await createUserNotification(userId, 'Premium activated', `Your ${plan.name} is active.`);
       const orderId = `free_${userId}_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`;
@@ -724,6 +795,9 @@ export async function createPaymentOrderStudent(req, res, next) {
         user_id: userId,
         plan_id: Number(plan.id),
         amount_paise: 0,
+        original_amount_paise: originalAgriPaise,
+        discount_paise: discountAgriPaise,
+        coupon_code: appliedAgriCoupon,
         razorpay_order_id: orderId,
         status: 'free',
         paid_at: new Date(),
@@ -734,15 +808,18 @@ export async function createPaymentOrderStudent(req, res, next) {
 
     const receipt = `rcpt_${userId}_${planCode}_${Date.now()}`.slice(0, 40);
     const order = await razorpayCreateOrder({
-      amountPaise: Number(plan.price_paise),
+      amountPaise: finalAgriPaise,
       receipt,
-      notes: { userId: String(userId), planCode: plan.code },
+      notes: { userId: String(userId), planCode: plan.code, couponCode: appliedAgriCoupon || '' },
     });
 
     await new Payment({
       user_id: userId,
       plan_id: Number(plan.id),
-      amount_paise: Number(plan.price_paise),
+      amount_paise: finalAgriPaise,
+      original_amount_paise: originalAgriPaise,
+      discount_paise: discountAgriPaise,
+      coupon_code: appliedAgriCoupon,
       razorpay_order_id: String(order.id),
       status: 'created',
     }).save();
@@ -750,7 +827,7 @@ export async function createPaymentOrderStudent(req, res, next) {
     return res.json({
       success: true,
       orderId: String(order.id),
-      amountPaise: Number(plan.price_paise),
+      amountPaise: finalAgriPaise,
       currency: 'INR',
       keyId: process.env.RAZORPAY_KEY_ID,
       plan: { code: plan.code, name: plan.name, durationDays },
@@ -804,6 +881,13 @@ export async function verifyPaymentStudent(req, res, next) {
         },
       }
     );
+
+    if (paymentDoc.coupon_code) {
+      try {
+        const { redeemCouponAtomic } = await import('./coupon.controller.js');
+        await redeemCouponAtomic(paymentDoc.coupon_code, paymentDoc.user_id);
+      } catch (_) { }
+    }
 
     // Invalidate server-side TTL caches for this user and shared material caches
     const uid2 = Number(userId);
@@ -1113,6 +1197,12 @@ export async function verifyPaymentRedirect(req, res, next) {
     }
 
     if (verified) {
+      if (paymentDoc.coupon_code) {
+        try {
+          const { redeemCouponAtomic } = await import('./coupon.controller.js');
+          await redeemCouponAtomic(paymentDoc.coupon_code, paymentDoc.user_id);
+        } catch (_) { }
+      }
       const targetExam = String(paymentDoc.exam || '').toLowerCase().trim();
       const planCode = paymentDoc.plan_code || planDoc?.code || 'exam_pro';
       const durationDays = Number(paymentDoc.duration_days || planDoc?.duration_days || 365);
@@ -1953,7 +2043,7 @@ export async function submitTest(req, res, next) {
   try {
     const { testId } = req.params;
     const userId = Number(req.user.sub);
-    import('./proctor.controller.js').then((m) => m.clearLiveProctorSession(userId, testId)).catch(() => {});
+    import('./proctor.controller.js').then((m) => m.clearLiveProctorSession(userId, testId)).catch(() => { });
 
     const settingsRow = await ensureSettings();
     if (!toBool(settingsRow.tests_enabled)) {

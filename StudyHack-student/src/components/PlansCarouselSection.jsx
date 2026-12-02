@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useAuth } from '../contexts/AuthContext.jsx';
+import CouponApplyBox from './CouponApplyBox.jsx';
 
 export default function PlansCarouselSection({
   plans = [],
@@ -11,6 +13,8 @@ export default function PlansCarouselSection({
   onViewAllPlans,
   payingPlanId = null,
 }) {
+  const { token } = useAuth();
+  const [appliedCoupons, setAppliedCoupons] = useState({});
   if (!plans || plans.length === 0) {
     return (
       <View style={styles.emptyCard}>
@@ -40,7 +44,12 @@ export default function PlansCarouselSection({
       {/* Vertical Stacked Plan Cards (one below the other) */}
       <View style={styles.plansStack}>
         {plans.map((plan, index) => {
-          const priceRupees = Math.round((plan.pricePaise ?? plan.price_paise ?? 0) / 100);
+          const rawPricePaise = Number(plan.pricePaise ?? plan.price_paise ?? 0);
+          const planKey = String(plan.id || plan.code || index);
+          const appliedCoupon = appliedCoupons[planKey] || null;
+          const effectivePricePaise = appliedCoupon ? Number(appliedCoupon.finalPricePaise) : rawPricePaise;
+          const priceRupees = Math.round(effectivePricePaise / 100);
+          const origPriceRupees = Math.round(rawPricePaise / 100);
           const isPaying = payingPlanId === plan.id || payingPlanId === plan.code;
           const active = isPlanActiveFn ? isPlanActiveFn(plan) : Boolean(plan.isActive);
           const features = Array.isArray(plan.features) ? plan.features : [];
@@ -102,6 +111,24 @@ export default function PlansCarouselSection({
               )}
 
               {/* Action Button */}
+              {!active && rawPricePaise > 0 && (
+                <CouponApplyBox
+                  token={token}
+                  planCode={plan.code || ''}
+                  planId={plan.id || null}
+                  exam={plan.exam || (examName === 'Agri Practical' ? 'agri' : String(examName || '').toLowerCase())}
+                  originalPricePaise={rawPricePaise}
+                  appliedCoupon={appliedCoupon}
+                  onApply={(c) => setAppliedCoupons((prev) => ({ ...prev, [planKey]: c }))}
+                  onRemove={() =>
+                    setAppliedCoupons((prev) => {
+                      const next = { ...prev };
+                      delete next[planKey];
+                      return next;
+                    })
+                  }
+                />
+              )}
               <View style={styles.ctaWrap}>
                 {active ? (
                   <TouchableOpacity
@@ -114,7 +141,7 @@ export default function PlansCarouselSection({
                 ) : (
                   <TouchableOpacity
                     style={[styles.ctaBtn, { backgroundColor: accent }, isPaying && { opacity: 0.65 }]}
-                    onPress={() => onSelectPlan(plan)}
+                    onPress={() => onSelectPlan(plan, appliedCoupon?.code || '')}
                     disabled={isPaying}
                     activeOpacity={0.85}
                   >
@@ -122,7 +149,11 @@ export default function PlansCarouselSection({
                       <ActivityIndicator size="small" color="#fff" />
                     ) : (
                       <Text style={styles.ctaBtnText}>
-                        {priceRupees <= 0 ? '🚀 Activate Free' : `💳 Unlock ${examName} Now`}
+                        {priceRupees <= 0
+                          ? '🚀 Activate Free'
+                          : appliedCoupon
+                          ? `💳 Pay ₹${priceRupees} (was ₹${origPriceRupees})`
+                          : `💳 Unlock ${examName} Now`}
                       </Text>
                     )}
                   </TouchableOpacity>

@@ -127,6 +127,9 @@ const PaymentSchema = withNumericId(
       razorpay_order_id: { type: String },
       razorpay_payment_id: { type: String },
       razorpay_signature: { type: String },
+      coupon_code: { type: String, default: null, index: true },
+      original_amount_paise: { type: Number, default: null },
+      discount_paise: { type: Number, default: 0 },
       created_at: { type: Date, default: () => new Date(), index: true },
       updated_at: { type: Date, default: () => new Date() },
       paid_at: { type: Date, default: null },
@@ -610,8 +613,38 @@ PopupBannerSchema.pre('save', function touchUpdatedAt() {
 
 const PopupBanner = mongoose.models.PopupBanner || mongoose.model('PopupBanner', PopupBannerSchema);
 
+const CouponSchema = withNumericId(
+  new Schema(
+    {
+      name: { type: String, required: true, trim: true },
+      code: { type: String, required: true, trim: true, uppercase: true, unique: true, index: true },
+      discount_type: { type: String, enum: ['amount', 'percentage'], required: true, default: 'percentage' },
+      discount_value: { type: Number, required: true, min: 0 },
+      valid_until: { type: Date, required: true, index: true },
+      max_uses: { type: Number, required: true, min: 1, default: 1 },
+      used_count: { type: Number, default: 0 },
+      used_by_user_ids: { type: [Number], default: [] },
+      student_scope: { type: String, enum: ['global', 'specific'], default: 'global', index: true },
+      allowed_student_ids: { type: [Number], default: [] },
+      plan_scope: { type: String, enum: ['global', 'specific'], default: 'global', index: true },
+      allowed_plans: { type: Array, default: [] },
+      is_active: { type: Boolean, default: true, index: true },
+      created_at: { type: Date, default: () => new Date(), index: true },
+      updated_at: { type: Date, default: () => new Date() },
+    },
+    { collection: 'coupons' }
+  ),
+  'coupons'
+);
+
+CouponSchema.pre('save', function touchUpdatedAt() {
+  this.updated_at = new Date();
+});
+
+const Coupon = mongoose.models.Coupon || mongoose.model('Coupon', CouponSchema);
+
 export {
-  Activity, Counter, ExamCentre,
+  Activity, Counter, Coupon, ExamCentre,
   ExamCentreYear, Feedback, LoginOtp, Material, MaterialCompletion, Menu, Notification, PasswordReset, Payment, Plan, PopupBanner, Pyq, RegisterOtp, Result, Settings, Specimen,
   Test,
   TestQuestion, User, UserAccess, UserNotification, Video

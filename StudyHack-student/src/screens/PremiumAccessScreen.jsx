@@ -105,14 +105,14 @@ export default function PremiumAccessScreen() {
     return () => { alive = false; };
   }, [token, params.success, params.error]);
 
-  const buy = async (planCode) => {
+  const buy = async (planCode, couponCode = '') => {
     try {
       setBusy(true);
       setMessage('');
       setError('');
 
       const orderRes = await apiFetch('/api/student/premium/order', {
-        token, method: 'POST', body: { planCode },
+        token, method: 'POST', body: { planCode, couponCode: couponCode || undefined },
       });
 
       if (orderRes?.alreadyActive) {
@@ -251,7 +251,7 @@ export default function PremiumAccessScreen() {
                 const code = String(p.code || '').toLowerCase();
                 return Boolean(p.isActive || status?.[code]?.unlocked);
               }}
-              onSelectPlan={(p) => buy(String(p.code || '').toLowerCase())}
+              onSelectPlan={(p, couponCode) => buy(String(p.code || '').toLowerCase(), couponCode)}
               onAccessUnlocked={() => router.push('/student/materials?exam=agri')}
               onViewAllPlans={() => router.push('/student/all-plans?exam=agri')}
             />

@@ -1,5 +1,12 @@
 import { Router } from 'express';
 
+import {
+  createCouponAdmin,
+  deleteCouponAdmin,
+  listAllPlansForCouponAdmin,
+  listCouponsAdmin,
+  updateCouponAdmin,
+} from '../controllers/coupon.controller.js';
 import { requireAuth } from '../middleware/auth.js';
 import { requireRole } from '../middleware/requireRole.js';
 import {
@@ -257,3 +264,9 @@ adminRouter.get('/analytics', getAnalytics);
 adminRouter.get('/feedback', getFeedbacks);
 adminRouter.post('/feedback/reply/:id', replyFeedback);
 adminRouter.delete('/feedback/:id', deleteFeedback);
+
+adminRouter.get('/coupons/plans-catalog', listAllPlansForCouponAdmin);
+adminRouter.get('/coupons', listCouponsAdmin);
+adminRouter.post('/coupons', createCouponAdmin);
+adminRouter.put('/coupons/:id', updateCouponAdmin);
+adminRouter.delete('/coupons/:id', deleteCouponAdmin);

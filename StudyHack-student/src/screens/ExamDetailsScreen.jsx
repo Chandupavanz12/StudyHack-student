@@ -471,13 +471,13 @@ export default function ExamDetailsScreen() {
   }, [examId, token]);
 
   // Subscribe / Payment via Razorpay (matching Agri Practical flow)
-  const handleSubscribe = async (plan) => {
+  const handleSubscribe = async (plan, couponCode = '') => {
     try {
       setPayingPlanId(plan.id);
       const res = await apiFetch('/api/student/premium/create-order', {
         token,
         method: 'POST',
-        body: { planId: plan.id, planCode: plan.code, exam: examId },
+        body: { planId: plan.id, planCode: plan.code, exam: examId, couponCode: couponCode || undefined },
       });
 
       if (res?.alreadyActive) {
@@ -1436,7 +1436,7 @@ export default function ExamDetailsScreen() {
                   (isSubscribed && plans.length === 1)
                 )
               }
-              onSelectPlan={(plan) => handleSubscribe(plan)}
+              onSelectPlan={(plan, couponCode) => handleSubscribe(plan, couponCode)}
               onAccessUnlocked={() => setView('modules')}
               onViewAllPlans={() => router.push(`/student/all-plans?exam=${examId}`)}
             />

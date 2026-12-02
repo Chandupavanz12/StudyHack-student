@@ -1,5 +1,6 @@
 import { Router } from 'express';
 
+import { validateCouponStudent } from '../controllers/coupon.controller.js';
 import { requireAuth } from '../middleware/auth.js';
 import { simpleRateLimit } from '../middleware/rateLimit.js';
 import { requireRole } from '../middleware/requireRole.js';
@@ -135,3 +136,4 @@ studentRouter.post('/premium/order', paymentLimiter, createPaymentOrderStudent);
 studentRouter.post('/premium/create-order', paymentLimiter, createPaymentOrderStudent);
 studentRouter.post('/exam/order', paymentLimiter, createPaymentOrderStudent);
 studentRouter.post('/premium/verify', paymentLimiter, verifyPaymentStudent);
+studentRouter.post('/coupons/validate', validateCouponStudent);
