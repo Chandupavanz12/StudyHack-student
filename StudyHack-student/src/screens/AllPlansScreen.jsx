@@ -72,7 +72,7 @@ export default function AllPlansScreen() {
 
   const handleSubscribe = async (plan) => {
     try {
-      const planKey = String(plan.id || plan.code);
+      const planKey = String(plan.code || `${examId}_${plan.id}`);
       const applied = appliedCoupons[planKey];
       setPayingPlanId(plan.id || plan.code);
       const res = await apiFetch('/api/student/premium/create-order', {
@@ -164,8 +164,9 @@ export default function AllPlansScreen() {
               const features = Array.isArray(plan.features) ? plan.features : [];
               const accent = isActive ? '#10b981' : index === 0 ? meta.color : '#0284c7';
 
+              const planKey = String(plan.code || `${plan.exam || examId}_${plan.id ?? index}`);
               return (
-                <View key={plan.id || plan.code || index} style={[styles.gridCard, isActive && styles.gridCardActive]}>
+                <View key={`${plan.exam || 'plan'}-${plan.code || ''}-${plan.id ?? index}-${index}`} style={[styles.gridCard, isActive && styles.gridCardActive]}>
                   <View style={styles.cardTopRow}>
                     <View style={[styles.iconBox, { backgroundColor: accent }]}>
                       <Text style={styles.iconText}>{isActive ? '✓' : '⭐'}</Text>
@@ -211,14 +212,14 @@ export default function AllPlansScreen() {
                         planId={plan.id || null}
                         exam={examId}
                         originalPricePaise={Number(plan.pricePaise ?? plan.price_paise ?? 0)}
-                        appliedCoupon={appliedCoupons[String(plan.id || plan.code)] || null}
+                        appliedCoupon={appliedCoupons[planKey] || null}
                         onApply={(c) =>
-                          setAppliedCoupons((prev) => ({ ...prev, [String(plan.id || plan.code)]: c }))
+                          setAppliedCoupons((prev) => ({ ...prev, [planKey]: c }))
                         }
                         onRemove={() =>
                           setAppliedCoupons((prev) => {
                             const next = { ...prev };
-                            delete next[String(plan.id || plan.code)];
+                            delete next[planKey];
                             return next;
                           })
                         }
@@ -244,7 +245,7 @@ export default function AllPlansScreen() {
                         ) : (
                           <Text style={styles.ctaBtnText}>
                             {(() => {
-                              const app = appliedCoupons[String(plan.id || plan.code)];
+                              const app = appliedCoupons[planKey];
                               if (app) {
                                 const finalRs = Math.round(Number(app.finalPricePaise || 0) / 100);
                                 return finalRs <= 0 ? '🚀 Activate Free' : `💳 Pay ₹${finalRs}`;

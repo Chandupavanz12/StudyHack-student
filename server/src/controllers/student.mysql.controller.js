@@ -590,14 +590,18 @@ export async function createPaymentOrderStudent(req, res, next) {
     const couponCode = String(req.body?.couponCode || '').trim().toUpperCase();
 
     // ── Check if this is an Exam Plan (PUC, KCET, NEET, Global) ──────────────
-    if ((exam && exam !== 'agri') || (!['pyq', 'materials', 'combo'].includes(planCode) && (planId || planCode))) {
+    if ((exam && exam !== 'agri') || planCode.startsWith('activity_')) {
       const { getPoolForExam, getKcetNeetPool } = await import('../config/examPgs.js');
       const { grantExamAccess } = await import('./exam.controller.js');
       const pool = getPoolForExam(exam) || getKcetNeetPool();
       let pgPlan = null;
-      if (pool) {
+      if (pool && exam && exam !== 'agri') {
         if (planId) {
-          const r = await pool.query('SELECT * FROM plans WHERE id = $1', [planId]);
+          const r = await pool.query('SELECT * FROM plans WHERE id = $1 AND LOWER(exam) = $2', [planId, exam]);
+          if (r.rows.length > 0) pgPlan = r.rows[0];
+        }
+        if (!pgPlan && planCode) {
+          const r = await pool.query('SELECT * FROM plans WHERE LOWER(code) = $1 AND LOWER(exam) = $2', [planCode, exam]);
           if (r.rows.length > 0) pgPlan = r.rows[0];
         }
         if (!pgPlan && planCode) {
@@ -755,18 +759,20 @@ export async function createPaymentOrderStudent(req, res, next) {
       }
     }
 
-    // ── Standard Agri Practical MongoDB Plans ─────────────────────────────────
-    if (!['pyq', 'materials', 'combo'].includes(planCode)) {
-      return res.status(400).json({ message: 'Invalid planCode' });
+    // ── Agri Practical MongoDB Plans (standard & custom) ─────────────────────
+    let plan = planCode ? await getPlanDetailsByCode(planCode) : null;
+    if (!plan && planId && Number.isFinite(Number(planId))) {
+      plan = await Plan.findOne({ id: Number(planId) })
+        .select({ id: 1, code: 1, name: 1, price_paise: 1, duration_days: 1, status: 1, is_free: 1 })
+        .lean();
     }
-
-    const plan = await getPlanDetailsByCode(planCode);
     if (!plan || plan.status !== 'active') return res.status(400).json({ message: 'Plan is not available' });
+    const effectivePlanCode = String(plan.code || planCode || '').trim().toLowerCase();
 
     const durationDays = Number(plan.duration_days || 365);
 
     const role = String(req.user?.role || 'student');
-    const alreadyActive = await canAccessPlan(userId, role, planCode);
+    const alreadyActive = await canAccessPlan(userId, role, effectivePlanCode);
     if (alreadyActive) {
       _ttlCache.delete(`access:status:${userId}`);
       return res.json({ alreadyActive: true, plan: { code: plan.code, name: plan.name } });
@@ -782,8 +788,8 @@ export async function createPaymentOrderStudent(req, res, next) {
       const cRes = await validateCouponForPurchase({
         code: couponCode,
         userId,
-        planKey: `agri:${planCode}`,
-        planCode,
+        planKey: `agri:${effectivePlanCode}`,
+        planCode: effectivePlanCode,
         planId: plan.id,
         exam: 'agri',
         originalPricePaise: originalAgriPaise,
@@ -804,7 +810,7 @@ export async function createPaymentOrderStudent(req, res, next) {
           return res.status(409).json({ message: 'Coupon usage limit reached or expired' });
         }
       }
-      const expiry = await grantAccessForPlan(userId, planCode, durationDays);
+      const expiry = await grantAccessForPlan(userId, effectivePlanCode, durationDays);
       await createUserNotification(userId, 'Premium activated', `Your ${plan.name} is active.`);
       const orderId = `free_${userId}_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`;
       await new Payment({
@@ -826,7 +832,7 @@ export async function createPaymentOrderStudent(req, res, next) {
       return res.json({ free: true, plan: { code: plan.code, name: plan.name }, expiry });
     }
 
-    const receipt = `rcpt_${userId}_${planCode}_${Date.now()}`.slice(0, 40);
+    const receipt = `rcpt_${userId}_${effectivePlanCode}_${Date.now()}`.slice(0, 40);
     const order = await razorpayCreateOrder({
       amountPaise: finalAgriPaise,
       receipt,

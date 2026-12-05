@@ -45,7 +45,7 @@ export default function PlansCarouselSection({
       <View style={styles.plansStack}>
         {plans.map((plan, index) => {
           const rawPricePaise = Number(plan.pricePaise ?? plan.price_paise ?? 0);
-          const planKey = String(plan.id || plan.code || index);
+          const planKey = String(plan.code || `${plan.exam || 'plan'}_${plan.id ?? index}`);
           const appliedCoupon = appliedCoupons[planKey] || null;
           const effectivePricePaise = appliedCoupon ? Number(appliedCoupon.finalPricePaise) : rawPricePaise;
           const priceRupees = Math.round(effectivePricePaise / 100);
@@ -61,7 +61,7 @@ export default function PlansCarouselSection({
 
           return (
             <View
-              key={plan.id || plan.code || index}
+              key={`${plan.exam || 'plan'}-${plan.code || ''}-${plan.id ?? index}-${index}`}
               style={[
                 styles.planCard,
                 isPopular && !active && { borderColor: themeColor, borderWidth: 1.8 },

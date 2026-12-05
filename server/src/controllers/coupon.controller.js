@@ -344,13 +344,39 @@ export async function validateCouponStudent(req, res, next) {
     let originalPricePaise = Number(req.body?.originalPricePaise || 0);
 
     // Resolve authoritative price from DB if not provided or to prevent client tampering
-    if ((exam && exam !== 'agri') || (!['pyq', 'materials', 'combo'].includes(planCode) && (planId || planCode))) {
+    if (planCode.startsWith('activity_')) {
+      const actId = Number(planCode.replace('activity_', ''));
+      if (Number.isFinite(actId)) {
+        const act = await Activity.findOne({ id: actId, is_active: true }).select({ price_paise: 1 }).lean();
+        if (act) originalPricePaise = Number(act.price_paise || 0);
+      }
+    } else if (planCode.startsWith('bulk_') || exam === 'bulk') {
+      const { BulkPlan } = await import('../models/index.js');
+      const bpId = Number(planCode.startsWith('bulk_') ? planCode.replace('bulk_', '') : planId);
+      if (Number.isFinite(bpId)) {
+        const bp = await BulkPlan.findOne({ id: bpId, status: 'active' }).select({ price_paise: 1 }).lean();
+        if (bp) originalPricePaise = Number(bp.price_paise || 0);
+      }
+    } else if (!exam || exam === 'agri') {
+      let p = null;
+      if (planCode) {
+        p = await Plan.findOne({ code: planCode, status: 'active' }).select({ price_paise: 1 }).lean();
+      }
+      if (!p && planId && Number.isFinite(Number(planId))) {
+        p = await Plan.findOne({ id: Number(planId), status: 'active' }).select({ price_paise: 1 }).lean();
+      }
+      if (p) originalPricePaise = Number(p.price_paise || 0);
+    } else {
       const { getPoolForExam, getKcetNeetPool } = await import('../config/examPgs.js');
       const pool = getPoolForExam(exam) || getKcetNeetPool();
       let found = null;
       if (pool) {
         if (planId) {
-          const r = await pool.query('SELECT price_paise FROM plans WHERE id = $1', [planId]);
+          const r = await pool.query('SELECT price_paise FROM plans WHERE id = $1 AND LOWER(exam) = $2', [planId, exam]);
+          if (r.rows.length > 0) found = r.rows[0];
+        }
+        if (!found && planCode) {
+          const r = await pool.query('SELECT price_paise FROM plans WHERE LOWER(code) = $1 AND LOWER(exam) = $2', [planCode, exam]);
           if (r.rows.length > 0) found = r.rows[0];
         }
         if (!found && planCode) {
@@ -358,17 +384,7 @@ export async function validateCouponStudent(req, res, next) {
           if (r.rows.length > 0) found = r.rows[0];
         }
       }
-      if (!found && planCode.startsWith('activity_')) {
-        const actId = Number(planCode.replace('activity_', ''));
-        if (Number.isFinite(actId)) {
-          const act = await Activity.findOne({ id: actId, is_active: true }).select({ price_paise: 1 }).lean();
-          if (act) found = act;
-        }
-      }
       if (found) originalPricePaise = Number(found.price_paise || 0);
-    } else if (['pyq', 'materials', 'combo'].includes(planCode)) {
-      const p = await Plan.findOne({ code: planCode, status: 'active' }).select({ price_paise: 1 }).lean();
-      if (p) originalPricePaise = Number(p.price_paise || 0);
     }
 
     const planKey = planCode.startsWith('activity_')
