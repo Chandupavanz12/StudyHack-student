@@ -291,18 +291,19 @@ function parseOptions(input) {
 }
 
 export async function uploadSpecimenImage(req, res) {
-  if (!req.file) {
+  const uploadedFile = req.file || (Array.isArray(req.files) ? req.files[0] : null);
+  if (!uploadedFile) {
     return res.status(400).json({ message: 'file is required' });
   }
 
   try {
-    const fileBuffer = fs.readFileSync(req.file.path);
+    const fileBuffer = fs.readFileSync(uploadedFile.path);
     const base64 = fileBuffer.toString('base64');
-    const mimeType = req.file.mimetype || 'image/jpeg';
+    const mimeType = uploadedFile.mimetype || 'image/jpeg';
     const dataUri = `data:${mimeType};base64,${base64}`;
 
     // Attempt to clean up the temporary ephemeral file
-    fs.unlink(req.file.path, () => { });
+    fs.unlink(uploadedFile.path, () => { });
 
     return res.json({ url: dataUri });
   } catch (err) {

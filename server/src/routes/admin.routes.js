@@ -193,7 +193,7 @@ adminRouter.put('/students/:id', updateStudent);
 adminRouter.post('/students/:id/subscribe', manageStudentSubscription);
 adminRouter.delete('/students/:id', deleteStudent);
 
-adminRouter.post('/upload/specimen-image', uploadImage.single('file'), uploadSpecimenImage);
+adminRouter.post('/upload/specimen-image', uploadImage.any(), uploadSpecimenImage);
 adminRouter.post('/upload/material-pdf', uploadMaterial.single('file'), uploadMaterialPdf);
 adminRouter.post('/upload/material-private', uploadMaterialPrivate.single('file'), uploadMaterialPdfPrivate);
 adminRouter.post('/upload/pyq-pdf', uploadPyqPdf.single('file'), uploadPyqPdfPrivate);
