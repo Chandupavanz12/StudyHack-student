@@ -58,7 +58,7 @@ export default function AccountBlockedScreen() {
           </View>
 
           <Text style={styles.note}>
-            Your courses, plans, and progress remain safely preserved. This page checks silently in the background and will open your dashboard as soon as your account is unblocked.
+            Your courses, plans, and progress remain safely preserved.
           </Text>
 
           <TouchableOpacity
@@ -70,8 +70,13 @@ export default function AccountBlockedScreen() {
             }
             activeOpacity={0.85}
           >
-            <Ionicons name="mail-outline" size={18} color="#065f46" />
-            <Text style={styles.supportBtnText}>Contact Support ({SUPPORT_EMAIL})</Text>
+            <Ionicons name="mail-outline" size={20} color="#065f46" />
+            <View style={styles.supportTextWrap}>
+              <Text style={styles.supportBtnText}>Contact Support</Text>
+              <Text style={styles.supportEmailText} numberOfLines={1} adjustsFontSizeToFit>
+                {SUPPORT_EMAIL}
+              </Text>
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -135,15 +140,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 10,
     backgroundColor: '#ecfdf5',
     borderWidth: 1,
     borderColor: '#6ee7b7',
-    paddingVertical: 13,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     borderRadius: 12,
     marginTop: 4,
+    overflow: 'hidden',
   },
+  supportTextWrap: { flexShrink: 1, alignItems: 'center' },
   supportBtnText: { color: '#065f46', fontSize: 13.5, fontWeight: '800' },
+  supportEmailText: { color: '#047857', fontSize: 12.5, fontWeight: '700' },
   btn: {
     width: '100%',
     backgroundColor: '#0f172a',
