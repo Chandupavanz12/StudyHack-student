@@ -227,24 +227,10 @@ export async function initExamPgSchemas() {
         `);
       }
 
-      // Seed initial plans if empty
-      const plansCheck = await pool.query('SELECT COUNT(*) as cnt FROM plans');
-      if (Number(plansCheck.rows[0]?.cnt || 0) === 0) {
-        if (name.includes('PUC')) {
-          await pool.query(`
-            INSERT INTO plans (exam, code, name, price_paise, duration_days, features, status)
-            VALUES 
-            ('puc', 'puc_all', 'PUC Complete All-in-One Access', 49900, 365, '["Physics, Chemistry, Maths & Biology", "All Chapter Study Notes", "Previous Year Question Papers", "Mock Tests with Instant Results", "365 Days Full Validity"]'::jsonb, 'active')
-          `);
-        } else {
-          await pool.query(`
-            INSERT INTO plans (exam, code, name, price_paise, duration_days, features, status)
-            VALUES 
-            ('kcet', 'kcet_all', 'KCET Comprehensive Ranker Pack', 69900, 365, '["Physics, Chemistry, Maths & Biology", "All KCET Chapter PDFs", "Previous Year Papers", "Timed Mock Test Simulations", "Rank & Accuracy Analytics", "365 Days Validity"]'::jsonb, 'active'),
-            ('neet', 'neet_all', 'NEET Medical Pro Pack', 89900, 365, '["Physics, Chemistry & Biology Notes", "High-Yield Medical Question Banks", "NEET Chapter PYQs", "Timed Real-Exam Mock Tests", "Detailed Solutions & Analytics", "365 Days Validity"]'::jsonb, 'active')
-          `);
-        }
-      }
+      // Remove legacy hardcoded default plans so only admin-created plans exist
+      await pool.query(
+        `DELETE FROM plans WHERE name IN ('PUC Complete All-in-One Access', 'KCET Comprehensive Ranker Pack', 'NEET Medical Pro Pack')`
+      ).catch(() => {});
     } catch (err) {
       console.error(`[pg-init] Error initializing ${name}:`, err?.message || err);
     }

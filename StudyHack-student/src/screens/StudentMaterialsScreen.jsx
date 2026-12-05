@@ -216,68 +216,131 @@ export default function StudentMaterialsScreen() {
               <View key={m.id} style={styles.materialCard}>
                 <View style={[styles.cardAccent, { backgroundColor: examInfo.color }]} />
                 <View style={styles.materialCardBody}>
-                  {!!m.thumbnailUrl && (
-                    <Image
-                      source={{
-                        uri:
-                          String(m.thumbnailUrl).startsWith('http') || String(m.thumbnailUrl).startsWith('data:')
-                            ? m.thumbnailUrl
-                            : `${apiBaseUrl}${String(m.thumbnailUrl).startsWith('/') ? '' : '/'}${m.thumbnailUrl}`,
-                      }}
-                      style={{
-                        width: '100%',
-                        height: 240,
-                        borderRadius: 12,
-                        marginBottom: 12,
-                        backgroundColor: '#f8fafc',
-                      }}
-                      resizeMode="contain"
-                    />
-                  )}
-                  <View style={styles.materialHeader}>
-                    <View style={[styles.pdfIconBox, { backgroundColor: examInfo.bg }]}>
-                      <Text style={styles.pdfIcon}>📄</Text>
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.materialTitle}>{m.title}</Text>
-                      <Text style={[styles.materialSubject, { color: examInfo.color }]}>
-                        {m.subject || examInfo.name}
-                      </Text>
-                    </View>
-                    {m.locked ? (
-                      <View style={styles.badgeLocked}><Text style={styles.badgeLockedText}>🔒 Locked</Text></View>
-                    ) : (
-                      <View style={styles.badgeUnlocked}><Text style={styles.badgeUnlockedText}>✓ Unlocked</Text></View>
-                    )}
-                  </View>
-
-                  {!!m.description && (
-                    <Text style={styles.materialDesc} numberOfLines={2}>{m.description}</Text>
-                  )}
-
-                  <View style={styles.materialFooter}>
-                    {m.locked ? (
-                      !(subscriptionsDisabled.includes('all') || subscriptionsDisabled.includes(selectedExam)) ? (
-                        <TouchableOpacity
-                          style={styles.btnUnlock}
-                          onPress={() =>
-                            router.push(selectedExam === 'agri' ? '/student/premium' : `/student/exam/${selectedExam}?module=plans`)
-                          }
-                          activeOpacity={0.85}
-                        >
-                          <Text style={styles.btnUnlockText}>🔒 Unlock with {examInfo.name} Plan 💳</Text>
-                        </TouchableOpacity>
-                      ) : null
-                    ) : (
+                  {m.thumbnailUrl ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                       <TouchableOpacity
-                        style={[styles.btnView, { backgroundColor: examInfo.color }]}
-                        onPress={() => openProtectedFile(m.pdfUrl || m.pdf_url, m.id)}
                         activeOpacity={0.85}
+                        onPress={() => {
+                          if (!m.locked) openProtectedFile(m.pdfUrl || m.pdf_url, m.id);
+                          else if (!(subscriptionsDisabled.includes('all') || subscriptionsDisabled.includes(selectedExam))) {
+                            router.push(selectedExam === 'agri' ? '/student/premium' : `/student/exam/${selectedExam}?module=plans`);
+                          }
+                        }}
                       >
-                        <Text style={styles.btnViewText}>📖 View / Download PDF</Text>
+                        <Image
+                          source={{
+                            uri:
+                              String(m.thumbnailUrl).startsWith('http') || String(m.thumbnailUrl).startsWith('data:')
+                                ? m.thumbnailUrl
+                                : `${apiBaseUrl}${String(m.thumbnailUrl).startsWith('/') ? '' : '/'}${m.thumbnailUrl}`,
+                          }}
+                          style={{
+                            width: 82,
+                            height: 112,
+                            borderRadius: 10,
+                            backgroundColor: '#f8fafc',
+                          }}
+                          resizeMode="contain"
+                        />
                       </TouchableOpacity>
-                    )}
-                  </View>
+                      <View style={{ flex: 1, gap: 6 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 6 }}>
+                          <TouchableOpacity
+                            style={{ flex: 1 }}
+                            activeOpacity={0.75}
+                            onPress={() => {
+                              if (!m.locked) openProtectedFile(m.pdfUrl || m.pdf_url, m.id);
+                              else if (!(subscriptionsDisabled.includes('all') || subscriptionsDisabled.includes(selectedExam))) {
+                                router.push(selectedExam === 'agri' ? '/student/premium' : `/student/exam/${selectedExam}?module=plans`);
+                              }
+                            }}
+                          >
+                            <Text style={styles.materialTitle} numberOfLines={2}>{m.title}</Text>
+                            <Text style={[styles.materialSubject, { color: examInfo.color }]}>
+                              {m.subject || examInfo.name}
+                            </Text>
+                          </TouchableOpacity>
+                          {m.locked ? (
+                            <View style={styles.badgeLocked}><Text style={styles.badgeLockedText}>🔒 Locked</Text></View>
+                          ) : (
+                            <View style={styles.badgeUnlocked}><Text style={styles.badgeUnlockedText}>✓ Unlocked</Text></View>
+                          )}
+                        </View>
+                        {m.locked ? (
+                          !(subscriptionsDisabled.includes('all') || subscriptionsDisabled.includes(selectedExam)) ? (
+                            <TouchableOpacity
+                              style={styles.btnUnlock}
+                              onPress={() =>
+                                router.push(selectedExam === 'agri' ? '/student/premium' : `/student/exam/${selectedExam}?module=plans`)
+                              }
+                              activeOpacity={0.85}
+                            >
+                              <Text style={styles.btnUnlockText}>🔒 Unlock with {examInfo.name} Plan 💳</Text>
+                            </TouchableOpacity>
+                          ) : null
+                        ) : (
+                          <TouchableOpacity
+                            style={[styles.btnView, { backgroundColor: examInfo.color }]}
+                            onPress={() => openProtectedFile(m.pdfUrl || m.pdf_url, m.id)}
+                            activeOpacity={0.85}
+                          >
+                            <Text style={styles.btnViewText}>📖 View / Download PDF</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    </View>
+                  ) : (
+                    <>
+                      <View style={styles.materialHeader}>
+                        <View style={[styles.pdfIconBox, { backgroundColor: examInfo.bg }]}>
+                          <Text style={styles.pdfIcon}>📄</Text>
+                        </View>
+                        <TouchableOpacity
+                          style={{ flex: 1 }}
+                          activeOpacity={0.75}
+                          onPress={() => !m.locked && openProtectedFile(m.pdfUrl || m.pdf_url, m.id)}
+                        >
+                          <Text style={styles.materialTitle}>{m.title}</Text>
+                          <Text style={[styles.materialSubject, { color: examInfo.color }]}>
+                            {m.subject || examInfo.name}
+                          </Text>
+                        </TouchableOpacity>
+                        {m.locked ? (
+                          <View style={styles.badgeLocked}><Text style={styles.badgeLockedText}>🔒 Locked</Text></View>
+                        ) : (
+                          <View style={styles.badgeUnlocked}><Text style={styles.badgeUnlockedText}>✓ Unlocked</Text></View>
+                        )}
+                      </View>
+
+                      {!!m.description && (
+                        <Text style={styles.materialDesc} numberOfLines={2}>{m.description}</Text>
+                      )}
+
+                      <View style={styles.materialFooter}>
+                        {m.locked ? (
+                          !(subscriptionsDisabled.includes('all') || subscriptionsDisabled.includes(selectedExam)) ? (
+                            <TouchableOpacity
+                              style={styles.btnUnlock}
+                              onPress={() =>
+                                router.push(selectedExam === 'agri' ? '/student/premium' : `/student/exam/${selectedExam}?module=plans`)
+                              }
+                              activeOpacity={0.85}
+                            >
+                              <Text style={styles.btnUnlockText}>🔒 Unlock with {examInfo.name} Plan 💳</Text>
+                            </TouchableOpacity>
+                          ) : null
+                        ) : (
+                          <TouchableOpacity
+                            style={[styles.btnView, { backgroundColor: examInfo.color }]}
+                            onPress={() => openProtectedFile(m.pdfUrl || m.pdf_url, m.id)}
+                            activeOpacity={0.85}
+                          >
+                            <Text style={styles.btnViewText}>📖 View / Download PDF</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    </>
+                  )}
                 </View>
               </View>
             ))}

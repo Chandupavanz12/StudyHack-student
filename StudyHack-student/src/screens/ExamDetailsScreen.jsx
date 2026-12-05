@@ -1011,76 +1011,143 @@ export default function ExamDetailsScreen() {
                           const locked = isItemLocked(item);
                           return (
                             <View key={item.id} style={styles.contentCard}>
-                              {!!item.thumbnailUrl && (
-                                <Image
-                                  source={{
-                                    uri:
-                                      String(item.thumbnailUrl).startsWith('http') || String(item.thumbnailUrl).startsWith('data:')
-                                        ? item.thumbnailUrl
-                                        : `${API_BASE_URL}${String(item.thumbnailUrl).startsWith('/') ? '' : '/'}${item.thumbnailUrl}`,
-                                  }}
-                                  style={{
-                                    width: '100%',
-                                    height: 240,
-                                    borderRadius: 12,
-                                    marginBottom: 12,
-                                    backgroundColor: '#f8fafc',
-                                  }}
-                                  resizeMode="contain"
-                                />
-                              )}
-                              <View style={styles.contentCardTop}>
-                                <View style={styles.contentTypeIconBox}>
-                                  <Text style={{ fontSize: 20 }}>📄</Text>
-                                </View>
-                                <View style={styles.contentCardTitleCol}>
-                                  <Text style={styles.contentCardTitle}>{item.title}</Text>
-                                  <Text style={styles.contentCardMeta}>
-                                    {item.subject ? item.subject.toUpperCase() : selectedSubject} • {item.type?.toUpperCase() || 'PDF'}
-                                  </Text>
-                                </View>
-
-                                {/* Status Badge */}
-                                <View
-                                  style={[
-                                    styles.itemStatusBadge,
-                                    locked ? styles.statusBadgeLocked : styles.statusBadgeFree,
-                                  ]}
-                                >
-                                  <Text
-                                    style={[
-                                      styles.itemStatusBadgeText,
-                                      locked ? styles.statusTextLocked : styles.statusTextFree,
-                                    ]}
-                                  >
-                                    {locked ? '🔒 Locked' : '✓ Unlocked'}
-                                  </Text>
-                                </View>
-                              </View>
-
-                              {!!item.description && (
-                                <Text style={styles.contentCardDesc}>{item.description}</Text>
-                              )}
-
-                              {/* Action Button */}
-                              {locked ? (
-                                !subscriptionDisabled ? (
+                              {item.thumbnailUrl ? (
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                                   <TouchableOpacity
-                                    style={styles.unlockItemBtn}
-                                    onPress={() => setView('plans')}
                                     activeOpacity={0.85}
+                                    onPress={() => {
+                                      if (!locked) handleOpenPdf(item);
+                                      else if (!subscriptionDisabled) setView('plans');
+                                    }}
                                   >
-                                    <Text style={styles.unlockItemBtnText}>🔒 Click to Unlock with Plan 💳</Text>
+                                    <Image
+                                      source={{
+                                        uri:
+                                          String(item.thumbnailUrl).startsWith('http') || String(item.thumbnailUrl).startsWith('data:')
+                                            ? item.thumbnailUrl
+                                            : `${API_BASE_URL}${String(item.thumbnailUrl).startsWith('/') ? '' : '/'}${item.thumbnailUrl}`,
+                                      }}
+                                      style={{
+                                        width: 82,
+                                        height: 112,
+                                        borderRadius: 10,
+                                        backgroundColor: '#f8fafc',
+                                      }}
+                                      resizeMode="contain"
+                                    />
                                   </TouchableOpacity>
-                                ) : null
+                                  <View style={{ flex: 1, gap: 6 }}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 6 }}>
+                                      <TouchableOpacity
+                                        style={styles.contentCardTitleCol}
+                                        activeOpacity={0.75}
+                                        onPress={() => {
+                                          if (!locked) handleOpenPdf(item);
+                                          else if (!subscriptionDisabled) setView('plans');
+                                        }}
+                                      >
+                                        <Text style={styles.contentCardTitle} numberOfLines={2}>{item.title}</Text>
+                                        <Text style={styles.contentCardMeta}>
+                                          {item.subject ? item.subject.toUpperCase() : selectedSubject} • {item.type?.toUpperCase() || 'PDF'}
+                                        </Text>
+                                      </TouchableOpacity>
+                                      <View
+                                        style={[
+                                          styles.itemStatusBadge,
+                                          locked ? styles.statusBadgeLocked : styles.statusBadgeFree,
+                                        ]}
+                                      >
+                                        <Text
+                                          style={[
+                                            styles.itemStatusBadgeText,
+                                            locked ? styles.statusTextLocked : styles.statusTextFree,
+                                          ]}
+                                        >
+                                          {locked ? '🔒 Locked' : '✓ Unlocked'}
+                                        </Text>
+                                      </View>
+                                    </View>
+                                    {locked ? (
+                                      !subscriptionDisabled ? (
+                                        <TouchableOpacity
+                                          style={styles.unlockItemBtn}
+                                          onPress={() => setView('plans')}
+                                          activeOpacity={0.85}
+                                        >
+                                          <Text style={styles.unlockItemBtnText}>🔒 Unlock with Plan 💳</Text>
+                                        </TouchableOpacity>
+                                      ) : null
+                                    ) : (
+                                      <TouchableOpacity
+                                        style={styles.viewPdfBtn}
+                                        onPress={() => handleOpenPdf(item)}
+                                        activeOpacity={0.85}
+                                      >
+                                        <Text style={styles.viewPdfBtnText}>View / Download PDF 📄</Text>
+                                      </TouchableOpacity>
+                                    )}
+                                  </View>
+                                </View>
                               ) : (
-                                <TouchableOpacity
-                                  style={styles.viewPdfBtn}
-                                  onPress={() => handleOpenPdf(item)}
-                                  activeOpacity={0.85}
-                                >
-                                  <Text style={styles.viewPdfBtnText}>View / Download PDF 📄</Text>
-                                </TouchableOpacity>
+                                <>
+                                  <View style={styles.contentCardTop}>
+                                    <View style={styles.contentTypeIconBox}>
+                                      <Text style={{ fontSize: 20 }}>📄</Text>
+                                    </View>
+                                    <TouchableOpacity
+                                      style={styles.contentCardTitleCol}
+                                      activeOpacity={0.75}
+                                      onPress={() => !locked && handleOpenPdf(item)}
+                                    >
+                                      <Text style={styles.contentCardTitle}>{item.title}</Text>
+                                      <Text style={styles.contentCardMeta}>
+                                        {item.subject ? item.subject.toUpperCase() : selectedSubject} • {item.type?.toUpperCase() || 'PDF'}
+                                      </Text>
+                                    </TouchableOpacity>
+
+                                    {/* Status Badge */}
+                                    <View
+                                      style={[
+                                        styles.itemStatusBadge,
+                                        locked ? styles.statusBadgeLocked : styles.statusBadgeFree,
+                                      ]}
+                                    >
+                                      <Text
+                                        style={[
+                                          styles.itemStatusBadgeText,
+                                          locked ? styles.statusTextLocked : styles.statusTextFree,
+                                        ]}
+                                      >
+                                        {locked ? '🔒 Locked' : '✓ Unlocked'}
+                                      </Text>
+                                    </View>
+                                  </View>
+
+                                  {!!item.description && (
+                                    <Text style={styles.contentCardDesc}>{item.description}</Text>
+                                  )}
+
+                                  {/* Action Button */}
+                                  {locked ? (
+                                    !subscriptionDisabled ? (
+                                      <TouchableOpacity
+                                        style={styles.unlockItemBtn}
+                                        onPress={() => setView('plans')}
+                                        activeOpacity={0.85}
+                                      >
+                                        <Text style={styles.unlockItemBtnText}>🔒 Click to Unlock with Plan 💳</Text>
+                                      </TouchableOpacity>
+                                    ) : null
+                                  ) : (
+                                    <TouchableOpacity
+                                      style={styles.viewPdfBtn}
+                                      onPress={() => handleOpenPdf(item)}
+                                      activeOpacity={0.85}
+                                    >
+                                      <Text style={styles.viewPdfBtnText}>View / Download PDF 📄</Text>
+                                    </TouchableOpacity>
+                                  )}
+                                </>
                               )}
                             </View>
                           );

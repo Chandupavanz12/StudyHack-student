@@ -1291,6 +1291,10 @@ export async function deleteMaterial(req, res, next) {
     }
 
     await (await getMaterialModel()).deleteOne({ id: Number(id) });
+    try {
+      const { clearStudentCache } = await import('./student.mysql.controller.js');
+      clearStudentCache();
+    } catch (_) {}
     return res.json({ ok: true });
   } catch (err) {
     return next(err);
@@ -2293,11 +2297,14 @@ export async function deleteTest(req, res, next) {
     // 1. Try deleting from PostgreSQL
     try {
       const { getPucPool, getKcetNeetPool, getPoolForExam } = await import('../config/examPgs.js');
+      const { clearExamCache } = await import('./exam.controller.js');
       const pools = examPrefix ? [getPoolForExam(examPrefix) || getKcetNeetPool()] : [getPucPool(), getKcetNeetPool()].filter(Boolean);
       for (const pool of pools) {
         if (!pool) continue;
+        await pool.query('DELETE FROM mock_questions WHERE test_id = $1', [numericId]).catch(() => {});
         const r = await pool.query('DELETE FROM mock_tests WHERE id = $1 RETURNING id', [numericId]);
         if (r.rows.length > 0) {
+          clearExamCache();
           return res.json({ ok: true, message: 'Test deleted' });
         }
       }
@@ -2313,6 +2320,10 @@ export async function deleteTest(req, res, next) {
     await MockResult.deleteMany({ test_id: numericId });
     await MockQuestion.deleteMany({ test_id: numericId });
     await MockTest.deleteOne({ id: numericId });
+    try {
+      const { clearStudentCache } = await import('./student.mysql.controller.js');
+      clearStudentCache();
+    } catch (_) {}
 
     return res.json({ ok: true });
   } catch (err) {
@@ -2837,6 +2848,10 @@ export async function deletePyq(req, res) {
     }
 
     await PyqModel.deleteOne({ id: Number(id) });
+    try {
+      const { clearStudentCache } = await import('./student.mysql.controller.js');
+      clearStudentCache();
+    } catch (_) {}
     return res.json({ deleted: true });
   } catch (err) {
     console.error('[deletePyq]', err);
