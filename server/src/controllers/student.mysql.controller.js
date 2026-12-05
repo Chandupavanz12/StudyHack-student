@@ -174,37 +174,36 @@ async function getPlanDetailsByCode(code) {
 async function listActivePlans() {
   const rows = await Plan.find({ status: 'active' })
     .sort({ id: 1 })
-    .select({ id: 1, code: 1, name: 1, price_paise: 1, duration_days: 1, status: 1, is_free: 1 })
+    .select({ id: 1, code: 1, name: 1, price_paise: 1, original_price_paise: 1, duration_days: 1, status: 1, is_free: 1 })
     .lean();
   return rows;
 }
 
 async function grantAccessForPlan(userId, planCode, durationDays) {
   await ensureUserAccessRow(userId);
+  const code = String(planCode || '').trim().toLowerCase();
   const expiry = new Date(Date.now() + Number(durationDays || 365) * 24 * 60 * 60 * 1000);
 
-  if (planCode === 'combo') {
+  if (code === 'pyq') {
     await UserAccess.updateOne(
       { user_id: Number(userId) },
-      { $set: { combo_access: true, expiry, updated_at: new Date() } }
+      { $set: { pyq_access: true, pyq_expiry: expiry, admin_revoked_at: null, updated_at: new Date() } }
     );
     return expiry;
   }
-  if (planCode === 'pyq') {
+  if (code === 'materials') {
     await UserAccess.updateOne(
       { user_id: Number(userId) },
-      { $set: { pyq_access: true, pyq_expiry: expiry, updated_at: new Date() } }
+      { $set: { material_access: true, material_expiry: expiry, admin_revoked_at: null, updated_at: new Date() } }
     );
     return expiry;
   }
-  if (planCode === 'materials') {
-    await UserAccess.updateOne(
-      { user_id: Number(userId) },
-      { $set: { material_access: true, material_expiry: expiry, updated_at: new Date() } }
-    );
-    return expiry;
-  }
-  return null;
+  // 'combo' or any custom Agri plan grants full Agri access
+  await UserAccess.updateOne(
+    { user_id: Number(userId) },
+    { $set: { combo_access: true, expiry, admin_revoked_at: null, updated_at: new Date() } }
+  );
+  return expiry;
 }
 
 async function createUserNotification(userId, title, message) {
@@ -440,12 +439,28 @@ export async function listPlansStudent(req, res, next) {
     let activePlanCodes = [];
     if (Number.isFinite(userId)) {
       try {
-        const accessRow = await ensureUserAccessRow(userId);
+        const [accessRow, agriPaidDocs] = await Promise.all([
+          ensureUserAccessRow(userId),
+          Payment.find({
+            user_id: userId,
+            status: { $in: ['paid', 'free'] },
+            admin_revoked: { $ne: true },
+            $or: [{ exam: 'agri' }, { exam: null }, { exam: '' }],
+          }).lean(),
+        ]);
         const active = computeActiveAccess(accessRow);
         if (active.pyqActive) activePlanCodes.push('pyq');
         if (active.materialActive) activePlanCodes.push('materials');
         if (active.comboActive) {
           activePlanCodes.push('combo', 'pyq', 'materials');
+        }
+        const now = new Date();
+        for (const pd of agriPaidDocs) {
+          const paidDate = pd.paid_at || pd.created_at || now;
+          const dur = Number(pd.duration_days || 365);
+          if (new Date(new Date(paidDate).getTime() + dur * 86400000) > now) {
+            if (pd.plan_code) activePlanCodes.push(String(pd.plan_code).toLowerCase().trim());
+          }
         }
       } catch (_) { }
     }

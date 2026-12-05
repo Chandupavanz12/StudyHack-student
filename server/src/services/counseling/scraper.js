@@ -42,6 +42,9 @@ function resolveUrl(href) {
 }
 
 function isNotificationElement($el) {
+    if ($el.hasClass('dropdown-item') || $el.hasClass('nav-link') || $el.closest('nav, header, .navbar, .dropdown-menu').length > 0) {
+        return false;
+    }
     const id = ($el.attr('id') || '').trim();
     const cls = ($el.attr('class') || '').toLowerCase();
     const style = ($el.attr('style') || '').toLowerCase();
@@ -73,8 +76,11 @@ function isRelevant(text, href) {
     // Reject if URL explicitly belongs to an old year (before 2027)
     if (/cet20(1[0-9]|2[0-6])|ugcet20(1[0-9]|2[0-6])/.test(ul)) return false;
 
+    // Never reject ugcet2027 links by filename date (e.g. Nov 2026 uploads for 2027 exam)
+    if (ul.includes('ugcet2027') || ul.includes('2027')) return true;
+
     const combined = text + ' ' + ul;
-    // Reject items with dates strictly before July 10, 2026
+    // Reject items with dates strictly before cutoff
     const dateMatches = combined.match(/(\d{2})[-/](\d{2})[-/](\d{4})/g) || [];
     for (const dm of dateMatches) {
         const parts = dm.match(/(\d{2})[-/](\d{2})[-/](\d{4})/);
@@ -87,7 +93,6 @@ function isRelevant(text, href) {
         }
     }
 
-    // Also check if the URL embeds an older date (like 0619 = June 19)
     const urlDate = extractUploadDateFromUrl(ul);
     if (urlDate && urlDate < CUTOFF_DATE) return false;
 

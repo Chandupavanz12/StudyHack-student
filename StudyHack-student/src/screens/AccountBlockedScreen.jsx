@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiFetch } from '../api/client.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
+
+const SUPPORT_EMAIL = 'studyhacksupport@gmail.com';
 
 export default function AccountBlockedScreen() {
   const router = useRouter();
@@ -19,12 +21,16 @@ export default function AccountBlockedScreen() {
     let alive = true;
     const checkStatus = async () => {
       try {
-        await apiFetch('/api/student/profile', { token, noCache: true });
+        await apiFetch('/api/student/profile', {
+          token,
+          noCache: true,
+          suppressBlockedRedirect: true,
+        });
         if (alive) {
           router.replace('/student/dashboard');
         }
       } catch (_) {
-        // Still blocked or offline
+        // Still blocked or offline; do not re-navigate to avoid screen blink
       }
     };
     const id = setInterval(checkStatus, 4000);
@@ -52,8 +58,21 @@ export default function AccountBlockedScreen() {
           </View>
 
           <Text style={styles.note}>
-            Your courses, plans, and progress remain safely preserved. This page checks automatically every few seconds and will open your dashboard as soon as your account is unblocked.
+            Your courses, plans, and progress remain safely preserved. This page checks silently in the background and will open your dashboard as soon as your account is unblocked.
           </Text>
+
+          <TouchableOpacity
+            style={styles.supportBtn}
+            onPress={() =>
+              Linking.openURL(
+                `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Account Unblock / Support Request')}`
+              )
+            }
+            activeOpacity={0.85}
+          >
+            <Ionicons name="mail-outline" size={18} color="#065f46" />
+            <Text style={styles.supportBtnText}>Contact Support ({SUPPORT_EMAIL})</Text>
+          </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.btn}
@@ -111,13 +130,27 @@ const styles = StyleSheet.create({
   reasonLabel: { fontSize: 10.5, fontWeight: '800', color: '#b91c1c', letterSpacing: 0.7 },
   reasonText: { fontSize: 14, fontWeight: '700', color: '#7f1d1d', lineHeight: 20 },
   note: { fontSize: 12.5, color: '#64748b', textAlign: 'center', lineHeight: 19 },
+  supportBtn: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#ecfdf5',
+    borderWidth: 1,
+    borderColor: '#6ee7b7',
+    paddingVertical: 13,
+    borderRadius: 12,
+    marginTop: 4,
+  },
+  supportBtnText: { color: '#065f46', fontSize: 13.5, fontWeight: '800' },
   btn: {
     width: '100%',
     backgroundColor: '#0f172a',
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: 'center',
-    marginTop: 6,
+    marginTop: 2,
   },
   btnText: { color: '#ffffff', fontSize: 14.5, fontWeight: '800' },
 });

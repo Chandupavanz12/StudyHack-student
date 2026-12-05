@@ -167,6 +167,19 @@ export default function StudentDashboardScreen() {
 
   useEffect(() => {
     loadDashboardData(false);
+    if (!token) return;
+    // Silent background check for notifications & block status without causing any UI blink
+    const bgId = setInterval(() => {
+      apiFetch('/api/student/notifications', { token, noCache: true })
+        .then((notifRes) => {
+          const rows = Array.isArray(notifRes?.notifications) ? notifRes.notifications : [];
+          _notifsMemCache = rows;
+          setNotifications(rows);
+          computeUnreadNotifCount(rows);
+        })
+        .catch(() => {});
+    }, 20000);
+    return () => clearInterval(bgId);
   }, [token]);
 
   // Long Popup Ad Banner (per-student, per-banner 5-hr interval; immediate for new banners or admin Push)

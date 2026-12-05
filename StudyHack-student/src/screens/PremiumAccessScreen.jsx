@@ -137,13 +137,34 @@ export default function PremiumAccessScreen() {
       });
 
       if (orderRes?.alreadyActive) {
-        setMessage('✅ Your premium access is already active! Refreshing your plan status…');
+        setMessage('✅ Your premium access is already active!');
+        setPlans((prev) =>
+          prev.map((p) =>
+            String(p.code || '').toLowerCase() === String(planCode).toLowerCase()
+              ? { ...p, isActive: true }
+              : p
+          )
+        );
         await bustAndRefresh();
         return;
       }
 
       if (orderRes?.free) {
         setMessage('🎉 Premium activated successfully!');
+        setPlans((prev) =>
+          prev.map((p) =>
+            String(p.code || '').toLowerCase() === String(planCode).toLowerCase()
+              ? { ...p, isActive: true }
+              : p
+          )
+        );
+        setStatus((prev) => ({
+          ...(prev || {}),
+          [String(planCode).toLowerCase()]: { unlocked: true },
+          ...(String(planCode).toLowerCase() === 'combo'
+            ? { pyq: { unlocked: true }, materials: { unlocked: true } }
+            : {}),
+        }));
         await bustAndRefresh();
         return;
       }

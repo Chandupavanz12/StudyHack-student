@@ -39,7 +39,7 @@ function cacheTtlMs(path) {
   return 5000;
 }
 
-export async function apiFetch(path, { token, method = 'GET', body, headers } = {}) {
+export async function apiFetch(path, { token, method = 'GET', body, headers, noCache = false, suppressBlockedRedirect = false } = {}) {
   const isFormData = body instanceof FormData;
 
   const m = String(method || 'GET').toUpperCase();
@@ -70,7 +70,7 @@ export async function apiFetch(path, { token, method = 'GET', body, headers } = 
     }
 
     if (!res.ok) {
-      if (res.status === 403 && data?.code === 'ACCOUNT_BLOCKED' && _onAccountBlocked) {
+      if (res.status === 403 && data?.code === 'ACCOUNT_BLOCKED' && _onAccountBlocked && !suppressBlockedRedirect) {
         _onAccountBlocked(data?.reason || '');
       }
       const message = data?.message || `Request failed (${res.status})`;
@@ -83,7 +83,7 @@ export async function apiFetch(path, { token, method = 'GET', body, headers } = 
     return data;
   };
 
-  const canCache = m === 'GET' && !body && !isFormData;
+  const canCache = m === 'GET' && !body && !isFormData && !noCache;
   if (canCache) {
     const key = cacheKey(path, token, headers);
     const cached = _getCache.get(key);
