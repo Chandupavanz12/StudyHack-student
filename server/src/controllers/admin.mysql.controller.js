@@ -1304,8 +1304,16 @@ export async function createPlan(req, res, next) {
     const name = typeof body.name === 'string' ? body.name.trim() : '';
     const status = typeof body.status === 'string' ? body.status.trim().toLowerCase() : 'active';
     const pricePaise = Object.prototype.hasOwnProperty.call(body, 'pricePaise') ? Number(body.pricePaise) : Number(body.price_paise);
+    const originalPricePaise = Object.prototype.hasOwnProperty.call(body, 'originalPricePaise')
+      ? Number(body.originalPricePaise || 0)
+      : Number(body.original_price_paise || 0);
     const durationDays = Object.prototype.hasOwnProperty.call(body, 'durationDays') ? Number(body.durationDays) : Number(body.duration_days);
     const isFree = Object.prototype.hasOwnProperty.call(body, 'isFree') ? toBool(body.isFree) : toBool(body.is_free);
+    const rawModules = body.access_modules || body.accessModules;
+    const accessModules = Array.isArray(rawModules) && rawModules.length > 0
+      ? rawModules.map((m) => String(m).trim().toLowerCase()).filter(Boolean)
+      : (typeof rawModules === 'string' && rawModules.trim() ? [rawModules.trim().toLowerCase()] : ['all']);
+    const features = Array.isArray(body.features) ? body.features.map((f) => String(f).trim()).filter(Boolean) : [];
 
     if (!code) return res.status(400).json({ message: 'code is required' });
     if (!name) return res.status(400).json({ message: 'name is required' });
@@ -1317,7 +1325,10 @@ export async function createPlan(req, res, next) {
       code,
       name,
       price_paise: Number(pricePaise || 0),
+      original_price_paise: Number.isFinite(originalPricePaise) && originalPricePaise > 0 ? originalPricePaise : 0,
       duration_days: Number(durationDays || 365),
+      access_modules: accessModules,
+      features,
       status,
       is_free: Boolean(isFree),
       created_at: new Date(),
@@ -1343,7 +1354,7 @@ export async function listPlans(req, res, next) {
   try {
     const rows = await Plan.find(
       {},
-      { _id: 0, id: 1, code: 1, name: 1, price_paise: 1, duration_days: 1, status: 1, is_free: 1 }
+      { _id: 0, id: 1, code: 1, name: 1, price_paise: 1, original_price_paise: 1, duration_days: 1, access_modules: 1, features: 1, status: 1, is_free: 1 }
     )
       .sort({ id: 1 })
       .lean();
@@ -1353,7 +1364,10 @@ export async function listPlans(req, res, next) {
       code: p.code,
       name: p.name,
       pricePaise: Number(p.price_paise || 0),
+      originalPricePaise: Number(p.original_price_paise || 0),
       durationDays: Number(p.duration_days || 365),
+      access_modules: Array.isArray(p.access_modules) && p.access_modules.length > 0 ? p.access_modules : ['all'],
+      features: Array.isArray(p.features) ? p.features : [],
       status: p.status,
       isFree: toBool(p.is_free),
     }));
@@ -1370,8 +1384,19 @@ function normalizePlanUpdateFields(body) {
   if (Object.prototype.hasOwnProperty.call(b, 'name')) out.name = String(b.name || '').trim();
   if (Object.prototype.hasOwnProperty.call(b, 'pricePaise')) out.price_paise = Number(b.pricePaise || 0);
   if (Object.prototype.hasOwnProperty.call(b, 'price_paise')) out.price_paise = Number(b.price_paise || 0);
+  if (Object.prototype.hasOwnProperty.call(b, 'originalPricePaise')) out.original_price_paise = Number(b.originalPricePaise || 0);
+  if (Object.prototype.hasOwnProperty.call(b, 'original_price_paise')) out.original_price_paise = Number(b.original_price_paise || 0);
   if (Object.prototype.hasOwnProperty.call(b, 'durationDays')) out.duration_days = Number(b.durationDays || 365);
   if (Object.prototype.hasOwnProperty.call(b, 'duration_days')) out.duration_days = Number(b.duration_days || 365);
+  if (Object.prototype.hasOwnProperty.call(b, 'access_modules') || Object.prototype.hasOwnProperty.call(b, 'accessModules')) {
+    const rawMods = b.access_modules || b.accessModules;
+    out.access_modules = Array.isArray(rawMods) && rawMods.length > 0
+      ? rawMods.map((m) => String(m).trim().toLowerCase()).filter(Boolean)
+      : (typeof rawMods === 'string' && rawMods.trim() ? [rawMods.trim().toLowerCase()] : ['all']);
+  }
+  if (Object.prototype.hasOwnProperty.call(b, 'features') && Array.isArray(b.features)) {
+    out.features = b.features.map((f) => String(f).trim()).filter(Boolean);
+  }
   if (Object.prototype.hasOwnProperty.call(b, 'status')) out.status = String(b.status || '').trim().toLowerCase();
 
   if (Object.prototype.hasOwnProperty.call(b, 'isFree')) {
@@ -1395,7 +1420,10 @@ export async function updatePlan(req, res, next) {
     if (Object.prototype.hasOwnProperty.call(fields, 'code')) updates.code = fields.code;
     if (Object.prototype.hasOwnProperty.call(fields, 'name')) updates.name = fields.name;
     if (Object.prototype.hasOwnProperty.call(fields, 'price_paise')) updates.price_paise = fields.price_paise;
+    if (Object.prototype.hasOwnProperty.call(fields, 'original_price_paise')) updates.original_price_paise = fields.original_price_paise;
     if (Object.prototype.hasOwnProperty.call(fields, 'duration_days')) updates.duration_days = fields.duration_days;
+    if (Object.prototype.hasOwnProperty.call(fields, 'access_modules')) updates.access_modules = fields.access_modules;
+    if (Object.prototype.hasOwnProperty.call(fields, 'features')) updates.features = fields.features;
     if (Object.prototype.hasOwnProperty.call(fields, 'status')) updates.status = fields.status;
     if (Object.prototype.hasOwnProperty.call(fields, 'is_free')) updates.is_free = Boolean(fields.is_free);
     if (Object.keys(updates).length === 0) return res.status(400).json({ message: 'No fields to update' });

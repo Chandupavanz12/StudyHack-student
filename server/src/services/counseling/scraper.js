@@ -330,7 +330,7 @@ async function processPdfLink(title, pdfUrl, sourceUrl, fallbackDate) {
     const t = title.toLowerCase();
     const category = detectCategory(t);
     const notificationType = detectType(t);
-    const pdfData = await parsePdfContent(pdfUrl);
+    const pdfData = await parsePdfContent(pdfUrl).catch(() => null);
 
     const finalDates = (pdfData && pdfData.dates && pdfData.dates.length > 0) ? pdfData.dates : extractDates(title);
     const summary = (pdfData && pdfData.summary) ? pdfData.summary : `New KEA update: ${title}`;

@@ -95,6 +95,8 @@ const PlanSchema = withNumericId(
       price_paise: { type: Number, required: true, default: 0 },
       original_price_paise: { type: Number, default: 0 },
       duration_days: { type: Number, required: true, default: 365 },
+      access_modules: { type: Schema.Types.Mixed, default: ['all'] },
+      features: { type: [String], default: [] },
       status: { type: String, enum: ['active', 'inactive'], default: 'active', index: true },
       is_free: { type: Boolean, default: false },
       created_at: { type: Date, default: () => new Date() },

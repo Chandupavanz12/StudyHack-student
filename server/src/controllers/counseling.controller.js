@@ -7,10 +7,21 @@ export async function getNotifications(req, res, next) {
         if (category) filter.category = category;
         if (type) filter.notificationType = type;
 
-        const notifications = await CounsellingNotification.find(filter)
+        let notifications = await CounsellingNotification.find(filter)
             .sort({ uploadDate: -1, created_at: -1 })
             .limit(200)
             .lean();
+
+        if (notifications.length === 0 && !category && !type) {
+            try {
+                const { runScraper } = await import('../services/counseling/scraper.js');
+                await runScraper();
+                notifications = await CounsellingNotification.find(filter)
+                    .sort({ uploadDate: -1, created_at: -1 })
+                    .limit(200)
+                    .lean();
+            } catch (_) { }
+        }
 
         return res.json({ notifications });
     } catch (err) {

@@ -151,22 +151,70 @@ function computeActiveAccess(row) {
 
 async function canAccessPlan(userId, role, planCode) {
   if (role === 'admin') return true;
-  const plan = await getPlanByCode(planCode);
-  if (!plan || plan.status !== 'active') return false;
-  if (toBool(plan.is_free)) return true;
+  const reqCode = String(planCode || '').trim().toLowerCase();
+  const plan = await getPlanByCode(reqCode);
+  if (plan && plan.status === 'active' && toBool(plan.is_free)) return true;
 
   const accessRow = await ensureUserAccessRow(userId);
   const active = computeActiveAccess(accessRow);
 
-  if (planCode === 'combo') return active.comboActive;
-  if (planCode === 'pyq') return active.pyqActive;
-  if (planCode === 'materials') return active.materialActive;
+  if (reqCode === 'combo' && active.comboActive) return true;
+  if ((reqCode === 'pyq' || reqCode === 'pyqs') && active.pyqActive) return true;
+  if (reqCode === 'materials' && active.materialActive) return true;
+
+  // Also check active Agri / Global Payments (supports custom Agri plans & multi-plan OR semantics)
+  try {
+    const paidDocs = await Payment.find({
+      user_id: Number(userId),
+      status: { $in: ['paid', 'free'] },
+      admin_revoked: { $ne: true },
+      $or: [
+        { exam: 'agri' },
+        { exam: 'global' },
+        { exam: null },
+        { exam: '' },
+      ],
+    }).sort({ paid_at: -1, created_at: -1 }).lean();
+
+    const now = new Date();
+    for (const doc of paidDocs) {
+      const paidDate = doc.paid_at || doc.created_at || now;
+      const durationDays = Number(doc.duration_days || 365);
+      const expiresAt = new Date(new Date(paidDate).getTime() + durationDays * 86400000);
+      if (expiresAt <= now) continue;
+
+      // Skip bulk plans (they only unlock specific allowed_items, never whole modules)
+      const ai = doc.allowed_items;
+      if (ai && typeof ai === 'object') {
+        const hasItems = (Array.isArray(ai.materials) && ai.materials.length > 0)
+          || (Array.isArray(ai.pyqs) && ai.pyqs.length > 0)
+          || (Array.isArray(ai.tests) && ai.tests.length > 0);
+        if (hasItems) continue;
+      }
+
+      if (doc.exam === 'global' && Array.isArray(doc.target_exams) && doc.target_exams.length > 0) {
+        if (!doc.target_exams.map((x) => String(x).toLowerCase()).includes('agri')) continue;
+      }
+
+      if (String(doc.plan_code || '').toLowerCase() === reqCode) return true;
+
+      const mods = Array.isArray(doc.access_modules)
+        ? doc.access_modules.map((m) => String(m).toLowerCase())
+        : (typeof doc.access_modules === 'string' ? [doc.access_modules.toLowerCase()] : ['all']);
+
+      if (mods.includes('all') || mods.includes('combo')) return true;
+      if (reqCode === 'materials' && mods.includes('materials')) return true;
+      if ((reqCode === 'pyq' || reqCode === 'pyqs') && (mods.includes('pyq') || mods.includes('pyqs'))) return true;
+      if (reqCode === 'tests' && mods.includes('tests')) return true;
+    }
+  } catch (_) { }
+
   return false;
 }
 
 async function getPlanDetailsByCode(code) {
   const row = await Plan.findOne({ code: String(code || '').trim().toLowerCase() })
-    .select({ id: 1, code: 1, name: 1, price_paise: 1, duration_days: 1, status: 1, is_free: 1 })
+    .select({ id: 1, code: 1, name: 1, price_paise: 1, original_price_paise: 1, duration_days: 1, access_modules: 1, features: 1, status: 1, is_free: 1 })
     .lean();
   return row || null;
 }
@@ -174,7 +222,7 @@ async function getPlanDetailsByCode(code) {
 async function listActivePlans() {
   const rows = await Plan.find({ status: 'active' })
     .sort({ id: 1 })
-    .select({ id: 1, code: 1, name: 1, price_paise: 1, original_price_paise: 1, duration_days: 1, status: 1, is_free: 1 })
+    .select({ id: 1, code: 1, name: 1, price_paise: 1, original_price_paise: 1, duration_days: 1, access_modules: 1, features: 1, status: 1, is_free: 1 })
     .lean();
   return rows;
 }
@@ -763,7 +811,7 @@ export async function createPaymentOrderStudent(req, res, next) {
     let plan = planCode ? await getPlanDetailsByCode(planCode) : null;
     if (!plan && planId && Number.isFinite(Number(planId))) {
       plan = await Plan.findOne({ id: Number(planId) })
-        .select({ id: 1, code: 1, name: 1, price_paise: 1, duration_days: 1, status: 1, is_free: 1 })
+        .select({ id: 1, code: 1, name: 1, price_paise: 1, duration_days: 1, access_modules: 1, status: 1, is_free: 1 })
         .lean();
     }
     if (!plan || plan.status !== 'active') return res.status(400).json({ message: 'Plan is not available' });
@@ -810,6 +858,9 @@ export async function createPaymentOrderStudent(req, res, next) {
           return res.status(409).json({ message: 'Coupon usage limit reached or expired' });
         }
       }
+      const agriModules = Array.isArray(plan.access_modules) && plan.access_modules.length > 0
+        ? plan.access_modules
+        : (effectivePlanCode === 'pyq' ? ['pyqs'] : effectivePlanCode === 'materials' ? ['materials'] : ['all']);
       const expiry = await grantAccessForPlan(userId, effectivePlanCode, durationDays);
       await createUserNotification(userId, 'Premium activated', `Your ${plan.name} is active.`);
       const orderId = `free_${userId}_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`;
@@ -824,6 +875,7 @@ export async function createPaymentOrderStudent(req, res, next) {
         exam: 'agri',
         plan_code: String(plan.code),
         plan_name: String(plan.name),
+        access_modules: agriModules,
         duration_days: durationDays,
         status: 'free',
         paid_at: new Date(),
@@ -839,6 +891,9 @@ export async function createPaymentOrderStudent(req, res, next) {
       notes: { userId: String(userId), planCode: plan.code, couponCode: appliedAgriCoupon || '' },
     });
 
+    const agriModules = Array.isArray(plan.access_modules) && plan.access_modules.length > 0
+      ? plan.access_modules
+      : (effectivePlanCode === 'pyq' ? ['pyqs'] : effectivePlanCode === 'materials' ? ['materials'] : ['all']);
     await new Payment({
       user_id: userId,
       plan_id: Number(plan.id),
@@ -850,6 +905,7 @@ export async function createPaymentOrderStudent(req, res, next) {
       exam: 'agri',
       plan_code: String(plan.code),
       plan_name: String(plan.name),
+      access_modules: agriModules,
       duration_days: durationDays,
       status: 'created',
     }).save();
@@ -2577,7 +2633,11 @@ export async function listPyqsStudent(req, res, next) {
   try {
     const userId = Number(req.user?.sub);
     const role = String(req.user?.role || 'student');
-    const pyqUnlocked = Number.isFinite(userId) ? await canAccessPlan(userId, role, 'pyq') : false;
+    const { getUserBulkAllowedItems, isItemUnlockedByBulk } = await import('./exam.controller.js');
+    const [pyqUnlocked, bulkItems] = await Promise.all([
+      Number.isFinite(userId) ? canAccessPlan(userId, role, 'pyq') : Promise.resolve(false),
+      Number.isFinite(userId) ? getUserBulkAllowedItems(userId) : Promise.resolve(null),
+    ]);
 
     const PyqModel = await getPyqModel();
     const rows = await getOrSetCached(
@@ -2590,7 +2650,8 @@ export async function listPyqsStudent(req, res, next) {
     );
     const pyqs = rows.map((p) => {
       const accessType = String(p.access_type || 'paid').toLowerCase();
-      const locked = accessType === 'paid' && !pyqUnlocked;
+      const bulkUnlocked = isItemUnlockedByBulk(bulkItems, 'pyqs', 'agri', p.id);
+      const locked = accessType === 'paid' && !pyqUnlocked && !bulkUnlocked;
       return {
         id: p.id,
         title: p.title,
@@ -2726,8 +2787,9 @@ export async function streamPyqPdf(req, res, next) {
       if (!ok && Number.isFinite(userId)) {
         try {
           const { checkUserModuleAccess, getUserBulkAllowedItems, isItemUnlockedByBulk } = await import('./exam.controller.js');
+          const { getPoolForExam } = await import('../config/examPgs.js');
           const exam = String(p.exam || 'agri').toLowerCase();
-          ok = await checkUserModuleAccess(null, userId, exam, 'pyqs');
+          ok = await checkUserModuleAccess(getPoolForExam(exam), userId, exam, 'pyqs');
           if (!ok) {
             const bulkItems = await getUserBulkAllowedItems(userId);
             ok = isItemUnlockedByBulk(bulkItems, 'pyqs', exam, p.id);
@@ -2879,9 +2941,10 @@ export async function streamMaterialFile(req, res, next) {
       if (!ok && Number.isFinite(userId)) {
         try {
           const { checkUserModuleAccess, getUserBulkAllowedItems, isItemUnlockedByBulk } = await import('./exam.controller.js');
+          const { getPoolForExam } = await import('../config/examPgs.js');
           const exam = String(m.exam || 'agri').toLowerCase();
           const targetModule = String(m.type || '').toLowerCase() === 'pyq' ? 'pyqs' : 'materials';
-          ok = await checkUserModuleAccess(null, userId, exam, targetModule);
+          ok = await checkUserModuleAccess(getPoolForExam(exam), userId, exam, targetModule);
           if (!ok) {
             const bulkItems = await getUserBulkAllowedItems(userId);
             ok = isItemUnlockedByBulk(bulkItems, targetModule, exam, m.id);
