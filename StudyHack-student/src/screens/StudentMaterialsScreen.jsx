@@ -226,12 +226,12 @@ export default function StudentMaterialsScreen() {
                       }}
                       style={{
                         width: '100%',
-                        height: 170,
+                        height: 240,
                         borderRadius: 12,
                         marginBottom: 12,
-                        backgroundColor: '#f1f5f9',
+                        backgroundColor: '#f8fafc',
                       }}
-                      resizeMode="cover"
+                      resizeMode="contain"
                     />
                   )}
                   <View style={styles.materialHeader}>
