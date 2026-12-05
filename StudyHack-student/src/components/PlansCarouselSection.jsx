@@ -133,10 +133,10 @@ export default function PlansCarouselSection({
                 {active ? (
                   <TouchableOpacity
                     style={[styles.ctaBtn, { backgroundColor: '#10b981' }]}
-                    onPress={onAccessUnlocked}
+                    onPress={() => onAccessUnlocked?.(plan)}
                     activeOpacity={0.85}
                   >
-                    <Text style={styles.ctaBtnText}>✓ Plan Activated • Access Unlocked 📚</Text>
+                    <Text style={styles.ctaBtnText}>✓ View Unlocked Content →</Text>
                   </TouchableOpacity>
                 ) : (
                   <TouchableOpacity

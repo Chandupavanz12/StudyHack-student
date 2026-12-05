@@ -5,10 +5,10 @@ import { runScraper } from '../services/counseling/scraper.js';
 
 export const counselingRouter = Router();
 
-counselingRouter.get('/notifications', requireAuth, getNotifications);
+counselingRouter.get('/notifications', getNotifications);
 counselingRouter.post('/notifications/:id/read', requireAuth, readNotification);
 counselingRouter.delete('/notifications/:id', requireAuth, deleteNotification);
-counselingRouter.get('/deadlines', requireAuth, getDeadlines);
+counselingRouter.get('/deadlines', getDeadlines);
 counselingRouter.post('/push-token', requireAuth, savePushToken);
 counselingRouter.post('/refresh', requireAuth, async (req, res, next) => {
   try {

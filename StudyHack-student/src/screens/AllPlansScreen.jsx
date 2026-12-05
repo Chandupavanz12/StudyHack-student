@@ -228,10 +228,33 @@ export default function AllPlansScreen() {
                     {isActive ? (
                       <TouchableOpacity
                         style={[styles.ctaBtn, { backgroundColor: '#10b981' }]}
-                        onPress={() => router.back()}
+                        onPress={() => {
+                          const rawMods = plan?.accessModules || plan?.access_modules || [];
+                          const mods = (Array.isArray(rawMods) ? rawMods : [rawMods]).map((m) => String(m || '').toLowerCase().trim());
+                          let target = 'all';
+                          if (!mods.includes('all')) {
+                            if (mods.includes('pyqs') || mods.includes('pyq')) target = 'pyqs';
+                            else if (mods.includes('tests')) target = 'tests';
+                            else if (mods.includes('materials')) target = 'materials';
+                          } else if (String(plan?.code || '').toLowerCase() === 'pyq') {
+                            target = 'pyqs';
+                          } else if (String(plan?.code || '').toLowerCase() === 'materials') {
+                            target = 'materials';
+                          }
+                          if (examId === 'agri') {
+                            if (target === 'pyqs') router.push('/student/pyqs');
+                            else if (target === 'tests') router.push('/student/tests');
+                            else if (target === 'materials') router.push('/student/materials');
+                            else router.back();
+                          } else if (['pyqs', 'tests', 'materials'].includes(target)) {
+                            router.push(`/student/exam/${examId}?module=${target}`);
+                          } else {
+                            router.push(`/student/exam/${examId}`);
+                          }
+                        }}
                         activeOpacity={0.85}
                       >
-                        <Text style={styles.ctaBtnText}>✓ Activated</Text>
+                        <Text style={styles.ctaBtnText}>✓ View Unlocked Content →</Text>
                       </TouchableOpacity>
                     ) : (
                       <TouchableOpacity

@@ -55,8 +55,8 @@ function isNotificationElement($el) {
     if (/^\d+$/.test(id)) return true;
     if (style.includes('color:black') || style.includes('color: black')) return true;
     if (cls.includes('note-text')) return true;
-    // Also accept any PDF or KEA announcement link on ugcet2027 (English or Kannada)
-    if (tag === 'a' && (href.endsWith('.pdf') || href.includes('ugcet2027') || href.includes('/kea/'))) return true;
+    // Also accept any PDF, document, or KEA announcement link on ugcet2027 (English or Kannada)
+    if (tag === 'a' && (/\.(pdf|docx?|xlsx?)($|\?)/i.test(href) || href.includes('ugcet2027') || href.includes('/kea/'))) return true;
     return false;
 }
 

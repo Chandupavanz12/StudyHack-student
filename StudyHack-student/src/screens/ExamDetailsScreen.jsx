@@ -107,6 +107,16 @@ export default function ExamDetailsScreen() {
   const [selectedModule, setSelectedModule] = useState(
     ['materials', 'tests', 'pyqs', 'plans'].includes(initialModule) ? initialModule : 'materials'
   ); // 'materials' | 'tests' | 'pyqs' | 'plans'
+
+  useEffect(() => {
+    const mod = String(params.module || '').toLowerCase().trim();
+    if (mod === 'plans') {
+      setView('plans');
+    } else if (['materials', 'tests', 'pyqs'].includes(mod)) {
+      setSelectedModule(mod);
+      setView('content');
+    }
+  }, [params.module]);
   const [selectedSubject, setSelectedSubject] = useState('All');
   const cachedData = EXAM_CLIENT_CACHE.get(examId);
 
@@ -1456,7 +1466,46 @@ export default function ExamDetailsScreen() {
                     )
                   }
                   onSelectPlan={(plan, couponCode) => handleSubscribe(plan, couponCode)}
-                  onAccessUnlocked={() => setView('modules')}
+                  onAccessUnlocked={(unlockedPlan) => {
+                    const rawMods = unlockedPlan?.accessModules || unlockedPlan?.access_modules || [];
+                    const mods = (Array.isArray(rawMods) ? rawMods : [rawMods]).map((m) => String(m || '').toLowerCase().trim());
+                    if (!mods.includes('all')) {
+                      if (mods.includes('pyqs') || mods.includes('pyq')) {
+                        setSelectedModule('pyqs');
+                        setView('content');
+                        return;
+                      }
+                      if (mods.includes('tests')) {
+                        setSelectedModule('tests');
+                        setView('content');
+                        return;
+                      }
+                      if (mods.includes('materials')) {
+                        setSelectedModule('materials');
+                        setView('content');
+                        return;
+                      }
+                    }
+                    const ai = unlockedPlan?.allowed_items;
+                    if (ai && typeof ai === 'object') {
+                      if (Array.isArray(ai.pyqs) && ai.pyqs.length > 0 && (!ai.materials || ai.materials.length === 0)) {
+                        setSelectedModule('pyqs');
+                        setView('content');
+                        return;
+                      }
+                      if (Array.isArray(ai.tests) && ai.tests.length > 0 && (!ai.materials || ai.materials.length === 0)) {
+                        setSelectedModule('tests');
+                        setView('content');
+                        return;
+                      }
+                      if (Array.isArray(ai.materials) && ai.materials.length > 0) {
+                        setSelectedModule('materials');
+                        setView('content');
+                        return;
+                      }
+                    }
+                    setView('modules');
+                  }}
                   onViewAllPlans={() => router.push(`/student/all-plans?exam=${examId}`)}
                 />
               </View>
