@@ -152,7 +152,7 @@ export default function PlansCarouselSection({
                         {priceRupees <= 0
                           ? '🚀 Activate Free'
                           : appliedCoupon
-                          ? `💳 Pay ₹${priceRupees} (was ₹${origPriceRupees})`
+                          ? `💳 Pay ₹${priceRupees}`
                           : `💳 Unlock ${examName} Now`}
                       </Text>
                     )}

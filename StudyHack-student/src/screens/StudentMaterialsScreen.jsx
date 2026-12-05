@@ -75,7 +75,7 @@ export default function StudentMaterialsScreen() {
       .then((res) => {
         if (Array.isArray(res?.subscriptionsDisabled)) setSubscriptionsDisabled(res.subscriptionsDisabled);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [token]);
 
   useEffect(() => {

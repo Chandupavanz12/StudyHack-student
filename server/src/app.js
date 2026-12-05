@@ -7,7 +7,6 @@ import path from 'path';
 
 import { razorpayWebhook } from './controllers/student.mysql.controller.js';
 import { errorHandler } from './middleware/errorHandler.js';
-import { zeroLeakMiddleware } from './middleware/zeroleak.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { authRouter } from './routes/auth.routes.js';
 import { counselingRouter } from './routes/counseling.routes.js';
@@ -124,16 +123,6 @@ export function createApp() {
 
   app.use(express.json({ limit: '100mb' }));
   app.use(morgan('dev'));
-  app.use(
-    zeroLeakMiddleware({
-      zeroleakUrl: process.env.ZEROLEAK_URL || 'http://localhost:8000',
-      integrationKey: process.env.ZEROLEAK_INTEGRATION_KEY || 'zl_site_hJdr6CK8sAOO-toM',
-      apiSecret:
-        process.env.ZEROLEAK_API_SECRET ||
-        process.env.zl_sec_5_uzSpgA9KJfkg5FkP61VED5FOImIbmB ||
-        'zl_sec_5_uzSpgA9KJfkg5FkP61VED5FOImIbmB',
-    })
-  );
 
   // (Removed image route from here)
 
