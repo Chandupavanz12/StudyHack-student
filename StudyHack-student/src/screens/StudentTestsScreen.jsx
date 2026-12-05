@@ -18,7 +18,8 @@ const SUBJECTS_BY_EXAM = {
 };
 
 export default function StudentTestsScreen() {
-  useBlockScreenshots(true);
+  // Temporarily allow screenshots on Agri Practical test listing page for Play Store screenshots
+  useBlockScreenshots(false);
   const { token } = useAuth();
   const router = useRouter();
   const params = useLocalSearchParams();
