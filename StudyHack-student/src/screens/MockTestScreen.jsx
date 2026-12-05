@@ -18,7 +18,8 @@ if (Platform.OS !== 'web') {
 }
 
 export default function MockTestScreen() {
-  const { id: testId, exam: paramExam } = useLocalSearchParams();
+  useBlockScreenshots(true);
+  const { id: testId } = useLocalSearchParams();
   const { token } = useAuth();
   const router = useRouter();
 
@@ -29,8 +30,6 @@ export default function MockTestScreen() {
   const [secondsLeft, setSecondsLeft] = useState(null);
   const [startTime, setStartTime] = useState(Date.now());
   const [loading, setLoading] = useState(true);
-  const isAgriTest = String(test?.exam || paramExam || 'agri').toLowerCase().trim() === 'agri';
-  useBlockScreenshots(!loading && !isAgriTest);
   const [loadError, setLoadError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [testStarted, setTestStarted] = useState(false);

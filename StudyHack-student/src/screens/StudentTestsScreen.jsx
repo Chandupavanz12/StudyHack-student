@@ -18,8 +18,7 @@ const SUBJECTS_BY_EXAM = {
 };
 
 export default function StudentTestsScreen() {
-  // Temporarily allow screenshots on Agri Practical test listing page for Play Store screenshots
-  useBlockScreenshots(false);
+  useBlockScreenshots(true);
   const { token } = useAuth();
   const router = useRouter();
   const params = useLocalSearchParams();
@@ -52,7 +51,7 @@ export default function StudentTestsScreen() {
       .then((res) => {
         if (Array.isArray(res?.subscriptionsDisabled)) setSubscriptionsDisabled(res.subscriptionsDisabled);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [token]);
 
   useEffect(() => {
@@ -204,65 +203,65 @@ export default function StudentTestsScreen() {
               </Text>
             </View>
           ) : (
-          <View style={styles.grid}>
-            {visibleTests.map((t) => (
-              <View key={t.id} style={styles.testCard}>
-                <View style={[styles.cardAccent, { backgroundColor: examInfo.color }]} />
-                <View style={styles.testCardBody}>
-                  <View style={styles.testHeaderRow}>
-                    <View style={{ flex: 1, gap: 4 }}>
-                      <Text style={styles.testTitle}>{t.title}</Text>
-                      {!!t.subject && (
-                        <Text style={[styles.subjectTag, { color: examInfo.color }]}>{t.subject}</Text>
-                      )}
+            <View style={styles.grid}>
+              {visibleTests.map((t) => (
+                <View key={t.id} style={styles.testCard}>
+                  <View style={[styles.cardAccent, { backgroundColor: examInfo.color }]} />
+                  <View style={styles.testCardBody}>
+                    <View style={styles.testHeaderRow}>
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <Text style={styles.testTitle}>{t.title}</Text>
+                        {!!t.subject && (
+                          <Text style={[styles.subjectTag, { color: examInfo.color }]}>{t.subject}</Text>
+                        )}
+                      </View>
+                      <View style={[styles.statusBadge, t.locked ? styles.badgeLocked : styles.badgeFree]}>
+                        <Text style={[styles.statusBadgeText, t.locked ? styles.badgeLockedText : styles.badgeFreeText]}>
+                          {t.locked ? '🔒 Locked' : '✓ Unlocked'}
+                        </Text>
+                      </View>
                     </View>
-                    <View style={[styles.statusBadge, t.locked ? styles.badgeLocked : styles.badgeFree]}>
-                      <Text style={[styles.statusBadgeText, t.locked ? styles.badgeLockedText : styles.badgeFreeText]}>
-                        {t.locked ? '🔒 Locked' : '✓ Unlocked'}
-                      </Text>
-                    </View>
-                  </View>
 
-                  <View style={styles.metaRow}>
-                    <View style={styles.metaChip}>
-                      <Text style={styles.metaChipText}>❓ {t.questionCount || t.question_count || 0} Questions</Text>
+                    <View style={styles.metaRow}>
+                      <View style={styles.metaChip}>
+                        <Text style={styles.metaChipText}>❓ {t.questionCount || t.question_count || 0} Questions</Text>
+                      </View>
+                      <View style={styles.metaChip}>
+                        <Text style={styles.metaChipText}>⏱️ {t.durationMinutes || 30} mins</Text>
+                      </View>
                     </View>
-                    <View style={styles.metaChip}>
-                      <Text style={styles.metaChipText}>⏱️ {t.durationMinutes || 30} mins</Text>
-                    </View>
-                  </View>
 
-                  {t.locked ? (
-                    !(subscriptionsDisabled.includes('all') || subscriptionsDisabled.includes(selectedExam)) ? (
+                    {t.locked ? (
+                      !(subscriptionsDisabled.includes('all') || subscriptionsDisabled.includes(selectedExam)) ? (
+                        <TouchableOpacity
+                          style={styles.btnUnlock}
+                          onPress={() =>
+                            router.push(selectedExam === 'agri' ? '/student/premium' : `/student/exam/${selectedExam}?module=plans`)
+                          }
+                          activeOpacity={0.85}
+                        >
+                          <Text style={styles.btnUnlockText}>🔒 Unlock with {examInfo.name} Plan 💳</Text>
+                        </TouchableOpacity>
+                      ) : null
+                    ) : (
                       <TouchableOpacity
-                        style={styles.btnUnlock}
+                        style={[styles.btnPrimary, { backgroundColor: examInfo.color }]}
                         onPress={() =>
-                          router.push(selectedExam === 'agri' ? '/student/premium' : `/student/exam/${selectedExam}?module=plans`)
+                          router.push(
+                            selectedExam === 'agri'
+                              ? `/student/mock-test/${t.id}`
+                              : `/student/mock-test/${t.id}?exam=${selectedExam}`
+                          )
                         }
                         activeOpacity={0.85}
                       >
-                        <Text style={styles.btnUnlockText}>🔒 Unlock with {examInfo.name} Plan 💳</Text>
+                        <Text style={styles.btnPrimaryText}>Start Test 🚀</Text>
                       </TouchableOpacity>
-                    ) : null
-                  ) : (
-                    <TouchableOpacity
-                      style={[styles.btnPrimary, { backgroundColor: examInfo.color }]}
-                      onPress={() =>
-                        router.push(
-                          selectedExam === 'agri'
-                            ? `/student/mock-test/${t.id}`
-                            : `/student/mock-test/${t.id}?exam=${selectedExam}`
-                        )
-                      }
-                      activeOpacity={0.85}
-                    >
-                      <Text style={styles.btnPrimaryText}>Start Test 🚀</Text>
-                    </TouchableOpacity>
-                  )}
+                    )}
+                  </View>
                 </View>
-              </View>
-            ))}
-          </View>
+              ))}
+            </View>
           );
         })()}
       </ScrollView>

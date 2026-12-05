@@ -120,8 +120,8 @@ export default function ExamDetailsScreen() {
   const [selectedSubject, setSelectedSubject] = useState('All');
   const cachedData = EXAM_CLIENT_CACHE.get(examId);
 
-  // Prevent screenshots when viewing Study Materials, PYQs, or Mock Tests (disabled temporarily for Agri Practical)
-  useBlockScreenshots(examId !== 'agri' && view === 'content');
+  // Prevent screenshots when viewing Study Materials, PYQs, or Mock Tests
+  useBlockScreenshots(view === 'content');
 
   const [activities, setActivities] = useState(cachedData?.activities || []);
   const [selectedActivity, setSelectedActivity] = useState(null);
