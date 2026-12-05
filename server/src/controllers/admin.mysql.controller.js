@@ -63,15 +63,20 @@ async function deleteFromGridFSByUrl(url) {
 
 async function uploadToGridFS(filePath, filename, mimetype) {
   const db = getFilesDb();
+  const chunkSizeBytes = 4 * 1024 * 1024; // 4 MB chunks for fast >1GB streaming
   const bucket = new mongoose.mongo.GridFSBucket(db, {
-    bucketName: 'uploads'
+    bucketName: 'uploads',
+    chunkSizeBytes,
   });
 
   return new Promise((resolve, reject) => {
     const uploadStream = bucket.openUploadStream(filename, {
-      contentType: mimetype
+      contentType: mimetype,
+      chunkSizeBytes,
     });
-    const readStream = fs.createReadStream(filePath);
+    const readStream = fs.createReadStream(filePath, {
+      highWaterMark: chunkSizeBytes,
+    });
 
     readStream.on('error', reject);
     uploadStream.on('error', reject);

@@ -1,6 +1,6 @@
+import fs from 'fs';
 import multer from 'multer';
 import path from 'path';
-import fs from 'fs';
 
 function ensureDir(dir) {
   if (!fs.existsSync(dir)) {
@@ -47,13 +47,15 @@ export const uploadImage = multer({
   limits: { fileSize: 5 * 1024 * 1024 },
 });
 
+const MAX_LARGE_FILE_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB
+
 export const uploadPdf = multer({
   storage: makeStorage(pdfsDir),
   fileFilter: (req, file, cb) => {
     const ok = (file.mimetype || '') === 'application/pdf';
     cb(ok ? null : new Error('Only PDF uploads are allowed'), ok);
   },
-  limits: { fileSize: 100 * 1024 * 1024 },
+  limits: { fileSize: MAX_LARGE_FILE_BYTES },
 });
 
 export const uploadMaterialPrivate = multer({
@@ -75,7 +77,7 @@ export const uploadMaterialPrivate = multer({
     const ok = allowedMimes.has(mime) || allowedExts.has(ext);
     cb(ok ? null : new Error('Only PDF and image uploads are allowed'), ok);
   },
-  limits: { fileSize: 100 * 1024 * 1024 },
+  limits: { fileSize: MAX_LARGE_FILE_BYTES },
 });
 
 export const uploadPyqPdf = multer({
@@ -84,7 +86,7 @@ export const uploadPyqPdf = multer({
     const ok = (file.mimetype || '') === 'application/pdf';
     cb(ok ? null : new Error('Only PDF uploads are allowed'), ok);
   },
-  limits: { fileSize: 100 * 1024 * 1024 },
+  limits: { fileSize: MAX_LARGE_FILE_BYTES },
 });
 
 export const uploadPyqPdfPublic = multer({
@@ -93,7 +95,7 @@ export const uploadPyqPdfPublic = multer({
     const ok = (file.mimetype || '') === 'application/pdf';
     cb(ok ? null : new Error('Only PDF uploads are allowed'), ok);
   },
-  limits: { fileSize: 100 * 1024 * 1024 },
+  limits: { fileSize: MAX_LARGE_FILE_BYTES },
 });
 
 export const uploadMaterial = multer({
@@ -119,7 +121,7 @@ export const uploadMaterial = multer({
     const ok = allowedMimes.has(mime) || allowedExts.has(ext);
     cb(ok ? null : new Error('Only PDF, image, Word, and PPT uploads are allowed'), ok);
   },
-  limits: { fileSize: 100 * 1024 * 1024 },
+  limits: { fileSize: MAX_LARGE_FILE_BYTES },
 });
 
 export function makePublicUploadUrl(filePath) {
