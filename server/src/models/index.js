@@ -229,6 +229,7 @@ const MaterialSchema = withNumericId(
       title: { type: String, required: true, trim: true },
       description: { type: String, default: null },
       pdf_url: { type: String, required: true, trim: true },
+      thumbnail_url: { type: String, default: null },
       subject: { type: String, required: true, default: 'General' },
       type: { type: String, default: 'pdf', index: true },
       access_type: { type: String, enum: ['free', 'paid'], default: 'free', index: true },

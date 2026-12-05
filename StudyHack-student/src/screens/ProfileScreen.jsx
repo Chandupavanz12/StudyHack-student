@@ -519,6 +519,15 @@ export default function ProfileScreen() {
         </View>
 
         {/* ─── 6. Sign Out Button ─────────────────────────────────────────────── */}
+        <TouchableOpacity
+          style={[styles.logoutBtn, { backgroundColor: '#f8fafc', borderColor: '#cbd5e1', marginBottom: 4 }]}
+          onPress={() => router.push('/privacy-policy')}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.logoutIcon}>🛡️</Text>
+          <Text style={[styles.logoutText, { color: '#0f172a' }]}>Privacy Policy</Text>
+        </TouchableOpacity>
+
         <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.85}>
           <Text style={styles.logoutIcon}>🚪</Text>
           <Text style={styles.logoutText}>Log Out from Account</Text>

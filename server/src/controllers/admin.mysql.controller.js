@@ -1063,6 +1063,7 @@ export async function createMaterial(req, res, next) {
     const body = req.body || {};
     const title = typeof body.title === 'string' ? body.title.trim() : '';
     const pdfUrl = typeof body.pdfUrl === 'string' && body.pdfUrl.trim() ? body.pdfUrl.trim() : (typeof body.pdf_url === 'string' ? body.pdf_url.trim() : '');
+    const thumbnailUrl = typeof body.thumbnailUrl === 'string' && body.thumbnailUrl.trim() ? body.thumbnailUrl.trim() : (typeof body.thumbnail_url === 'string' && body.thumbnail_url.trim() ? body.thumbnail_url.trim() : null);
     const subject = typeof body.subject === 'string' && body.subject.trim() ? body.subject.trim() : 'General';
     const type = typeof body.type === 'string' && body.type.trim() ? body.type.trim() : 'pdf';
     const accessTypeRaw = typeof body.accessType === 'string' && body.accessType.trim() ? body.accessType.trim() : (typeof body.access_type === 'string' ? body.access_type.trim() : 'free');
@@ -1077,6 +1078,7 @@ export async function createMaterial(req, res, next) {
     const m = new (await getMaterialModel())({
       title,
       pdf_url: pdfUrl,
+      thumbnail_url: thumbnailUrl,
       subject,
       type,
       access_type: accessType,
@@ -1086,7 +1088,7 @@ export async function createMaterial(req, res, next) {
     await m.save();
 
     return res.status(201).json({
-      material: { id: m.id, title: m.title, pdfUrl: m.pdf_url, subject: m.subject, type: m.type, accessType: m.access_type },
+      material: { id: m.id, title: m.title, pdfUrl: m.pdf_url, thumbnailUrl: m.thumbnail_url || null, subject: m.subject, type: m.type, accessType: m.access_type },
     });
   } catch (err) {
     return next(err);
@@ -1108,6 +1110,7 @@ export async function listMaterials(req, res, next) {
       id: m.id,
       title: m.title,
       pdfUrl: m.pdf_url,
+      thumbnailUrl: m.thumbnail_url || null,
       subject: m.subject,
       type: m.type,
       accessType: m.access_type,
@@ -1129,6 +1132,8 @@ export async function updateMaterial(req, res, next) {
     if (Object.prototype.hasOwnProperty.call(body, 'title')) updates.title = body.title;
     if (Object.prototype.hasOwnProperty.call(body, 'pdfUrl')) updates.pdf_url = body.pdfUrl;
     if (Object.prototype.hasOwnProperty.call(body, 'pdf_url')) updates.pdf_url = body.pdf_url;
+    if (Object.prototype.hasOwnProperty.call(body, 'thumbnailUrl')) updates.thumbnail_url = body.thumbnailUrl || null;
+    if (Object.prototype.hasOwnProperty.call(body, 'thumbnail_url')) updates.thumbnail_url = body.thumbnail_url || null;
     if (Object.prototype.hasOwnProperty.call(body, 'subject')) updates.subject = body.subject;
     if (Object.prototype.hasOwnProperty.call(body, 'type')) updates.type = body.type;
     if (Object.prototype.hasOwnProperty.call(body, 'accessType')) updates.access_type = body.accessType;
@@ -1149,7 +1154,7 @@ export async function updateMaterial(req, res, next) {
     const m = await (await getMaterialModel()).findOne({ id: Number(id) }, { _id: 0, __v: 0 }).lean();
     if (!m) return res.status(404).json({ message: 'Material not found' });
     return res.json({
-      material: { id: m.id, title: m.title, pdfUrl: m.pdf_url, subject: m.subject, type: m.type, accessType: m.access_type, status: m.status || 'active' },
+      material: { id: m.id, title: m.title, pdfUrl: m.pdf_url, thumbnailUrl: m.thumbnail_url || null, subject: m.subject, type: m.type, accessType: m.access_type, status: m.status || 'active' },
     });
   } catch (err) {
     return next(err);

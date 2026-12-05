@@ -1447,7 +1447,7 @@ export async function listMaterialsStudent(req, res, next) {
     const cacheKey = `materials:list:v1:${dbFilter.type || 'all'}:${dbFilter.access_type || 'all'}`;
     const rows = await getOrSetCached(cacheKey, 45000, async () => (await getMaterialModel()).find(dbFilter)
       .sort({ created_at: -1, id: -1 })
-      .select({ id: 1, title: 1, pdf_url: 1, subject: 1, type: 1, access_type: 1, created_at: 1 })
+      .select({ id: 1, title: 1, pdf_url: 1, thumbnail_url: 1, subject: 1, type: 1, access_type: 1, created_at: 1 })
       .lean()
     );
 
@@ -1468,6 +1468,7 @@ export async function listMaterialsStudent(req, res, next) {
         id: m.id,
         title: m.title,
         pdfUrl,
+        thumbnailUrl: m.thumbnail_url || null,
         subject: m.subject,
         type: m.type,
         accessType,

@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiFetch } from '../api/client.js';
 import ExamSelectorView, { EXAM_OPTIONS } from '../components/ExamSelectorView.jsx';
@@ -217,8 +217,20 @@ export default function StudentMaterialsScreen() {
                 <View style={[styles.cardAccent, { backgroundColor: examInfo.color }]} />
                 <View style={styles.materialCardBody}>
                   <View style={styles.materialHeader}>
-                    <View style={[styles.pdfIconBox, { backgroundColor: examInfo.bg }]}>
-                      <Text style={styles.pdfIcon}>📄</Text>
+                    <View style={[styles.pdfIconBox, { backgroundColor: examInfo.bg, overflow: 'hidden' }]}>
+                      {m.thumbnailUrl ? (
+                        <Image
+                          source={{
+                            uri: String(m.thumbnailUrl).startsWith('http')
+                              ? m.thumbnailUrl
+                              : `${apiBaseUrl}${String(m.thumbnailUrl).startsWith('/') ? '' : '/'}${m.thumbnailUrl}`,
+                          }}
+                          style={{ width: '100%', height: '100%' }}
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <Text style={styles.pdfIcon}>📄</Text>
+                      )}
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.materialTitle}>{m.title}</Text>

@@ -644,6 +644,7 @@ export async function getExamMaterials(req, res, next) {
       subject: m.subject,
       description: m.description,
       pdfUrl: m.pdf_url,
+      thumbnailUrl: m.thumbnail_url || null,
       type: m.type || 'pdf',
       isFree: m.is_free,
       locked: !m.is_free && !hasAccess && !isItemUnlockedByBulk(bulkItems, 'materials', exam, m.id),
@@ -1574,10 +1575,14 @@ export async function createAdminExamMaterial(req, res, next) {
       title,
       description = '',
       pdf_url,
+      thumbnail_url = null,
+      thumbnailUrl = null,
       type = 'pdf',
       is_free = false,
       status = 'active',
     } = req.body;
+
+    const resolvedThumbnail = (thumbnail_url || thumbnailUrl || '').trim() || null;
 
     const normalizedExam = String(exam || '').toLowerCase().trim();
     if (!['puc', 'kcet', 'neet'].includes(normalizedExam)) {
@@ -1589,8 +1594,8 @@ export async function createAdminExamMaterial(req, res, next) {
 
     const pool = getPoolForExam(normalizedExam);
     const result = await pool.query(
-      `INSERT INTO materials (exam, subject, title, description, pdf_url, type, is_free, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO materials (exam, subject, title, description, pdf_url, thumbnail_url, type, is_free, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
       [
         normalizedExam,
@@ -1598,6 +1603,7 @@ export async function createAdminExamMaterial(req, res, next) {
         title.trim(),
         description.trim(),
         pdf_url.trim(),
+        resolvedThumbnail,
         type,
         Boolean(is_free),
         status,
@@ -1887,9 +1893,29 @@ export async function updateAdminExamMaterial(req, res, next) {
     const exam = String(req.query.exam || req.body?.exam || 'puc').toLowerCase().trim();
     const pool = getPoolForExam(exam);
     if (!pool) return res.status(400).json({ message: 'Invalid exam specified' });
-    const nextStatus = String(req.body?.status || '').toLowerCase() === 'inactive' ? 'inactive' : 'active';
-    const result = await pool.query('UPDATE materials SET status = $1 WHERE id = $2 RETURNING *', [nextStatus, id]);
+
+    const setClauses = [];
+    const params = [];
+    let idx = 1;
+    if (req.body?.status !== undefined) {
+      setClauses.push(`status = $${idx++}`);
+      params.push(String(req.body.status).toLowerCase() === 'inactive' ? 'inactive' : 'active');
+    }
+    if (req.body?.thumbnail_url !== undefined || req.body?.thumbnailUrl !== undefined) {
+      setClauses.push(`thumbnail_url = $${idx++}`);
+      const rawThumb = req.body.thumbnail_url ?? req.body.thumbnailUrl;
+      params.push(rawThumb ? String(rawThumb).trim() : null);
+    }
+    if (setClauses.length === 0) {
+      return res.status(400).json({ message: 'No fields to update' });
+    }
+    params.push(id);
+    const result = await pool.query(
+      `UPDATE materials SET ${setClauses.join(', ')}, updated_at = NOW() WHERE id = $${idx} RETURNING *`,
+      params
+    );
     if (!result.rows.length) return res.status(404).json({ message: 'Material not found' });
+    clearExamCache();
     return res.json({ success: true, material: result.rows[0] });
   } catch (err) {
     return next(err);

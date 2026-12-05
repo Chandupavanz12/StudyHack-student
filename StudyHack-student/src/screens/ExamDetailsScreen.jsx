@@ -8,6 +8,7 @@ import {
   AppState,
   BackHandler,
   FlatList,
+  Image,
   Platform,
   RefreshControl,
   ScrollView,
@@ -1001,8 +1002,20 @@ export default function ExamDetailsScreen() {
                       return (
                         <View key={item.id} style={styles.contentCard}>
                           <View style={styles.contentCardTop}>
-                            <View style={styles.contentTypeIconBox}>
-                              <Text style={{ fontSize: 20 }}>📄</Text>
+                            <View style={[styles.contentTypeIconBox, { overflow: 'hidden' }]}>
+                              {item.thumbnailUrl ? (
+                                <Image
+                                  source={{
+                                    uri: String(item.thumbnailUrl).startsWith('http')
+                                      ? item.thumbnailUrl
+                                      : `${API_BASE_URL}${String(item.thumbnailUrl).startsWith('/') ? '' : '/'}${item.thumbnailUrl}`,
+                                  }}
+                                  style={{ width: '100%', height: '100%' }}
+                                  resizeMode="cover"
+                                />
+                              ) : (
+                                <Text style={{ fontSize: 20 }}>📄</Text>
+                              )}
                             </View>
                             <View style={styles.contentCardTitleCol}>
                               <Text style={styles.contentCardTitle}>{item.title}</Text>

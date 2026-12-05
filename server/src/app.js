@@ -24,6 +24,45 @@ export function createApp() {
   app.post('/api/webhooks/razorpay', express.raw({ type: '*/*' }), razorpayWebhook);
   app.use(express.urlencoded({ extended: true }));
 
+  // Public Privacy Policy HTML page for Play Store listing
+  app.get('/privacy-policy', (req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyHack - Privacy Policy</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 780px; margin: 40px auto; padding: 0 20px; line-height: 1.65; color: #1e293b; background: #f8fafc; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 28px; box-shadow: 0 4px 16px rgba(15,23,42,0.05); }
+    h1 { color: #064e3b; margin-top: 0; }
+    h2 { color: #0f172a; font-size: 1.1rem; margin-top: 22px; }
+    .meta { color: #64748b; font-size: 0.9rem; margin-bottom: 18px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>StudyHack Privacy Policy</h1>
+    <p class="meta">Effective Date: December 2026</p>
+    <p>This Privacy Policy explains how StudyHack collects, uses, and protects your information across our Android, iOS, and web applications.</p>
+    <h2>1. Information We Collect</h2>
+    <p>We collect your full name, email address, selected exam track (PUC, KCET, NEET, or Agri Practical), test attempts/scores, study progress, and support messages.</p>
+    <h2>2. Camera &amp; Live Proctoring</h2>
+    <p>Live Proctored Tests require front-camera access to maintain test integrity. Live camera frames are streamed only during the active test session for real-time invigilation and are not permanently stored in our database.</p>
+    <h2>3. Screen Protection &amp; Test Integrity</h2>
+    <p>Screenshot/screen-recording capture is restricted on protected study and exam screens, and tab-switching activity may be monitored during active tests.</p>
+    <h2>4. Payments</h2>
+    <p>Subscription payments and coupon redemptions are processed securely via Razorpay. We do not store card numbers, UPI PINs, or banking credentials.</p>
+    <h2>5. Push Notifications</h2>
+    <p>With your permission, we send notifications for test schedules, results, and study updates. You can disable notifications anytime in device settings.</p>
+    <h2>6. Contact &amp; Deletion Requests</h2>
+    <p>To request account or data deletion, use the Feedback section inside the StudyHack app.</p>
+  </div>
+</body>
+</html>`);
+  });
+
   // Public image endpoint for mock test question images (avoids sending base64 in startTest)
   // Placed BEFORE cors() middleware to ensure simple image loading without CORS credential conflicts
   app.get('/api/mock-question-image/:questionId', async (req, res) => {

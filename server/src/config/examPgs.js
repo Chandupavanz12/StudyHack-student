@@ -83,6 +83,7 @@ CREATE TABLE IF NOT EXISTS materials (
   title VARCHAR(255) NOT NULL,
   description TEXT,
   pdf_url TEXT NOT NULL,
+  thumbnail_url TEXT DEFAULT NULL,
   type VARCHAR(50) DEFAULT 'pdf',
   is_free BOOLEAN DEFAULT false,
   status VARCHAR(20) DEFAULT 'active',
@@ -208,6 +209,7 @@ export async function initExamPgSchemas() {
         await pool.query(`ALTER TABLE user_access ADD COLUMN IF NOT EXISTS access_modules JSONB DEFAULT '["all"]'::jsonb`);
         await pool.query(`ALTER TABLE user_access ADD COLUMN IF NOT EXISTS allowed_items JSONB DEFAULT NULL`);
         await pool.query(`ALTER TABLE mock_tests ADD COLUMN IF NOT EXISTS is_free BOOLEAN DEFAULT true`);
+        await pool.query(`ALTER TABLE materials ADD COLUMN IF NOT EXISTS thumbnail_url TEXT DEFAULT NULL`);
       } catch (_) {}
       console.log(`[pg-init] Schemas verified for ${name}`);
 

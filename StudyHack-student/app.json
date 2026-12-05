@@ -12,7 +12,9 @@
       "supportsTablet": true
     },
     "android": {
+      "versionCode": 1,
       "permissions": [
+        "CAMERA",
         "NOTIFICATIONS",
         "POST_NOTIFICATIONS",
         "RECEIVE_BOOT_COMPLETED",
@@ -49,7 +51,13 @@
       ],
       "expo-secure-store",
       "expo-web-browser",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow StudyHack to access your front camera during live proctored tests."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
