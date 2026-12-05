@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, Image, Linking, ScrollView,
+  ActivityIndicator, FlatList, Image, Linking, Platform, ScrollView,
   StyleSheet, Text, TouchableOpacity, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -68,7 +68,20 @@ export default function StudentNotificationsScreen() {
       if (params.length > 0) endpoint += '?' + params.join('&');
 
       const res = await apiFetch(endpoint, { token, noCache: true });
-      const counselingList = Array.isArray(res?.notifications) ? res.notifications : [];
+      let counselingList = Array.isArray(res?.notifications) ? res.notifications : [];
+      if (counselingList.length === 0 && Platform.OS !== 'web' && token) {
+        try {
+          const keaResp = await fetch('https://cetonline.karnataka.gov.in/kea/ugcet2027');
+          if (keaResp.ok) {
+            const html = await keaResp.text();
+            if (html && html.length > 500) {
+              await apiFetch('/api/counseling/sync-html', { token, method: 'POST', body: { html } });
+              const res2 = await apiFetch(endpoint, { token, noCache: true });
+              counselingList = Array.isArray(res2?.notifications) ? res2.notifications : [];
+            }
+          }
+        } catch (_) {}
+      }
       // Show ONLY KEA-related notifications in KEA Alerts (Admin notices have their own screen)
       setNotifications(sortByNewest(counselingList));
     } catch (e) {
@@ -82,6 +95,17 @@ export default function StudentNotificationsScreen() {
   const handleCheckKeaNow = async () => {
     try {
       setCheckingNow(true);
+      if (Platform.OS !== 'web' && token) {
+        try {
+          const keaResp = await fetch('https://cetonline.karnataka.gov.in/kea/ugcet2027');
+          if (keaResp.ok) {
+            const html = await keaResp.text();
+            if (html && html.length > 500) {
+              await apiFetch('/api/counseling/sync-html', { token, method: 'POST', body: { html } });
+            }
+          }
+        } catch (_) {}
+      }
       await apiFetch('/api/counseling/refresh', { token, method: 'POST' });
       await loadNotifications({ showLoading: false });
     } catch (e) {

@@ -1,0 +1,931 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Required meta tags -->
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" type="text/css" media="screen" href="assets/css/bootstrap.min.css" /><link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.7.2/css/all.css" crossorigin="anonymous" /><link href="https://fonts.googleapis.com/css?family=Lato:300,400,700,400italic,300italic" rel="stylesheet" type="text/css" />
+
+
+
+    <script src="assets/js/jquery3.3.js"></script>
+    <!-- Include all compiled plugins (below), or include individual files as needed -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.7/umd/popper.min.js" crossorigin="anonymous"></script>
+    <script src="assets/js/bootstrap.min.js"></script>
+
+   
+
+    <title>
+	KEA | Home
+</title><link rel="stylesheet" type="text/css" media="screen" href="assets/css/finalstyle.css" />
+    <style>
+        .chatbot-toggle {
+            position: fixed;
+            right: 30px;
+            bottom: 35px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .chatbot {
+            position: fixed;
+            right: 30px;
+            bottom: 120px;
+            width: 420px;
+            transform: scale(0.5);
+            opacity: 0;
+            pointer-events: none;
+            background: #fff;
+            border-radius: 15px;
+            box-shadow: 0 0 128px 0 rgba(0,0,0,0.1), 0 32px 64px -48px rgba(0,0,0,0.5);
+            transform-origin: bottom right;
+            transition: all 0.1s ease;
+        }
+
+        .show-chatbot .chatbot {
+            transform: scale(1);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .chatbot .close-btn {
+            position: absolute;
+            top: 22px;
+            right: 16px;
+            cursor: pointer;
+            z-index: 1;
+            outline: none;
+        }
+
+        .chatbot .content {
+            height: 520px;
+            padding: 8px;
+            overflow: hidden;
+        }
+
+            .chatbot .content #Image1 {
+                width: 100%;
+                height: 100%;
+            }
+
+        @media(max-width: 490px) {
+            .chatbot {
+                right: 0;
+                bottom: 0;
+                width: 100%;
+                height: 100%;
+                border-radius: 0;
+            }
+
+                .chatbot .content {
+                    padding: 4px;
+                    height: 100%;
+                }
+
+            .chatbot-toggle {
+                right: 20px;
+                bottom: 20px;
+            }
+        }
+    </style>
+    
+</head>
+<body>
+ 
+        <nav class="navbar navbar-expand-xl bg-white">
+            <a class="navbar-brand" href="indexnew.aspx">
+                
+             <img alt="img" src="assets/images/KEA-Logo-kan.png" class="img-fluid"></a>
+            <button class="navbar-light navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                
+                <div class="row d-flex align-items-center">
+			<div class="col-12 border-bottom border-danger border-1">
+                <ul class="navbar-nav ml-auto mr-auto d-flex justify-content-between">
+                    <li class=" nav-item active">
+                       
+                             <a id="keaid1261" class="home-text nav-link" href="indexnew.aspx">ಮುಖಪುಟ</a>
+                        
+                    </li>
+                    <li class="home-text nav-item dropdown">
+                       
+                         <a href="#" class="home-text nav-link dropdown-toggle" id="navbarDropdownMenuLink1" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span id="keaid1262">ಪ್ರವೇಶ</span></a>
+                         
+                        <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenuLink1">
+                           
+                                 
+                            
+
+                          
+
+
+                       
+
+<!--- 2027 --->		
+			<li><a id="keaid1139687" class="dropdown-item" href="ugcet2027.aspx">ಯುಜಿ ಸಿಇಟಿ - 2027</a></li>
+<!--- 2027 --->	
+
+<!--- 2026 --->		
+			<li><a id="keaid1139768" class="dropdown-item" href="bed2026.aspx">B. Ed - 2026</a></li>
+			<li><a id="keaid1136285" class="dropdown-item" href="ugcet2026.aspx">ಯುಜಿ ಸಿಇಟಿ - 2026</a></li>
+			<li><a id="keaid1136796" class="dropdown-item" href="ugneet2026.aspx">ಯುಜಿ ನೀಟ್-2026 (Medical/Dental/AYUSH) </a></li>
+			<li><a id="keaid1138782" class="dropdown-item" href="nursingltr2026.aspx">PB B.Sc., B.P.T. ಲ್ಯಾಟರಲ್, B.Sc. AHS ಲ್ಯಾಟರಲ್ - 2026</a></li>
+			<li><a id="keaid1139698" class="dropdown-item" href="pgayush2026.aspx">ಪಿಜಿ ಆಯುಷ್ - 2026</a></li>
+			<li><a id="keaid1136593" class="dropdown-item" href="dcet2026.aspx">ಡಿಪ್ಲೊಮಾ ಸಿಇಟಿ- 2026</a></li>
+			<li><a id="keaid1138499" class="dropdown-item" href="pgnursing2026.aspx">M.Sc ನರ್ಸಿಂಗ್/MPT/M.Sc AHS/ಎಂ-ಫಾರ್ಮ್ ಮತ್ತು ಫಾರ್ಮಾ -ಡಿ (ಪೋಸ್ಟ್ ಬ್ಯಾಕಲೌರಿಯೇಟ್) ಕೋರ್ಸ್‌ಗಳು -2026</a></li>
+                        <li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1139013">ಪಿಜಿಇಟಿ - 2026 (ವೈದ್ಯಕೀಯ/ದಂತ ಮತ್ತು DNB)</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1137968" class="dropdown-item" href="pgden2026.aspx">ಪಿಜಿ-ದಂತ ವೈದ್ಯಕೀಯ</a></li>
+                                    <li>  <a id="keaid1139016" class="dropdown-item" href="pgetmed2026.aspx">ಪಿಜಿ-ವೈದ್ಯಕೀಯ/DNB</a></li>		
+                                </ul>
+			<li><a id="keaid1136597" class="dropdown-item" href="pgcet2026.aspx">ಪಿಜಿಸಿಇಟಿ-2026 (ಎಂಬಿಎ/ಎಂಸಿಎ/ಎಂಟೆಕ್/ಎಂಆರ್ಚ್)</a></li>
+			<li><a id="keaid1136228" class="dropdown-item" href="kreis2026.aspx">ಕರ್ನಾಟಕ ವಸತಿ ಶಿಕ್ಷಣ ಸಂಸ್ಥೆಗಳ ಸಂಘ (KREIS)/ ಏಕಲವ್ಯ ಮಾದರಿ ವಸತಿ ಶಾಲೆ (EMRS))  ಪ್ರವೇಶ  - 2026</a></li>
+			<li><a id="keaid1137936" class="dropdown-item" href="kset2026.aspx">ಕರ್ನಾಟಕ ರಾಜ್ಯ ಅರ್ಹತಾ ಪರೀಕ್ಷೆ (ಕೆ-ಸೆಟ್)-2026</a></li>
+				
+<!--- 2026 --->
+
+<!--- 2025 --->         
+			<li><a id="keaid1134949" class="dropdown-item" href="kset2025.aspx">ಕರ್ನಾಟಕ ರಾಜ್ಯ ಅರ್ಹತಾ ಪರೀಕ್ಷೆ (ಕೆ-ಸೆಟ್)-2025</a></li>			
+<!--- 2025 --->
+<!--- 2024 --->         
+			<li><a id="keaid10933" class="dropdown-item" href="kset2024.aspx">ಕರ್ನಾಟಕ ರಾಜ್ಯ ಅರ್ಹತಾ ಪರೀಕ್ಷೆ (ಕೆ-ಸೆಟ್)-2024</a></li>			
+<!--- 2024 --->
+<!--- 2023 --->
+			<li><a id="keaid8665" class="dropdown-item" href="kset2023.aspx">ಕರ್ನಾಟಕ ರಾಜ್ಯ ಅರ್ಹತಾ ಪರೀಕ್ಷೆ (ಕೆ-ಸೆಟ್)-2023</a></li>
+<!--- 2023 --->
+                            
+                <!---            <li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#">DCET (Diploma Common Entrance Test)</a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" href="#">Engineering</a></li>
+                                    <li><a class="dropdown-item" href="#">Architecture</a></li>
+                                </ul>
+                            </li>--->
+                          
+                           <!--- <li><a class="dropdown-item" href="#">CUTOFF ANALYSER</a></li>
+                            <li><a class="dropdown-item" href="cutoff.aspx">CUT-OFF RANKS</a></li>--->
+                        </ul>
+                    </li>
+
+
+			<li class="home-text nav-item dropdown">
+                       
+                         <a href="#" class="home-text nav-link dropdown-toggle" id="navbarDropdownMenuLink1" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span id="keaid4980">ಹಿಂದಿನ ವರ್ಷದ ವಿವರಗಳು</span></a>
+                         
+                        <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenuLink1">
+<!--- 2025 Start ---> 	
+				<li><a id="keaid1133826" class="dropdown-item" href="kreis2025.aspx">ಕರ್ನಾಟಕ ವಸತಿ ಶಿಕ್ಷಣ ಸಂಸ್ಥೆಗಳ ಸಂಘ ಪ್ರವೇಶ / EMRS - 2025</a></li>
+				<li><a id="keaid1133848" class="dropdown-item" href="ugcet2025.aspx">ಯುಜಿ ಸಿಇಟಿ - 2025</a></li>
+				<li><a id="keaid1134227" class="dropdown-item" href="dcet2025.aspx">ಡಿಪ್ಲೊಮಾ ಸಿಇಟಿ 2025</a></li>
+				<li><a id="keaid1134230" class="dropdown-item" href="pgcet2025.aspx">ಪಿಜಿಸಿಇಟಿ-2025 (ಎಂಬಿಎ/ಎಂಸಿಎ/ಎಂಟೆಕ್/ಎಂಆರ್ಚ್)</a></li>
+				<li><a id="keaid1135233" class="dropdown-item" href="nursingltr2025.aspx">PB.B.sc,  B.P.T ಲ್ಯಾಟರಲ್, B.sc AHS ಲ್ಯಾಟರಲ್ - 2025</a></li>
+				<li><a id="keaid1134567" class="dropdown-item" href="ugneet2025.aspx">ಯುಜಿ ನೀಟ್-2025 (Medical/Dental/AYUSH) </a></li>
+				<li><a id="keaid1135625" class="dropdown-item" href="pgayush2025.aspx">  ಪಿಜಿ ಆಯುಷ್ 2025</a></li>
+                        	<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1135139">ಪಿಜಿಇಟಿ - 2025 (ವೈದ್ಯಕೀಯ/ದಂತ ಮತ್ತು DNB)</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1134518" class="dropdown-item" href="pget2025.aspx">ಪಿಜಿ-ದಂತ ವೈದ್ಯಕೀಯ</a></li>
+                                    <li>  <a id="keaid1135142" class="dropdown-item" href="pgetmed2025.aspx">ಪಿಜಿ-ವೈದ್ಯಕೀಯ/DNB</a></li>		
+                                </ul>
+				<li><a id="keaid1135108" class="dropdown-item" href="pgnursing2025.aspx">M.Sc ನರ್ಸಿಂಗ್/MPT/M.Sc AHS/ಎಂ-ಫಾರ್ಮ್ ಮತ್ತು ಫಾರ್ಮಾ -ಡಿ (ಪೋಸ್ಟ್ ಬ್ಯಾಕಲೌರಿಯೇಟ್) ಕೋರ್ಸ್‌ಗಳು -2025</a></li>
+				<li><a id="keaid1135966" class="dropdown-item" href="dippharmacy2025.aspx">ಡಿಪ್ಲೊಮಾ ಫಾರ್ಮಸಿ 2025</a></li>
+				
+		
+<!--- 2024 Start ---> 	
+
+			  	<li><a id="keaid9577" class="dropdown-item" href="kreis2024.aspx">ಕರ್ನಾಟಕ ವಸತಿ ಶಿಕ್ಷಣ ಸಂಸ್ಥೆಗಳ ಸಂಘ ಪ್ರವೇಶ 2024</a></li>
+			  	<li><a id="keaid9745" class="dropdown-item" href="ugcet2024.aspx">ಯುಜಿ ಸಿಇಟಿ-2024</a></li>
+				<li><a id="keaid1132758" class="dropdown-item" href="pgayush2024.aspx">  ಪಿಜಿ ಆಯುಷ್ 2024</a></li>
+				<li><a id="keaid10725" class="dropdown-item" href="ugneet24.aspx">ಯುಜಿ ನೀಟ್- 2024</a></li>
+				<li><a id="keaid10339" class="dropdown-item" href="dcet2024.aspx">ಡಿಪ್ಲೊಮಾ ಸಿಇಟಿ 2024</a></li>
+				<li><a id="keaid10547" class="dropdown-item" href="gttc24.aspx">ಜಿಟಿಟಿಸಿ-ಡಿಪ್ಲೊಮಾ-2024</a></li>
+				<li><a id="keaid10572" class="dropdown-item" href="pgcet24.aspx">ಪಿಜಿಸಿಇಟಿ-2024 (ಎಂಬಿಎ/ಎಂಸಿಎ/ಎಂಟೆಕ್/ಎಂಆರ್ಚ್)</a></li>
+				<li><a id="keaid1133161" class="dropdown-item" href="mscmpt2024.aspx">ಎಂ.ಎಸ್ಸಿ  ನರ್ಸಿಂಗ್ /ಎಂ.ಪಿ .ಟಿ - 2024</a></li>
+				<li><a id="keaid10847" class="dropdown-item" href="pget2024.aspx"> ಪಿಜಿಇಟಿ-2024 (ವೈದ್ಯಕೀಯ/ದಂತ ಮತ್ತು DNB)</a></li>
+				<li><a id="keaid1133355" class="dropdown-item" href="nursingltr24.aspx">
+PB.B.sc,BPT ಲ್ಯಾಟರಲ್,B.sc-AHS ಲ್ಯಾಟರಲ್ - 2024</a></li>
+				<li><a id="keaid1133301" class="dropdown-item" href="MDPHARMA24.aspx">ಎಂ-ಫಾರ್ಮಾ ಮತ್ತು ಫಾರ್ಮಾ-ಡಿ (ಪೋಸ್ಟ್ ಬ್ಯಾಕಲೌರಿಟ್)</a></li>
+
+<!--- 2023 Start ---> 
+                           <li><a id="keaid8174" class="dropdown-item" href="dcet23.aspx">ಡಿಪ್ಲೊಮಾ ಸಿಇಟಿ 2023</a></li>
+			   <li><a id="keaid9241" class="dropdown-item" href="pgayush2023.aspx">ಪಿ.ಜಿ. ಆಯುಷ್ -2023</a></li>
+	            	   <li><a id="keaid8489" class="dropdown-item" href="pgcet2023.aspx">ಪಿಜಿಸಿಇಟಿ 2023 (ಎಂಬಿಎ/ಎಂಸಿಎ/ಎಂಟೆಕ್/ಎಂಆರ್ಚ್)</a></li>
+                           <li><a id="keaid8962" class="dropdown-item" href="mscmpt23.aspx">ಎಂ.ಎಸ್ಸಿ  ನರ್ಸಿಂಗ್ /ಎಂ.ಪಿ .ಟಿ -2023</a></li>
+			   <li><a id="keaid8965" class="dropdown-item" href="mscahs23.aspx">ಎಂ .ಎಸ್ಸಿ.ಎಹೆಚ್ಎಸ್-2023</a></li>
+		           <li><a id="keaid8968" class="dropdown-item" href="mpharm23.aspx">ಎಂ.ಫಾರ್ಮ -2023</a></li>
+                           <li><a id="keaid9066" class="dropdown-item" href="nursing2023.aspx">B.sc AHS,B.P.O,B.P.T -2023</a></li>
+		           <li><a id="keaid9069" class="dropdown-item" href="nursingltr2023.aspx">P.P.B.sc, B.P.O ಲ್ಯಾಟರಲ್, B.P.T ಲ್ಯಾಟರಲ್, B.sc AHS ಲ್ಯಾಟರಲ್ -2023
+</a></li>
+                           <li><a id="keaid7382" class="dropdown-item" href="kreis23.aspx">ಕರ್ನಾಟಕ ವಸತಿ ಶಿಕ್ಷಣ ಸಂಸ್ಥೆಗಳ ಸಂಘ ಪ್ರವೇಶ 2023</a></li>
+		           <li><a id="keaid8300" class="dropdown-item" href="gttc23.aspx">ಜಿಟಿಟಿಸಿ-ಡಿಪ್ಲೊಮಾ-2023</a></li>
+			   <li><a id="keaid7907" class="dropdown-item" href="cet2023.aspx">ಯುಜಿ ಸಿಇಟಿ -  2023</a></li>
+		           <li><a id="keaid8380" class="dropdown-item" href="Neet2023.aspx">ಯುಜಿ ನೀಟ್-2023</a></li>
+			   <li><a id="keaid8435" class="dropdown-item" href="pget2023.aspx"> ಪಿಜಿಇಟಿ 2023 (ವೈದ್ಯಕೀಯ/ದಂತ ಮತ್ತು DNB)</a></li>
+			   <li><a id="keaid3747" class="dropdown-item" href="Qpaper.aspx">ಕೀ ಉತ್ತರಗಳೊಂದಿಗೆ ಹಿಂದಿನ ವರ್ಷದ ಪ್ರಶ್ನೆಪತ್ರಿಕೆ</a></li>
+<!--- 2023 END--->
+
+<!--- 2022 Start --->
+
+                            
+			    <li><a id="keaid6926" class="dropdown-item" href="iaskasssc22.aspx">ಐಎಎಸ್ / ಕೆಎಎಸ್ / ಎಸ್‌ಎಸ್‌ಸಿ / ಬ್ಯಾಂಕಿಂಗ್ - 2022</a></li>		
+                            <li><a id="keaid6879" class="dropdown-item" href="ugneet22.aspx">ಯುಜಿ ನೀಟ್-2022</a></li>
+                            <li><a id="keaid6314" class="dropdown-item" href="cet2022.aspx">ಯುಜಿ ಸಿಇಟಿ -  2022</a></li>      
+                            <li><a id="keaid6876" class="dropdown-item" href="Pgcet22.aspx">ಪಿಜಿ ಸಿಇಟಿ-2022 - (ಎಂ ಬಿ ಎ, ಎಂಸಿಎ, ಎಮ್ ಟೆಕ್)</a></li>
+                            <li><a id="keaid6669" class="dropdown-item" href="bscbptahs22.aspx">ಬಿ.ಎಸ್ಸಿ . ನರ್ಸಿಂಗ್ / ಬಿಪಿಒ / ಬಿಪಿಟಿ ಮತ್ತು ಬಿ.ಎಸ್ಸಿ . ಅಲೈಡ್ ಹೆಲ್ತ್ ಸೈನ್ಸ್  ಪ್ರವೇಶ - 2022</a></li>
+                            <li><a id="keaid6721" class="dropdown-item" href="dcet22.aspx">ಡಿಪ್ಲೊಮಾ ಸಿಇಟಿ 2022</a></li>
+                            <li><a id="keaid6727" class="dropdown-item" href="pget2022.aspx">ಪಿಜಿಇಟಿ -2022 (ವೈದ್ಯಕೀಯ /ದಂತವೈದ್ಯಕೀಯ)</a></li>
+                            <li><a id="keaid6836" class="dropdown-item" href="MscMpt22.aspx">ಎಂ.ಎಸ್.ಸಿ ನರ್ಸಿಂಗ್, ಎಂಪಿಟಿ - 2022</a></li>
+                            <li><a id="keaid6833" class="dropdown-item" href="Mpharam22.aspx">ಎಂ ಫಾರ್ಮ್ ಮತ್ತು ಫಾರ್ಮ್ ಡಿ - 2022</a></li>
+                            <li><a id="keaid6848" class="dropdown-item" href="MscAhs22.aspx">ಎಂ.ಎಸ್ಸಿ ಅಲೈಡ್ ಹೆಲ್ತ್ ಸೈನ್ಸಸ್ ಕೋರ್ಸ್ - 2022</a></li>
+                            <li><a id="keaid6851" class="dropdown-item" href="BscLateral22.aspx">ಪಿಬಿ ಬಿಎಸ್ಸಿ ನರ್ಸಿಂಗ್ ಮತ್ತು ಬಿಪಿಒ, ಬಿಪಿಟಿ, ಬಿಎಸ್ಸಿ ಸಂಬಂಧಿತ ಆರೋಗ್ಯ ವಿಜ್ಞಾನಗಳ ಲ್ಯಾಟರಲ್ ಪ್ರವೇಶ</a></li>
+			    <li><a id="keaid3946" class="dropdown-item" href="https://dtetech.karnataka.gov.in/kartechnical/">ಪ್ರಥಮ ವರ್ಷದ ಡಿಪ್ಲೊಮಾ ಪ್ರವೇಶ 2022</a></li>               
+                            <li><a id="keaid5911" class="dropdown-item" href="kreis22.aspx">ಕರ್ನಾಟಕ ವಸತಿ ಶಿಕ್ಷಣ ಸಂಸ್ಥೆಗಳ ಸಂಘ ಪ್ರವೇಶ 2022</a></li>      
+                            <li><a id="keaid7894" class="dropdown-item" href="pgayush2022.aspx">ಪಿ.ಜಿ. ಆಯುಷ್ -2022</a></li>
+
+<!--- 2021 Start --->
+			    <li><a id="keaid6170" class="dropdown-item" href="pgayush2021.aspx">ಪಿ.ಜಿ. ಆಯುಷ್ -2021</a></li>
+                            <li><a id="keaid5541" class="dropdown-item" href="ugneet2021.aspx">ಯುಜಿ ನೀಟ್ 2021</a></li>
+                            <li><a id="keaid4784" class="dropdown-item" href="cet2021.aspx">ಯುಜಿ ಸಿಇಟಿ- 2021</a></li>
+                            <li><a id="keaid5214" class="dropdown-item" href="pget2021.aspx">ಪಿಜಿಇಟಿ -2021 (ವೈದ್ಯಕೀಯ /ದಂತವೈದ್ಯಕೀಯ)</a></li>
+                            <li><a id="keaid5568" class="dropdown-item" href="bscbpt21.aspx">ಬಿ.ಎಸ್ಸಿ . ನರ್ಸಿಂಗ್,ಬಿಪಿಟಿ, ಬಿಪಿಒ  ಮತ್ತು ಅಲೈಡ್ ಹೆಲ್ತ್ ಸೈನ್ಸ್  ಪ್ರವೇಶ -2021</a></li>
+                            <li><a id="keaid5858" class="dropdown-item" href="MscMpt21.aspx">ಎಂ.ಎಸ್.ಸಿ ನರ್ಸಿಂಗ್, ಎಂಪಿಟಿ -2021</a></li>
+                            <li><a id="keaid5855" class="dropdown-item" href="Mpharam21.aspx">ಎಂ ಫಾರ್ಮ್ ಮತ್ತು ಫಾರ್ಮ್ ಡಿ 2021</a></li>
+                            <li><a id="keaid5577" class="dropdown-item" href="pbbsclater21.aspx">ಪಿಬಿ. ಬಿ.ಎಸ್ಸಿ ನರ್ಸಿಂಗ್  (ಲ್ಯಾಟರಲ್) 2021  ಪ್ರವೇಶ</a></li>
+                            <li><a id="keaid5580" class="dropdown-item" href="ahslater21.aspx">ಬಿಎಸ್ಸಿ ಅಲೈಡ್ ಆರೋಗ್ಯ ವಿಜ್ಞಾನಗಳು - 2021 (ಲ್ಯಾಟರಲ್ ಎಂಟ್ರಿ)  ಪ್ರವೇಶ</a></li>
+                            <li><a id="keaid5585" class="dropdown-item" href="bptlater21.aspx"> ಬಿಪಿಟಿ ಲ್ಯಾಟರಲ್ 2021  ಪ್ರವೇಶ</a></li>
+                            <li><a id="keaid5070" class="dropdown-item" href="pgcet21.aspx">ಪಿಜಿ ಸಿಇಟಿ-2021 (ಎಂಬಿಎ , ಎಂಸಿಎ ,ಎಂ.ಟೆಕ್/ಎಂ ಆರ್ಕ್  )</a></li>
+                            <li><a id="keaid5064" class="dropdown-item" href="dcet21.aspx">ಡಿಪ್ಲೊಮಾ ಸಿಇಟಿ 2021</a></li>
+
+<!--- 2021 End --->
+
+		<!--	    <li><a id="keaid4832" class="dropdown-item" href="mscahs20.aspx">ಎಂ.ಎಸ್ಸಿ. ಅಲೈಡ್ ಹೆಲ್ತ್ ಸೈನ್ಸ್ -2020</a></li>
+                            <li><a id="keaid4614" class="dropdown-item" href="pgayush2020.aspx">ಪಿ.ಜಿ. ಆಯುಷ್ -2020</a></li>
+                            <li><a id="keaid4093" class="dropdown-item" href="ugneet2020.aspx">ಯುಜಿ ನೀಟ್ 2020 </a></li>
+                            <li><a id="keaid4659" class="dropdown-item" href="bscbpt20.aspx">ಬಿ.ಎಸ್ಸಿ . ನರ್ಸಿಂಗ್ ಮತ್ತು ಅಲೈಡ್ ಹೆಲ್ತ್ ಸೈನ್ಸ್  ಪ್ರವೇಶ -2020</a></li>
+                            <li><a id="keaid3586" class="dropdown-item" href="cet2020.aspx">ಯುಜಿ ಸಿಇಟಿ -  2020</a></li>
+                            <li><a id="keaid4551" class="dropdown-item" href="ayush2020.aspx">  ಯುಜಿ ಆಯುಷ್  2020</a></li>67
+
+
+                            <li><a id="keaid3641" class="dropdown-item" href="pget.aspx">ಪಿಜಿಇಟಿ 2020</a></li>
+                            <li><a id="keaid3748" class="dropdown-item" href="pgcet20.aspx">ಪಿಜಿ ಸಿಇಟಿ-2020 (ಎಮ್ ಬಿ ಎ, ಎಂಸಿಎ, ಎಮ್ ಟೆಕ್)</a></li>
+                            <li><a id="keaid3751" class="dropdown-item" href="dcet20.aspx">ಡಿಪ್ಲೊಮಾ ಸಿ ಇ ಟಿ 2020</a></li>
+
+                            <li><a id="keaid3873" class="dropdown-item" href="pgetdnb.aspx">ಪಿಜಿ ಡಿಎನ್‌ಬಿ 2020 - ವೈದ್ಯಕೀಯ ಡಿಎನ್‌ಬಿ ಕೋರ್ಸ್‌</a></li>-->
+                           
+                        </ul>
+                    </li>
+
+
+
+
+                   <!--- <li class="home-text nav-item dropdown">
+                        <a href="#" class="home-text nav-link dropdown-toggle" id="navbarDropdownMenuLinkarchive2" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span id="keaid26"> ಪತ್ರಾಗಾರ</span></a>
+                        <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenuLinkarchive2">
+                            <li><a id="keaid27" class="dropdown-item" href="archive2018.aspx"> ಪತ್ರಾಗಾರ-2018</a></li>
+                            <li><a id="keaid28111" class="dropdown-item"></a></li>
+                            <li><a id="keaid20" class="dropdown-item" href="Qpaper.aspx">ಪ್ರಶ್ನೆ ಪತ್ರಿಕೆಗಳು</a></li>
+                             <li><a id="keaid2703" class="dropdown-item" href="cutoffanalyser.aspx"> ಕಟ್ ಆಫ್ ರಾೄಂಕ್ ಗಳ    ವಿಶ್ಲೇಷಣೆ </a></li>
+                        </ul>
+                    </li>--->
+
+                    <li class="home-text nav-item dropdown">
+                        <a href="#" class="home-text nav-link dropdown-toggle" id="navbarDropdownMenuLinkpu3" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span id="keaid6">ನೇಮಕಾತಿ</span></a>
+                        <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenuLinkpu3">
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1140058">ಶಾಲಾ ಶಿಕ್ಷಣ ಇಲಾಖೆ (ಪದವಿಪೂರ್ವ) ವಿವಿಧ ವಿಷಯಗಳ ಉಪನ್ಯಾಸಕರ ನೇಮಕಾತಿ -2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1140061" class="dropdown-item" href="dsepuerpc2026.aspx">ಶಾಲಾ ಶಿಕ್ಷಣ ಇಲಾಖೆ (ಪದವಿಪೂರ್ವ) ವಿವಿಧ ವಿಷಯಗಳ ಉಪನ್ಯಾಸಕರ ನೇಮಕಾತಿ (ಆರ್‌ಪಿಸಿ - RPC) - 2026</a></li>
+                                    <li>  <a id="keaid1140064" class="dropdown-item" href="dsepuehk2026.aspx">ಶಾಲಾ ಶಿಕ್ಷಣ ಇಲಾಖೆ (ಪದವಿಪೂರ್ವ) ವಿವಿಧ ವಿಷಯಗಳ ಉಪನ್ಯಾಸಕರ ನೇಮಕಾತಿ (ಕೆಕೆ - KK) - 2026</a></li>		
+                                </ul>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1139973">ಕರ್ನಾಟಕ ಅರಣ್ಯ ಇಲಾಖೆ ನೇಮಕಾತಿ - 2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1139976" class="dropdown-item" href="kfdrrpc2026.aspx">ಕರ್ನಾಟಕ ಅರಣ್ಯ ಇಲಾಖೆ ನೇಮಕಾತಿ (ಆರ್‌ಪಿಸಿ - RPC) - 2026</a></li>
+                                    <li>  <a id="keaid1139979" class="dropdown-item" href="kfdrkk2026.aspx">ಕರ್ನಾಟಕ ಅರಣ್ಯ ಇಲಾಖೆ ನೇಮಕಾತಿ (ಕೆಕೆ - KK) - 2026</a></li>		
+                                </ul>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1139906">ಕರ್ನಾಟಕ ರಾಜ್ಯ ಅಗ್ನಿಶಾಮಕ ಮತ್ತು ತುರ್ತು ಸೇವೆಗಳ ಇಲಾಖೆ ನೇಮಕಾತಿ - 2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1139909" class="dropdown-item" href="ksfedrpc2026.aspx">ಕರ್ನಾಟಕ ರಾಜ್ಯ ಅಗ್ನಿಶಾಮಕ ಮತ್ತು ತುರ್ತು ಸೇವೆಗಳ ಇಲಾಖೆ ನೇಮಕಾತಿ (ಆರ್‌ಪಿಸಿ - RPC) - 2026</a></li>
+                                    <li>  <a id="keaid1139912" class="dropdown-item" href="ksfedkk2026.aspx">ಕರ್ನಾಟಕ ರಾಜ್ಯ ಅಗ್ನಿಶಾಮಕ ಮತ್ತು ತುರ್ತು ಸೇವೆಗಳ ಇಲಾಖೆ ನೇಮಕಾತಿ (ಕೆಕೆ - KK) - 2026</a></li>		
+                                </ul>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1139784">ಕೈಮಗ್ಗ ಮತ್ತು ಜವಳಿ ಇಲಾಖೆಗಳಲ್ಲಿನ 'ಗ್ರೂಪ್-ಸಿ' ಜವಳಿ ತನಿಖಾಧಿಕಾರಿ   ನೇಮಕಾತಿ - 2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1139787" class="dropdown-item" href="teharpc2026.aspx">ಕೈಮಗ್ಗ ಮತ್ತು ಜವಳಿ ಇಲಾಖೆಗಳಲ್ಲಿನ 'ಗ್ರೂಪ್-ಸಿ' ಜವಳಿ ತನಿಖಾಧಿಕಾರಿ   ನೇಮಕಾತಿ  (ಆರ್‌ಪಿಸಿ - RPC) - 2026</a></li>
+                                    <li>  <a id="keaid1139790" class="dropdown-item" href="tehakk2026.aspx">ಕೈಮಗ್ಗ ಮತ್ತು ಜವಳಿ ಇಲಾಖೆಗಳಲ್ಲಿನ 'ಗ್ರೂಪ್-ಸಿ' ಜವಳಿ ತನಿಖಾಧಿಕಾರಿ   ನೇಮಕಾತಿ  (ಕೆಕೆ - KK) - 2026</a></li>		
+                                </ul>
+			<li><a id="keaid1139761" class="dropdown-item" href="seragkk2026.aspx">ರೇಷ್ಮೆ ಇಲಾಖೆ/ಕೃಷಿ ಮಾರುಕಟ್ಟೆ ಇಲಾಖೆ(KK) - 2026</a></li>
+			<li><a id="keaid1139764" class="dropdown-item" href="indrpc2026.aspx">ಕೈಗಾರಿಕೆ ಮತ್ತು ವಾಣಿಜ್ಯ ಇಲಾಖೆ (RPC) - 2026</a></li>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1139752">ಸಹಾಯಕ ಸರ್ಕಾರಿ ಅಭಿಯೋಜಕರು-ವ-ಸಹಾಯಕ ಸರ್ಕಾರಿ ವಕೀಲರ (Group-B) ನೇಮಕಾತಿ – 2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1139792" class="dropdown-item" href="https://cetonline.karnataka.gov.in/kealaw2026app/">ಅರ್ಜಿ ಲಿಂಕ್  11-08-2026</a></li>
+				    <li>  <a id="keaid1139755" class="dropdown-item" href="lawrpc2026.aspx">ಸಹಾಯಕ ಸರ್ಕಾರಿ ಅಭಿಯೋಜಕರು-ವ-ಸಹಾಯಕ ಸರ್ಕಾರಿ ವಕೀಲರ (Group-B) ನೇಮಕಾತಿ (RPC) – 2026</a></li>
+                                    <li>  <a id="keaid1139758" class="dropdown-item" href="lawkk2026.aspx">ಸಹಾಯಕ ಸರ್ಕಾರಿ ಅಭಿಯೋಜಕರು-ವ-ಸಹಾಯಕ ಸರ್ಕಾರಿ ವಕೀಲರ (Group-B) ನೇಮಕಾತಿ (KK) – 2026</a></li>		
+                                </ul>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1139525">ಮಹಿಳಾ ಮತ್ತು ಮಕ್ಕಳ ಅಭಿವೃದ್ಧಿ ಇಲಾಖೆ ನೇಮಕಾತಿ  - 2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1139528" class="dropdown-item" href="wcwdrpc2026.aspx">ಮಹಿಳಾ ಮತ್ತು ಮಕ್ಕಳ ಅಭಿವೃದ್ಧಿ ಇಲಾಖೆ ನೇಮಕಾತಿ (ಆರ್‌ಪಿಸಿ) - 2026</a></li>
+                                    <li>  <a id="keaid1139531" class="dropdown-item" href="wcwdkk2026.aspx">ಮಹಿಳಾ ಮತ್ತು ಮಕ್ಕಳ ಅಭಿವೃದ್ಧಿ ಇಲಾಖೆ ನೇಮಕಾತಿ (ಕೆಕೆ) - 2026 </a></li>		
+                                </ul>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1139430">ವಿವಿಧ ಇಲಾಖೆಗಳ 'ಗ್ರೂಪ್-ಸಿ' (Group-C) - ಜೆಇ-ಸಿವಿಲ್ (JE-Civil) ಮತ್ತು ಸಮಾನ ಹುದ್ದೆಗಳು  -2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1139433" class="dropdown-item" href="gpcjecivilrpc2026.aspx">ವಿವಿಧ ಇಲಾಖೆಗಳ 'ಗ್ರೂಪ್-ಸಿ' (Group-C) - ಜೆಇ-ಸಿವಿಲ್ (JE-Civil) ಮತ್ತು ಸಮಾನ ಹುದ್ದೆಗಳು  (ಆರ್‌ಪಿಸಿ) -2026</a></li>
+                                    <li>  <a id="keaid1139436" class="dropdown-item" href="gpcjecivilkk2026.aspx">ವಿವಿಧ ಇಲಾಖೆಗಳ ಗ್ರೂಪ್-ಸಿ (Group-C) - ಜೆಇ-ಸಿವಿಲ್ (JE-Civil) ಮತ್ತು ಸಮಾನ ಹುದ್ದೆಗಳು (ಕೆಕೆ)-2026 </a></li>		
+                                </ul>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1139382">ವಿವಿಧ ಇಲಾಖೆಗಳ 'ಗ್ರೂಪ್-ಸಿ' (Group-C) - ಎಫ್‌ಡಿಎ (FDA) ಹಾಗೂ ಎಸ್‌ಡಿಎ (SDA) ಸಮಾನ ಹುದ್ದೆಗಳು  -2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1139385" class="dropdown-item" href="gpcfdasdarpc2026.aspx">ವಿವಿಧ ಇಲಾಖೆಗಳ 'ಗ್ರೂಪ್-ಸಿ' (Group-C) - ಎಫ್‌ಡಿಎ (FDA) ಹಾಗೂ ಎಸ್‌ಡಿಎ (SDA) ಸಮಾನ ಹುದ್ದೆಗಳು  (ಆರ್‌ಪಿಸಿ) -2026</a></li>
+                                    <li>  <a id="keaid1139388" class="dropdown-item" href="gpcfdasdakk2026.aspx">ವಿವಿಧ ಇಲಾಖೆಗಳ ಗ್ರೂಪ್-ಸಿ (Group-C) ಎಫ್‌ಡಿಎ (FDA) ಮತ್ತು ಎಸ್‌ಡಿಎ (SDA) ಸಮಾನ ಹುದ್ದೆಗಳು (ಕೆಕೆ)-2026 </a></li>		
+                                </ul>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1138773">ಕಾರಾಗೃಹ  ಇಲಾಖೆ ನೇಮಕಾತಿ - 2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1138776" class="dropdown-item" href="pdrrpc2026.aspx">ಕಾರಾಗೃಹ  ಇಲಾಖೆ ನೇಮಕಾತಿ  (RPC)- 2026</a></li>
+                                    <li>  <a id="keaid1138779" class="dropdown-item" href="pdrkk2026.aspx">ಕಾರಾಗೃಹ  ಇಲಾಖೆ ನೇಮಕಾತಿ  (KK)- 2026</a></li>		
+                                </ul>
+
+			<li><a id="keaid1138502" class="dropdown-item" href="examinfo.aspx">ಪರೀಕ್ಷೆಯ ಸೂಚನೆ</a></li>
+			<li><a id="keaid1138684" class="dropdown-item" href="muadkk2026.aspx">Muncipal Administration (KK)</a></li>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1138556">ಶಾಲಾ ಶಿಕ್ಷಣ ಇಲಾಖೆ (ಪದವಿ ಪೂರ್ವ) - 2026  </span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1138559" class="dropdown-item" href="purecnhk2026.aspx">ಶಾಲಾ ಶಿಕ್ಷಣ ಇಲಾಖೆ (ಪದವಿ ಪೂರ್ವ)  (RPC) - 2026  </a></li>
+                                    <li>  <a id="keaid1138562" class="dropdown-item" href="purechk2026.aspx">ಶಾಲಾ ಶಿಕ್ಷಣ ಇಲಾಖೆ (ಪದವಿ ಪೂರ್ವ)  (HK) - 2026  </a></li>		
+                                </ul>
+ 			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1138418">ವಿವಿಧ ಇಲಾಖೆಗಳ ನೇಮಕಾತಿ - 2026  </span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1138421" class="dropdown-item" href="vdptrecnhk2026.aspx">ವಿವಿಧ ಇಲಾಖೆಗಳ ನೇಮಕಾತಿ  (RPC) - 2026  </a></li>
+                                    <li>  <a id="keaid1138424" class="dropdown-item" href="vdptrechk2026.aspx">ವಿವಿಧ ಇಲಾಖೆಗಳ ನೇಮಕಾತಿ  (HK) - 2026  </a></li>		
+                                </ul>
+                        <li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1138280">ಸಮಾಜ ಕಲ್ಯಾಣ ಇಲಾಖೆಯ ವಸತಿ ಶಾಲೆಗಳ ಶಿಕ್ಷಕರ ನೇಮಕಾತಿ – 2026
+</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1138283" class="dropdown-item" href="swrtrpc2026.aspx">ಸಮಾಜ ಕಲ್ಯಾಣ ಇಲಾಖೆಯ ವಸತಿ ಶಾಲೆಗಳ ಶಿಕ್ಷಕರ ನೇಮಕಾತಿ  (RPC) - 2026</a></li>
+                                    <li>  <a id="keaid1138286" class="dropdown-item" href="swrtkk2026.aspx">ಸಮಾಜ ಕಲ್ಯಾಣ ಇಲಾಖೆಯ ವಸತಿ ಶಾಲೆಗಳ ಶಿಕ್ಷಕರ ನೇಮಕಾತಿ  (KK) - 2026</a></li>		
+                                </ul>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1137883">ನರ್ಸಿಂಗ್ ಮತ್ತು ಫಾರ್ಮಸಿ ನೇಮಕಾತಿ -2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1137886" class="dropdown-item" href="nurrpc2026.aspx">ನರ್ಸಿಂಗ್ ಮತ್ತು ಫಾರ್ಮಸಿ ನೇಮಕಾತಿ - 2026 (RPC)</a></li>
+                                    <li>  <a id="keaid1137889" class="dropdown-item" href="nurkk2026.aspx">ನರ್ಸಿಂಗ್ ಮತ್ತು ಫಾರ್ಮಸಿ ನೇಮಕಾತಿ - 2026 (KK)</a></li>		
+                                </ul>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1137851">ತೋಟಗಾರಿಕೆ ಇಲಾಖೆ ನೇಮಕಾತಿ -2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1137854" class="dropdown-item" href="hortrpc2026.aspx">ತೋಟಗಾರಿಕೆ ನೇಮಕಾತಿ - 2026 (RPC)</a></li>
+                                    <li>  <a id="keaid1137857" class="dropdown-item" href="hortkk2026.aspx">ತೋಟಗಾರಿಕೆ ನೇಮಕಾತಿ - 2026 (KK)</a></li>		
+                                </ul>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1137379">KSRP , IRB  & KSISF ನೇಮಕಾತಿ - 2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1137382" class="dropdown-item" href="kisrpc2026.aspx">KSRP ನೇಮಕಾತಿ - 2026 (RPC)</a></li>
+                                    <li>  <a id="keaid1137385" class="dropdown-item" href="kiskk2026.aspx">KSRP , IRB  & KSISF ನೇಮಕಾತಿ - 2026 (KK)</a></li>		
+                                </ul>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1137386">ಗ್ರಾಮ ಆಡಳಿತ ಅಧಿಕಾರಿ ನೇಮಕಾತಿ - 2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1137389" class="dropdown-item" href="vaorpc2026.aspx">ಗ್ರಾಮ ಆಡಳಿತ ಅಧಿಕಾರಿ ನೇಮಕಾತಿ - 2026 (RPC)</a></li>
+                                    <li>  <a id="keaid1137392" class="dropdown-item" href="vaokk2026.aspx">ಗ್ರಾಮ ಆಡಳಿತ ಅಧಿಕಾರಿ ನೇಮಕಾತಿ - 2026 (KK)</a></li>		
+                                </ul>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1137393">ಭೂ ಮಾಪಕರ ನೇಮಕಾತಿ - 2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1137396" class="dropdown-item" href="landrpc2026.aspx">ಭೂ ಮಾಪಕರ ನೇಮಕಾತಿ - 2026 (RPC)</a></li>
+                                    <li>  <a id="keaid1137399" class="dropdown-item" href="landkk2026.aspx">ಭೂ ಮಾಪಕರ ನೇಮಕಾತಿ - 2026 (KK)</a></li>		
+                                </ul>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1137400">KREIS ನೇಮಕಾತಿ - 2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1137403" class="dropdown-item" href="kreisrpc2026.aspx">KREIS ನೇಮಕಾತಿ - 2026 (RPC)</a></li>
+                                    <li>  <a id="keaid1137406" class="dropdown-item" href="kreiskk2026.aspx">KREIS ನೇಮಕಾತಿ - 2026 (KK)</a></li>		
+                                </ul>
+			<li><a id="keaid1137348" class="dropdown-item" href="iaskas26.aspx">ಐಎಎಸ್/ ಕೆಎಎಸ್/ ಆರ್‌ಆರ್‌ಬಿ / ಬ್ಯಾಂಕಿಂಗ್/ ಗ್ರೂಪ್-ಸಿ ಮತ್ತು ಎಸ್‌ಎಸ್‌ಸಿ -2026</a></li>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1137133">ಸಶಸ್ತ್ರ ಪೊಲೀಸ್ ಕಾನ್ಸ್‌ಟೇಬಲ್ (CAR/DAR) -2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1137136" class="dropdown-item" href="apcrpc.aspx">ಸಶಸ್ತ್ರ ಪೊಲೀಸ್ ಕಾನ್ಸ್‌ಟೇಬಲ್ (CAR/DAR)(RPC)</a></li>
+                                    <li>  <a id="keaid1137139" class="dropdown-item" href="apckk.aspx">ಸಶಸ್ತ್ರ ಪೊಲೀಸ್ ಕಾನ್ಸ್‌ಟೇಬಲ್ (CAR/DAR) (KK)</a></li>		
+                                </ul>
+			  <li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1137018">ಸಿವಿಲ್  ಪೊಲೀಸ್ ಕಾನ್ಸ್‌ಟೇಬಲ್ ನೇಮಕಾತಿ - 2026</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1137021" class="dropdown-item" href="cpcrpc2026.aspx">ಸಿವಿಲ್  ಪೊಲೀಸ್ ಕಾನ್ಸ್‌ಟೇಬಲ್ ನೇಮಕಾತಿ (RPC) </a></li>
+                                    <li>  <a id="keaid1137024" class="dropdown-item" href="cpckk2026.aspx">ಸಿವಿಲ್  ಪೊಲೀಸ್ ಕಾನ್ಸ್‌ಟೇಬಲ್ ನೇಮಕಾತಿ (KK)</a></li>		
+                                </ul>
+                          <li><a id="keaid1136849" class="dropdown-item" href="kearpcrec2026.aspx">ಕೆಇಎ ನೇಮಕಾತಿ (RPC) - 2026</a></li>
+			  <li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1136713">AGRICULTURE DEPARTMENT (AO & AAO) ನೇಮಕಾತಿ -2026
+</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1136716" class="dropdown-item" href="agrikk2026.aspx">AGRICULTURE DEPARTMENT (AO & AAO) ನೇಮಕಾತಿ -2026
+ (KK)</a></li>
+                                    <li>  <a id="keaid1136719" class="dropdown-item" href="agrirpc2026.aspx">AGRICULTURE DEPARTMENT (AO & AAO) ನೇಮಕಾತಿ -2026
+ (RPC)</a></li>		
+                                </ul>
+			   <li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1136688">KSLSA (SO) ನೇಮಕಾತಿ -2026
+</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1136691" class="dropdown-item" href="kslsakk2026.aspx">KSLSA (SO) ನೇಮಕಾತಿ -2026
+ (KK)</a></li>
+                                    <li>  <a id="keaid1136694" class="dropdown-item" href="kslsark2026.aspx">KSLSA (SO) ನೇಮಕಾತಿ -2026 (RPC)</a></li>		
+                                </ul>
+			   <li><a id="keaid1136290" class="dropdown-item" href="dipharmrec2026.aspx">ಡಿಪ್ಲೊಮಾ ಇನ್ ಫಾರ್ಮಸಿ ಅಪ್ರೆಂಟಿಸ್‌ಶಿಪ್ ತರಬೇತಿ - 2026</a></li>
+			   <li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1135342">
+ ವಿವಿಧ ಇಲಾಖೆಗಳ ನೇಮಕಾತಿ - 2025
+</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1135345" class="dropdown-item" href="vdptrechk2025.aspx">
+ ವಿವಿಧ ಇಲಾಖೆಗಳ ನೇಮಕಾತಿ  (HK)  - 2025
+</a></li>
+                                    <li>  <a id="keaid1135348" class="dropdown-item" href="vdptrecnhk2025.aspx"> ವಿವಿಧ ಇಲಾಖೆಗಳ ನೇಮಕಾತಿ(NON-HK) - 2025</a></li>		
+                                </ul>
+			   <li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1138629">ಹಿಂದಿನ ವರ್ಷದ ನೇಮಕಾತಿ</span></a>
+                                <ul class="dropdown-menu">
+ 			  		<li><a id="keaid1135383" class="dropdown-item" href="civilhck2025.aspx">ಸಿವಿಲ್ ನ್ಯಾಯಾಧೀಶರ ಹುದ್ದೆಗೆ  ನೇಮಕಾತಿ(HCK) - 2025
+</a></li>
+			   		<li><a id="keaid1134507" class="dropdown-item" href="bcwd2025.aspx">ಐಎಎಸ್/ಕೆಎಎಸ್/ಗ್ರೂಪ್-ಸಿ ಮತ್ತು ಇತರೆ ಪರೀಕ್ಷೆಗಳು(BCWD) -2025</a></li>	
+		           		<li><a id="keaid1134275" class="dropdown-item" href="iaskashk.aspx">ಐಎಎಸ್/ ಕೆಎಎಸ್ ಸಾಮಾನ್ಯ ಪ್ರವೇಶ ಪರೀಕ್ಷೆ(ಕಲ್ಯಾಣ ಕರ್ನಾಟಕ) </a></li>	 
+			   		<li><a id="keaid1133626" class="dropdown-item" href="iaskas24.aspx">ಐಎಎಸ್/ ಕೆಎಎಸ್/ ಆರ್‌ಆರ್‌ಬಿ / ಬ್ಯಾಂಕಿಂಗ್/ ಗ್ರೂಪ್-ಸಿ ಮತ್ತು ಎಸ್‌ಎಸ್‌ಸಿ -2024</a></li>
+                           		<li><a id="keaid1133237" class="dropdown-item" href="klc2024.aspx">ಕರ್ನಾಟಕ ವಿಧಾನ ಪರಿಷತ್ತಿನ</a></li>
+			   		<li><a id="keaid11038" class="dropdown-item" href="raichur2024.aspx">ರಾಯಚೂರು ವಿಶ್ವವಿದ್ಯಾಲಯ (ಸಹಾಯಕ ಪ್ರಾಧ್ಯಾಪಕ)- 2024</a></li>	
+                           		<li><a id="keaid10147" class="dropdown-item" href="GBOREC2024.aspx">ಜಿಟಿಟಿಸಿ/ಬಿಡಿಎ ಮತ್ತು ಇತರೆ ನೇಮಕಾತಿ -2024</a></li>
+                           		<li><a id="keaid10144" class="dropdown-item" href="PSIREC2024.aspx">ಪಿಎಸ್‌ಐ ನೇಮಕಾತಿ-2024 </a></li>
+		           		<li><a id="keaid10072" class="dropdown-item" href="vacrec24.aspx">ಗ್ರಾಮ ಆಡಳಿತ ಅಧಿಕಾರಿ ನೇಮಕಾತಿ -2024</a></li>		
+			   		<li><a id="keaid9711" class="dropdown-item" href="KSFC2023.aspx">ಕರ್ನಾಟಕ ರಾಜ್ಯ ಹಣಕಾಸು ನಿಗಮ-2023</a></li>
+ 			   		<li><a id="keaid9569" class="dropdown-item" href="kpcl2023.aspx">
+ಕೆ.ಪಿ.ಸಿ.ಲ್-2023</a></li>
+			   		<li><a id="keaid9401" class="dropdown-item" href="PSI2023.aspx">ಪಿಎಸ್‌ಐ ನೇಮಕಾತಿ (ಮರು ಪರೀಕ್ಷೆ)-2023</a></li>
+                           		<li><a id="keaid8984" class="dropdown-item" href="kbknrk2023.aspx">KUWSB/BMTC/KKRTC/NWRTC/RGUHS/KSDL 2023 - ನೇಮಕಾತಿ</a></li>
+                           		<li><a id="keaid8987" class="dropdown-item" href="sjmcrec2023.aspx">ಜಯದೇವ 2023 - ನೇಮಕಾತಿ</a></li>
+                           		<li><a id="keaid8239" class="dropdown-item" href="bmrcl23.aspx">ಬಿಎಂಆರ್ ಸಿಎಲ್ - 2023</a></li>
+                           		<li><a id="keaid8296" class="dropdown-item" href="hfw23.aspx">ಎಚ್ ಎಫ್ ಡಬ್ಲ್ಯೂ- 2023</a></li>
+			   		<li><a id="keaid8271" class="dropdown-item" href="civil23.aspx">	ಸಿವಿಲ್ ನ್ಯಾಯಾಧೀಶರು-2023</a></li>
+			   		<li><a id="keaid8291" class="dropdown-item"></a></li>
+			   		<li><a id="keaid8290" class="dropdown-item" href="karrec23.aspx">ಕೆಎಸ್ಇಡಿಸಿ /ಕೆಎಫ್ ಸಿಎಸ್ ಸಿ /ಕೆ ಬಿ ಸಿ ಡಬ್ಲ್ಯೂಬಿ/ಎಂಎಸ್ಐಎಲ್-2023</a></li>
+                           		<li><a id="keaid7285" class="dropdown-item" href="sainik22.aspx">ಸೈನಿಕ ಕಲ್ಯಾಣ ಮತ್ತು ಪುನರ್ವಸತಿ ಇಲಾಖೆ </a></li>
+                           		<li><a id="keaid7269" class="dropdown-item" href="gfgcp22.aspx">ಸರ್ಕಾರಿ ಪ್ರಥಮ ದರ್ಜೆ ಕಾಲೇಜು - ಪ್ರಾಂಶುಪಾಲರು (ಯುಜಿ) - 2022</a></li>
+                           		<li><a id="keaid7025" class="dropdown-item" href="klas2022.aspx">ಕರ್ನಾಟಕ ವಿಧಾನಸಭೆ ಸಚಿವಾಲಯ</a></li>
+                          		<li><a id="keaid9665" class="dropdown-item" href="iaskasssc23.aspx">ಐಎಎಸ್ / ಕೆಎಎಸ್ / ಎಸ್‌ಎಸ್‌ಸಿ / ಬ್ಯಾಂಕಿಂಗ್ - 2023</a></li>
+                           		<li><a id="keaid6738" class="dropdown-item" href="kahvs.aspx">ಪಶುಪಾಲನಾ ಮತ್ತು ಪಶುವೈದ್ಯ ಸೇವಾ ಇಲಾಖೆ</a></li>
+                           		<li><a id="keaid6489" class="dropdown-item" href="kptcl2022.aspx">ಕೆಪಿಟಿಸಿಎಲ್ 2022</a></li>
+                           		<li><a id="keaid6962" class="dropdown-item" href="vo2022.aspx">ಪಶುವೈದ್ಯ ಅಧಿಕಾರಿ -2022 - ಕನ್ನಡ ಪರೀಕ್ಷೆ ಫಲಿತಾಂಶ</a></li>
+                           		<li><a id="keaid6482" class="dropdown-item" href="ksscl.aspx">ಕರ್ನಾಟಕ ರಾಜ್ಯ ಬೀಜ ನಿಗಮ ನಿಯಮಿತ - 2022</a></li>
+                           		<li><a id="keaid6190" class="dropdown-item" href="kridl2022.aspx">ಕೆ.ಆರ್.ಐ.ಡಿ.ಎಲ್  ನೇಮಕಾತಿ  - 2022</a></li>
+                           		<li><a id="keaid5172" class="dropdown-item" href="gfgc2021.aspx">ಸರ್ಕಾರಿ ಪ್ರಥಮ ದರ್ಜೆ ಕಾಲೇಜು (ಸಹಾಯಕ ಪ್ರಾಧ್ಯಾಪಕರು) -2021</a></li>
+					<li><a id="keaid5255" class="dropdown-item" href="iaskasssc.aspx">ಐಎಎಸ್ / ಕೆಎಎಸ್ / ಎಸ್‌ಎಸ್‌ಸಿ / ಬ್ಯಾಂಕಿಂಗ್</a></li>
+                           		<li class="dropdown-submenu"><a id="keaid1475" class="dropdown-item dropdown-toggle" href="indexnew.aspx">ಉಪನ್ಯಾಸಕರ ನೇಮಕಾತಿ</a>
+                                		<ul class="dropdown-menu">
+                                   			 <li><a id="keaid9" class="dropdown-item" href="Recruit.aspx">ಪಿಯು ಉಪನ್ಯಾಸಕರ ನೇಮಕಾತಿ</a></li>
+                                    			 <li><a id="keaid1476" class="dropdown-item" href="Assprof.aspx">ಸಹಾಯಕ ಪ್ರಾಧ್ಯಾಪಕ</a></li>
+                                		</ul>
+                            		</li>
+                           		<li><a id="keaid68" class="dropdown-item" href="manpower.aspx">ಕೆಇಎ ನೇಮಕಾತಿ 2024</a></li>
+                           		<li><a id="keaid7" class="dropdown-item" href="bwssb.aspx">ಬಿ ಡಬ್ಲ್ಯೂ ಎಸ್ ಎಸ್ ಬಿ</a></li>
+                             		<li><a id="keaid2100" class="dropdown-item" href="bmrcl.aspx">ಬಿಎಂಆರ್ ಸಿಎಲ್ - 2019</a></li>
+                           		<li><a id="keaid2098" class="dropdown-item" href="pdogps.aspx">ಪಿ ಡಿ ಒ & ಜಿಪಿಎಸ್ (ಜಿ -1)</a></li>
+                             		<li><a id="keaid2659" class="dropdown-item" href="PWD2019.aspx">ಪಿ ಡಬ್ಲ್ಯೂ ಡಿ - 2019</a></li>
+                            		<li><a id="keaid3343" class="dropdown-item" href="kptcl2019.aspx">ಕೆಪಿಟಿಸಿಎಲ್ 2019</a></li>
+                            		<li><a id="keaid3430" class="dropdown-item" href="asstprosecutor.aspx">ಸಹಾಯಕ ಸರ್ಕಾರಿ  ಅಭಿಯೋಜಕರು - ವ -ಸಹಾಯಕ ಸರ್ಕಾರಿ  ವಕೀಲರು </a></li>
+                            		<li><a id="keaid3578" class="dropdown-item" href="Ksrtc.aspx">ಕೆ ಎಸ್ ಆರ್ ಟಿಸಿ 2020</a></li>
+				</ul>
+                            		<li><a id="keaid26571" class="dropdown-item"></a></li>
+                            		<li><a id="keaid20212" class="dropdown-item"></a></li>
+                            		
+
+                           	        <!---   <li><a class="dropdown-item" href="#">BMRCL</a></li>
+				
+                            <li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#">PWD</a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" href="#">Assistant Engineer</a></li>
+                                    <li><a class="dropdown-item" href="#">Junior Engineer</a></li>
+                                </ul>
+                            </li>
+                            <li><a class="dropdown-item" href="#">Metro</a></li>--->
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                       <a id="keaid22" class="home-text nav-link" href="RTI.aspx"> ಮಾಹಿತಿ ಹಕ್ಕು ಅಧಿನಿಯಮ</a>
+                    </li>
+                     <li class="nav-item">
+                       <a id="keaid21" class="home-text nav-link" href="Tenders.aspx">ಟೆಂಡರ್</a>
+                    </li>
+                    
+                   
+
+                     <li class="home-text nav-item dropdown">
+                        <a href="#" class="home-text nav-link dropdown-toggle" id="navbarDropdownMenucollege" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span id="keaid5">ಕಾಲೇಜ್ ಪೋರ್ಟಲ್</span></a>
+                        <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenucollege">
+			      <li><a id="keaid1140196" class="home-text nav-link" href="https://cetonline.karnataka.gov.in/Pgcollegeportal2026/Login.aspx">ಬಿ.ಎಡ್.-2026 – ಕಾಲೇಜು ಪೋರ್ಟಲ್</a></li>
+                              <li><a id="keaid1138764" class="home-text nav-link" href="https://cetonline.karnataka.gov.in/Pgcollegeportal2026/Login.aspx">PG- 2026 ಕಾಲೇಜ್ ಪೋರ್ಟಲ್  ಲಿಂಕ್.</a></li>
+			      <li><a id="keaid1136982" class="home-text nav-link" href="https://cetonline.karnataka.gov.in/ugcollegeportal2026/Login.aspx">UGCET - 2026 ಕಾಲೇಜ್ ಪೋರ್ಟಲ್  ಲಿಂಕ್.</a></li>
+			      <li><a id="keaid4802" class="home-text nav-link" href="https://cetonline.karnataka.gov.in/pgcetportal2025/Login.aspx">
+PGCET - 2025 ಕಾಲೇಜ್ ಪೋರ್ಟಲ್  ಲಿಂಕ್.</a></li>
+			      <li><a id="keaid10771" class="home-text nav-link" href="https://cetonline.karnataka.gov.in/ugcetportal/Login.aspx">UGCET - 2025 ಕಾಲೇಜ್ ಪೋರ್ಟಲ್  ಲಿಂಕ್.</a></li>
+			      <li><a id="keaid1134427" class="home-text nav-link" href="https://164.100.133.71/UGCETCOLLEGERPT/FORMS/DOWNLOADDETAILS.ASPX">ಯುಜಿಸಿಇಟಿ - 2024 ಕಾಲೇಜು ವರದಿ ಡೌನ್‌ಲೋಡ್ ಲಿಂಕ್.</a></li>
+			      <li><a id="keaid1134570" class="home-text nav-link" href="https://cetonline.karnataka.gov.in/ugmed_clgrpt/forms/downloaddetails.aspx">UGNEET-2024 (ವೈದ್ಯಕೀಯ / ದಂತ ವೈದ್ಯಕೀಯ) ಕಾಲೇಜು ವರದಿ ಡೌನ್‌ಲೋಡ್ ಲಿಂಕ್.</a></li>
+                              <li><a id="keaid5453" class="home-text nav-link" href="https://keaonline.karnataka.gov.in/mpharma_col_cnf_2024/main/index.php">M-Pharma ಕಾಲೇಜು  ದೃಢೀಕರಣ -2024</a></li>
+                              <li><a id="keaid7618" class="home-text nav-link"></a></li>
+			      <li><a id="keaid3447" class="home-text nav-link">ಕಾಲೇಜು  ದೃಢೀಕರಣ </a></li>
+
+                              <li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid3561">ಆನ್‌ಲೈನ್  ಕಾಲೇಜು ಸಮನ್ವಯ  ಲಿಂಕ್ </span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid10162" class="dropdown-item">PGCET - 2024  ಕಾಲೇಜು ಸಮನ್ವಯ  ಲಿಂಕ್ (MBA/MCA/MTech)</a></li>
+				    <li>  <a id="keaid4670" class="dropdown-item" href="https://keaonline.karnataka.gov.in/dcet_2024_rec/main/index.php">DCET - 2024  ಕಾಲೇಜು ಸಮನ್ವಯ  ಲಿಂಕ್ (B.E/B.TECH LATERAL ENTRY)</a></li>
+				    <li>  <a id="keaid9776" class="dropdown-item" href="http://164.100.133.71/dcet_even_rec_2023/main/index.php">DCET-2023 ಕಾಲೇಜು ಸಮನ್ವಯ ಲಿಂಕ್ ಕೆಲಸ ಮಾಡುವ ವೃತ್ತಿಪರ ವಿದ್ಯಾರ್ಥಿಗಳಿಗೆ .</a></li>
+				    <li>  <a id="keaid9742" class="dropdown-item" href="http://164.100.133.71/UGAYUSH_REC_2023_COLLEGE/main/index.php">UGAYUSH-2023  ಕಾಲೇಜು ಸಮನ್ವಯ  ಲಿಂಕ್</a></li>
+				    <li>  <a id="keaid4669" class="dropdown-item" href="http://164.100.133.71/UGCET_REC_2023/main/index.php">UGCET-2023  ಕಾಲೇಜು ಸಮನ್ವಯ  ಲಿಂಕ್(Farm Science/Pharmacy and other courses) </a></li>
+                                    <li>  <a id="keaid3374" class="dropdown-item" href="http://164.100.133.71/UGNEET_REC_2023/main/index.php">UGNEET-2023  ಕಾಲೇಜು ಸಮನ್ವಯ  ಲಿಂಕ್</a></li>
+                                    <li>  <a id="keaid4971" class="dropdown-item" href="http://164.100.133.71/PGET_REC_2023/main/index.php">PGET-2023  ಕಾಲೇಜು ಸಮನ್ವಯ  ಲಿಂಕ್</a></li>
+                                 
+                                </ul>
+                            </li>
+
+
+			<li><a id="keaid2840" class="home-text nav-link" href="https://cetonline.karnataka.gov.in/seatspg2025/">ಪಿಜಿಇಟಿ-2025(ವೈದ್ಯಕೀಯ/ದಂತ ವೈದ್ಯಕೀಯ) - ಕಾಲೇಜ್ ಪೋರ್ಟಲ್</a></li>
+                        <li><a id="keaid4691" class="home-text nav-link"></a></li>
+			<li><a id="keaid4708" class="home-text nav-link" href="https://keaonline.karnataka.gov.in/pbbsc_coll_conf_2024/main/index.php">PB BSc ನರ್ಸಿಂಗ್ (ಲ್ಯಾಟರಲ್ ಎಂಟ್ರಿ)-ಕಾಲೇಜ್ ದೃಢೀಕರಣ ಲಿಂಕ್ - 2024</a></li>
+ 			<li><a id="keaid4977" class="home-text nav-link" href="https://keaonline.karnataka.gov.in/ugayush_reconcile_2022/main/index.php">ಕಾಲೇಜು  ಬೋಧನಾ  ಶುಲ್ಕ  ಬಿಡುಗಡೆ  ಲಿಂಕ್ - ಯುಜಿ ಆಯುಷ್ 2022</a></li>
+			<li><a id="keaid9650" class="home-text nav-link">GFGC ಪ್ರಾಂಶುಪಾಲರ ತಾತ್ಕಾಲಿಕ ಮೆರಿಟ್ ಪಟ್ಟಿ -2023</a></li>
+			<li><a id="keaid4533" class="home-text nav-link" href="http://keaonline.karnataka.gov.in/bpharma_coll_conf_2024/">BPHARMA LATERAL-2024 ಕಾಲೇಜು  ದೃಢೀಕರಣ</a></li>
+                        <li><a id="keaid2996" class="home-text nav-link"></a></li>
+			<li class="dropdown-submenu"><a id="keaid3001" class="dropdown-item dropdown-toggle">ಕಾಲೇಜ್ ಪೋರ್ಟಲ್-ಯುಜಿ ನೀಟ್-2024 (ವೈದ್ಯಕೀಯ /ದಂತ ವೈದ್ಯಕೀಯ )</a>
+                                <ul class="dropdown-menu">
+                                    <li><a id="keaid2999" class="dropdown-item" href="https://cetonline.karnataka.gov.in/SEATSUG2024/">ಸೀಟ್ ಎಂಟ್ರಿ ಪೋರ್ಟಲ್(Fees Entry for NRI & Management Seats)-2024</a></li>
+                                    <li><a id="keaid3000" class="dropdown-item" href="https://cetonline.karnataka.gov.in/SEATSUG2024/">UGNEET MBBS AND BDS)   ಕಾಲೇಜು  ದೃಢೀಕರಣ ಪ್ರವೇಶ- 2024</a></li>
+                                </ul></li>
+                        <li><a id="keaid3526" class="home-text nav-link" href="https://keaonline.karnataka.gov.in/msc_ahs_mpt_col_cnf_2024/main/index.php">ಎಂ.ಎಸ್ಸಿ ನರ್ಸಿಂಗ್ ಕಾಲೇಜು  ದೃಢೀಕರಣ (NON - Inservice) -2024</a></li>
+			<li><a id="keaid3527" class="home-text nav-link" href="https://keaonline.karnataka.gov.in/pbbsc_coll_conf_2024/main/index.php">AHS/BPT/BPO  (ಲ್ಯಾಟರಲ್ ಎಂಟ್ರಿ ) ಕಾಲೇಜು ದೃಢೀಕರಣ
+ 2024</a></li>
+			<li><a id="keaid4724" class="home-text nav-link" href="https://keaonline.karnataka.gov.in/ahs_bpt_bpo_regular_2024_college_confirm/main/index.php">AHS/BPT/BPO  (ರೆಗ್ಯುಲರ್ ) ಕಾಲೇಜು ದೃಢೀಕರಣ -2024</a></li>
+			<li><a id="keaid10613" class="home-text nav-link" href="https://keaonline.karnataka.gov.in/msc_ahs_mpt_col_cnf_2024_inservice/main/index.php">M.Sc Nursing  College Confirmation ( Inservice) -2024</a></li>
+                        </ul>
+                    </li>
+
+                    <li class="home-text nav-item dropdown">
+                        <a href="#" class="home-text nav-link dropdown-toggle" id="navbarDropdownMenuLinkpu3" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span id="keaid6023">ಶುಲ್ಕ ಮರುಪಾವತಿ</span></a>
+                        <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenuLinkpu3">
+				    <li> <a id="keaid10348" class="dropdown-item" href="https://keaonline.karnataka.gov.in/pgcet_2023_refund/main/index.php">PGCET- 2023 ಮರುಪಾವತಿ ಲಿಂಕ್</a></li>
+				    <li> <a id="keaid9994" class="dropdown-item" href="http://164.100.133.71/dcet_2023_refund_link/main/index.php">DCET-2023 ಮರುಪಾವತಿ ಲಿಂಕ್.</a></li>
+				    <li> <a id="keaid9699" class="dropdown-item" href="https://keaonline.karnataka.gov.in/ugcet_2023_bank_account_details/main/index.php">UG CET-2023 ಮರುಪಾವತಿ ಲಿಂಕ್.(Engineering/Architecture/B-pharma/Pharama-D/Farm Sciences/Yoga and Naturopathy)</a></li>
+				    <li> <a id="keaid9673" class="dropdown-item" href="https://keaonline.karnataka.gov.in/ugneet_2023_bank_account_details/main/index.php">UG NEET-2023 ಮರುಪಾವತಿ ಲಿಂಕ್ (ಯಾರು ಮರುಪಾವತಿಗೆ ಅರ್ಹರು).(Medical/Dental/Ayush)</a></li>
+                                    <li> <a id="keaid9818" class="dropdown-item" href="http://164.100.133.71/pget_bank_acount_details_2023/main/index.php">PGET-2023 ಮರುಪಾವತಿ ಲಿಂಕ್ (ಯಾರು ಮರುಪಾವತಿಗೆ ಅರ್ಹರು).(Medical/ Dental/DNB)</a></li>
+                                    <li> <a id="keaid6024" class="dropdown-item" href="https://cetonline.karnataka.gov.in/keawebentry456/pget2021/pget_cancellation.pdf">ಶುಲ್ಕ ಮರುಪಾವತಿ - ಪಿಜಿಇಟಿ -2021 (ವೈದ್ಯಕೀಯ /ದಂತವೈದ್ಯಕೀಯ)</a></li>
+                                    <li> <a id="keaid6025" class="dropdown-item">ಶುಲ್ಕ ಮರುಪಾವತಿ - ಸಿಇಟಿ -2021 (ಇಂಜಿನಿಯರಿಂಗ್ ಮತ್ತು ಇತರೆ ಕೋರ್ಸ್‌ಗಳ )</a></li>
+                                    <li> <a id="keaid6026" class="dropdown-item">ಶುಲ್ಕ ಮರುಪಾವತಿ - ಡಿಸಿಇಟಿ -2021 (ಇಂಜಿನಿಯರಿಂಗ್)</a></li>
+                                    <li> <a id="keaid6027" class="dropdown-item">ಶುಲ್ಕ ಮರುಪಾವತಿ - ಪಿಜಿಸಿಇಟಿ -2021 (ಎಂಬಿಎ, ಎಂಸಿಎ, ಎಂಟಿಕ್)</a></li>
+
+                                </ul>
+                       </li>
+</ul>
+
+</div> <div class="col-12">
+
+
+                    <ul class="navbar-nav ml-auto mr-auto  d-flex justify-content-between">
+<!---exam center -->
+
+		     <li class="home-text nav-item dropdown">
+                        <a href="#" class="home-text nav-link dropdown-toggle" id="navbarDropdownMenuLinkpu3" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span id="keaid8">ಪರೀಕ್ಷೆ ಕೇಂದ್ರ ಪೋರ್ಟಲ್ (ಕಾಲೇಜುಗಳಿಗೆ)</span></a>
+                        <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenuLinkpu3">
+ 			   <li><a id="keaid1136413" class="dropdown-item" href="https://www.cetonline.karnataka.gov.in/KEA_EXAM_PORTAL/Forms/College/Login.aspx">ಪರೀಕ್ಷೆಯ ನಾಮಿನಲ್  ರೋಲ್/ಅಕ್ವಿಟ್ಟನ್ಸ್/ರೂಮ್ ಚಾರ್ಟ್ ಡೌನ್‌ಲೋಡ್ ಲಿಂಕ್</a></li>	
+			   <li><a id="keaid1136414" class="dropdown-item" href="https://www.cetonline.karnataka.gov.in/keaPReg/admindash.aspx">ಪರೀಕ್ಷಾ ಕೇಂದ್ರದ  Principal/ Center Chief ನೋಂದಣಿ ಲಿಂಕ್</a></li>
+ 		           <li><a id="keaid1136415" class="dropdown-item" href="https://cetonline.karnataka.gov.in/keapa/forms/login.aspx">ಪರೀಕ್ಷಾ ಕೇಂದ್ರವಾರು ಹಾಜರಾತಿ ಡೌನ್‌ಲೋಡ್ ಲಿಂಕ್</a></li>
+                        </ul>
+                    </li>
+
+
+
+<!--ALL QP -->		
+                   <li class="home-text nav-item dropdown">
+                        <a href="#" class="home-text nav-link dropdown-toggle" id="navbarDropdownMenuLinkpu3" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span id="keaid1133348">ಪ್ರಶ್ನೆ ಪತ್ರಿಕೆಗಳು</span></a>
+                        <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenuLinkpu3">
+			<li> <a id="keaid1138445" class="dropdown-item" href="QP2021.aspx">2021</a></li>
+			<li> <a id="keaid1138448" class="dropdown-item" href="QP2022.aspx">2022</a></li>
+			<li> <a id="keaid1137110" class="dropdown-item" href="QP2023.aspx">2023</a></li>
+                     	<li> <a id="keaid1133393" class="dropdown-item" href="QP2024.aspx">2024</a></li>
+		 	<li> <a id="keaid1134233" class="dropdown-item" href="QP2025.aspx">2025</a></li>
+			<li> <a id="keaid1137107" class="dropdown-item" href="QP2026.aspx">2026</a></li>
+                        </ul>
+                    </li>
+		<li class="nav-item">
+                       <a id="keaid1137113" class="home-text nav-link" href="AOC.aspx">ಪ್ರವೇಶ ಮೇಲ್ವಿಚಾರಣಾ ಸಮಿತಿ</a>
+                    </li>
+
+ <!--FRC -->		
+                   <li class="home-text nav-item dropdown">
+                        <a href="#" class="home-text nav-link dropdown-toggle" id="navbarDropdownMenuLinkpu3" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span id="keaid1133771">ಶುಲ್ಕ ನಿಯಂತ್ರಣ ಸಮಿತಿ 
+</span></a>
+                        <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenuLinkpu3">   
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1133774">ಶುಲ್ಕ ನಿಗದಿಗೆ ಪರಿಗಣನೆ </span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1133777" class="dropdown-item" href="noticeremder.aspx">ಸೂಚನೆಗಳು/ಜ್ಞಾಪನೆಗಳು</a></li>
+                                    <li>  <a id="keaid1133780" class="dropdown-item" href="circular.aspx">ಸುತ್ತೋಲೆ</a></li>
+				    <li>  <a id="keaid1133783" class="dropdown-item" href="otherquery1.aspx">ಯಾವುದೇ ಇತರ ಸಂಬಂಧಿತ ವಿಷಯಗಳು
+</a></li>		
+                                </ul>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1133794">ದೂರುಗಳು</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1133797" class="dropdown-item" href="compformat.aspx">ದೂರು ಸ್ವರೂಪ</a></li>
+                                    <li>  <a id="keaid1133800" class="dropdown-item" href="finalorder.aspx">ವಿದ್ಯಾರ್ಥಿಗಳು
+</a></li>		
+                                </ul>
+			<li class="dropdown-submenu"><a class="dropdown-item dropdown-toggle" href="#"><span id="keaid1133803">ಪತ್ರಿಕಾ ಪ್ರಕಟಣೆ
+</span></a>
+                                <ul class="dropdown-menu">
+				    <li>  <a id="keaid1133806" class="dropdown-item" href="regfees.aspx">ಶುಲ್ಕದ  ಪರಿಗಣನೆ  ಬಗ್ಗೆ </a></li>
+                                    <li>  <a id="keaid1133809" class="dropdown-item" href="subcomplaints.aspx">ದೂರುಗಳು</a></li>
+				    <li>  <a id="keaid1133812" class="dropdown-item" href="othermatter.aspx">ಯಾವುದೇ ಇತರ ಸಂಬಂಧಿತ ವಿಷಯಗಳು</a></li>		
+                                </ul>
+			<li> <a id="keaid1134391" class="dropdown-item">ಶುಲ್ಕ ನಿಯಂತ್ರಣ ಸಮಿತಿ ದೂರವಾಣಿ ಸಂಖ್ಯೆ: 080-23442599</a></li>
+                        </ul>
+
+                    </li>
+
+<!--KEA NEW BUILDING-->		
+                     <li class="nav-item"> <a id="keaid1133997" class="home-text nav-link" href="keanewbuilding.aspx">ಕೆ ಇ  ಎ ನೂತನ  ಕಟ್ಟಡ ಕಾಮಗಾರಿ </a> </li>
+
+ <!--KEA OMR -->	
+		     <li class="home-text nav-item dropdown">
+                        <a href="#" class="home-text nav-link dropdown-toggle" id="navbarDropdownMenucollege" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span id="keaid1137295">ಕೇಂದ್ರವಾರು OMR ಲಿಂಕ್</span></a>
+                        <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenucollege">
+			      <li><a id="keaid1138654" class="home-text nav-link" href="https://kearesults.karnataka.gov.in/keaomrs/kries.aspx">ಕೇಂದ್ರವಾರು OMR ಲಿಂಕ್ - 1</a></li>
+			      <li><a id="keaid1138655" class="home-text nav-link" href="https://kearecruitment.karnataka.gov.in/keaomrs/kries.aspx">ಕೇಂದ್ರವಾರು OMR ಲಿಂಕ್ - 2</a></li>
+			</ul>
+                    </li>
+
+                    <li class="nav-item"><a id="keaid1273" class="home-text nav-link" href="contact_Us.aspx">ಸಂಪರ್ಕಿಸಿ
+</a></li>
+
+                    
+                   
+                </ul>
+</div></div>
+                <form method="post" action="./ugcet2027" id="headform">
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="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YW9ubGluZS5rYXJuYXRha2EuZ292LmluL3BiYnNjX2NvbGxfY29uZl8yMDI0L21haW4vaW5kZXgucGhwZGQC/QMPDxYEHwAFWkFIUy9CUFQvQlBPICAo4LKw4LOG4LKX4LON4LKv4LOB4LKy4LKw4LONICkg4LKV4LK+4LKy4LOH4LKc4LOBIOCypuCzg+CyouCzgOCyleCysOCyoyAtMjAyNB8BBVpodHRwczovL2tlYW9ubGluZS5rYXJuYXRha2EuZ292LmluL2Foc19icHRfYnBvX3JlZ3VsYXJfMjAyNF9jb2xsZWdlX2NvbmZpcm0vbWFpbi9pbmRleC5waHBkZAL/Aw8PFgQfAAU1TS5TYyBOdXJzaW5nICBDb2xsZWdlIENvbmZpcm1hdGlvbiAoIEluc2VydmljZSkgLTIwMjQfAQVUaHR0cHM6Ly9rZWFvbmxpbmUua2FybmF0YWthLmdvdi5pbi9tc2NfYWhzX21wdF9jb2xfY25mXzIwMjRfaW5zZXJ2aWNlL21haW4vaW5kZXgucGhwZGQCgQQPDxYCHwAFKOCytuCzgeCysuCzjeCylSDgsq7gsrDgs4Hgsqrgsr7gsrXgsqTgsr9kZAKDBA8PFgQfAAU0UEdDRVQtIDIwMjMg4LKu4LKw4LOB4LKq4LK+4LK14LKk4LK/IOCysuCyv+CyguCyleCzjR8BBUNodHRwczovL2tlYW9ubGluZS5rYXJuYXRha2EuZ292LmluL3BnY2V0XzIwMjNfcmVmdW5kL21haW4vaW5kZXgucGhwZGQChQQPDxYEHwAFM0RDRVQtMjAyMyDgsq7gsrDgs4Hgsqrgsr7gsrXgsqTgsr8g4LKy4LK/4LKC4LKV4LONLh8BBTpodHRwOi8vMTY0LjEwMC4xMzMuNzEvZGNldF8yMDIzX3JlZnVuZF9saW5rL21haW4vaW5kZXgucGhwZGQChwQPDxYEHwAFhQFVRyBDRVQtMjAyMyDgsq7gsrDgs4Hgsqrgsr7gsrXgsqTgsr8g4LKy4LK/4LKC4LKV4LONLihFbmdpbmVlcmluZy9BcmNoaXRlY3R1cmUvQi1waGFybWEvUGhhcmFtYS1EL0Zhcm0gU2NpZW5jZXMvWW9nYSBhbmQgTmF0dXJvcGF0aHkpHwEFUWh0dHBzOi8va2Vhb25saW5lLmthcm5hdGFrYS5nb3YuaW4vdWdjZXRfMjAyM19iYW5rX2FjY291bnRfZGV0YWlscy9tYWluL2luZGV4LnBocGRkAokEDw8WBB8ABY0BVUcgTkVFVC0yMDIzIOCyruCysOCzgeCyquCyvuCyteCypOCyvyDgsrLgsr/gsoLgspXgs40gKOCyr+CyvuCysOCzgSDgsq7gsrDgs4Hgsqrgsr7gsrXgsqTgsr/gspfgs4Yg4LKF4LKw4LON4LK54LKw4LOBKS4oTWVkaWNhbC9EZW50YWwvQXl1c2gpHwEFUmh0dHBzOi8va2Vhb25saW5lLmthcm5hdGFrYS5nb3YuaW4vdWduZWV0XzIwMjNfYmFua19hY2NvdW50X2RldGFpbHMvbWFpbi9pbmRleC5waHBkZAKLBA8PFgQfAAWJAVBHRVQtMjAyMyDgsq7gsrDgs4Hgsqrgsr7gsrXgsqTgsr8g4LKy4LK/4LKC4LKV4LONICjgsq/gsr7gsrDgs4Eg4LKu4LKw4LOB4LKq4LK+4LK14LKk4LK/4LKX4LOGIOCyheCysOCzjeCyueCysOCzgSkuKE1lZGljYWwvIERlbnRhbC9ETkIpHwEFQmh0dHA6Ly8xNjQuMTAwLjEzMy43MS9wZ2V0X2JhbmtfYWNvdW50X2RldGFpbHNfMjAyMy9tYWluL2luZGV4LnBocGRkAo0EDw8WBB8ABYQB4LK24LOB4LKy4LON4LKVIOCyruCysOCzgeCyquCyvuCyteCypOCyvyAtIOCyquCyv+CynOCyv+Cyh+Cyn+CyvyAtMjAyMSAo4LK14LOI4LKm4LON4LKv4LKV4LOA4LKvIC/gsqbgsoLgsqTgsrXgs4jgsqbgs43gsq/gspXgs4Dgsq8pHwEFUGh0dHBzOi8vY2V0b25saW5lLmthcm5hdGFrYS5nb3YuaW4va2Vhd2ViZW50cnk0NTYvcGdldDIwMjEvcGdldF9jYW5jZWxsYXRpb24ucGRmZGQCjwQPDxYEHwAFoQHgsrbgs4HgsrLgs43gspUg4LKu4LKw4LOB4LKq4LK+4LK14LKk4LK/IC0g4LK44LK/4LKH4LKf4LK/IC0yMDIxICjgsofgsoLgspzgsr/gsqjgsr/gsq/gsrDgsr/gsoLgspfgs40g4LKu4LKk4LON4LKk4LOBIOCyh+CypOCysOCzhiDgspXgs4vgsrDgs43gsrjgs43igIzgspfgsrMgKR8BZWRkApEEDw8WBB8ABW3gsrbgs4HgsrLgs43gspUg4LKu4LKw4LOB4LKq4LK+4LK14LKk4LK/IC0g4LKh4LK/4LK44LK/4LKH4LKf4LK/IC0yMDIxICjgsofgsoLgspzgsr/gsqjgsr/gsq/gsrDgsr/gsoLgspfgs40pHwFlZGQCkwQPDxYEHwAFgwHgsrbgs4HgsrLgs43gspUg4LKu4LKw4LOB4LKq4LK+4LK14LKk4LK/IC0g4LKq4LK/4LKc4LK/4LK44LK/4LKH4LKf4LK/IC0yMDIxICjgso7gsoLgsqzgsr/gso4sIOCyjuCyguCyuOCyv+Cyjiwg4LKO4LKC4LKf4LK/4LKV4LONKR8BZWRkApUEDw8WAh8ABWLgsqrgsrDgs4DgspXgs43gsrfgs4Yg4LKV4LOH4LKC4LKm4LON4LKwIOCyquCzi+CysOCzjeCyn+CysuCzjSAo4LKV4LK+4LKy4LOH4LKc4LOB4LKX4LKz4LK/4LKX4LOGKWRkApcEDw8WBB8ABa0B4LKq4LKw4LOA4LKV4LON4LK34LOG4LKvIOCyqOCyvuCyruCyv+CyqOCysuCzjSAg4LKw4LOL4LKy4LONL+CyheCyleCzjeCyteCyv+Cyn+CzjeCyn+CyqOCzjeCyuOCzjS/gsrDgs4Lgsq7gs40g4LKa4LK+4LKw4LON4LKf4LONIOCyoeCzjOCyqOCzjeKAjOCysuCzi+CyoeCzjSDgsrLgsr/gsoLgspXgs40fAQVPaHR0cHM6Ly93d3cuY2V0b25saW5lLmthcm5hdGFrYS5nb3YuaW4vS0VBX0VYQU1fUE9SVEFML0Zvcm1zL0NvbGxlZ2UvTG9naW4uYXNweGRkApkEDw8WBB8ABWfgsqrgsrDgs4DgspXgs43gsrfgsr4g4LKV4LOH4LKC4LKm4LON4LKw4LKmICBQcmluY2lwYWwvIENlbnRlciBDaGllZiDgsqjgs4vgsoLgsqbgsqPgsr8g4LKy4LK/4LKC4LKV4LONHwEFPWh0dHBzOi8vd3d3LmNldG9ubGluZS5rYXJuYXRha2EuZ292LmluL2tlYVBSZWcvYWRtaW5kYXNoLmFzcHhkZAKbBA8PFgQfAAV24LKq4LKw4LOA4LKV4LON4LK34LK+IOCyleCzh+CyguCypuCzjeCysOCyteCyvuCysOCzgSDgsrngsr7gspzgsrDgsr7gsqTgsr8g4LKh4LOM4LKo4LON4oCM4LKy4LOL4LKh4LONIOCysuCyv+CyguCyleCzjR8BBTlodHRwczovL2NldG9ubGluZS5rYXJuYXRha2EuZ292LmluL2tlYXBhL2Zvcm1zL2xvZ2luLmFzcHhkZAKdBA8PFgIfAAU04LKq4LON4LKw4LK24LON4LKo4LOGIOCyquCypOCzjeCysOCyv+CyleCzhuCyl+Cys+CzgWRkAp8EDw8WBB8ABQQyMDIxHwEFC1FQMjAyMS5hc3B4ZGQCoQQPDxYEHwAFBDIwMjIfAQULUVAyMDIyLmFzcHhkZAKjBA8PFgQfAAUEMjAyMx8BBQtRUDIwMjMuYXNweGRkAqUEDw8WBB8ABQQyMDI0HwEFC1FQMjAyNC5hc3B4ZGQCpwQPDxYEHwAFBDIwMjUfAQULUVAyMDI1LmFzcHhkZAKpBA8PFgQfAAUEMjAyNh8BBQtRUDIwMjYuYXNweGRkAqsEDw8WBB8ABUTgsqrgs43gsrDgsrXgs4fgsrYg4LKu4LOH4LKy4LON4LK14LK/4LKa4LK+4LKw4LKj4LK+IOCyuOCyruCyv+CypOCyvx8BBQhBT0MuYXNweGRkAq0EDw8WAh8ABTvgsrbgs4HgsrLgs43gspUg4LKo4LK/4LKv4LKC4LKk4LON4LKw4LKjIOCyuOCyruCyv+CypOCyvyANCmRkAq8EDw8WAh8ABTzgsrbgs4HgsrLgs43gspUg4LKo4LK/4LKX4LKm4LK/4LKX4LOGIOCyquCysOCyv+Cyl+Cyo+CyqOCzhiBkZAKxBA8PFgQfAAU34LK44LOC4LKa4LKo4LOG4LKX4LKz4LOBL+CynOCzjeCynuCyvuCyquCyqOCzhuCyl+Cys+CzgR8BBRFub3RpY2VyZW1kZXIuYXNweGRkArMEDw8WBB8ABRjgsrjgs4HgsqTgs43gsqTgs4vgsrLgs4YfAQUNY2lyY3VsYXIuYXNweGRkArUEDw8WBB8ABUrgsq/gsr7gsrXgs4Hgsqbgs4cg4LKH4LKk4LKwIOCyuOCyguCyrOCyguCyp+Cyv+CypCDgsrXgsr/gsrfgsq/gspfgsrPgs4ENCh8BBRBvdGhlcnF1ZXJ5MS5hc3B4ZGQCtwQPDxYCHwAFFeCypuCzguCysOCzgeCyl+Cys+CzgWRkArkEDw8WBB8ABR/gsqbgs4LgsrDgs4Eg4LK44LON4LK14LKw4LOC4LKqHwEFD2NvbXBmb3JtYXQuYXNweGRkArsEDw8WBB8ABSngsrXgsr/gsqbgs43gsq/gsr7gsrDgs43gsqXgsr/gspfgsrPgs4ENCh8BBQ9maW5hbG9yZGVyLmFzcHhkZAK9BA8PFgIfAAUt4LKq4LKk4LON4LKw4LK/4LKV4LK+IOCyquCzjeCysOCyleCyn+Cyo+Czhg0KZGQCvwQPDxYEHwAFO+CytuCzgeCysuCzjeCyleCypiAg4LKq4LKw4LK/4LKX4LKj4LKo4LOGICDgsqzgspfgs43gspfgs4YgHwEFDHJlZ2ZlZXMuYXNweGRkAsEEDw8WBB8ABRXgsqbgs4LgsrDgs4HgspfgsrPgs4EfAQUSc3ViY29tcGxhaW50cy5hc3B4ZGQCwwQPDxYEHwAFSOCyr+CyvuCyteCzgeCypuCzhyDgsofgsqTgsrAg4LK44LKC4LKs4LKC4LKn4LK/4LKkIOCyteCyv+Cyt+Cyr+Cyl+Cys+CzgR8BBRBvdGhlcm1hdHRlci5hc3B4ZGQCxQQPDxYEHwAFb+CytuCzgeCysuCzjeCylSDgsqjgsr/gsq/gsoLgsqTgs43gsrDgsqMg4LK44LKu4LK/4LKk4LK/IOCypuCzguCysOCyteCyvuCyo+CyvyDgsrjgsoLgspbgs43gsq/gs4Y6IDA4MC0yMzQ0MjU5OR8BZWRkAscEDw8WBB8ABUTgspXgs4Yg4LKHICDgso4g4LKo4LOC4LKk4LKoICDgspXgsp/gs43gsp/gsqEg4LKV4LK+4LKu4LKX4LK+4LKw4LK/IB8BBRNrZWFuZXdidWlsZGluZy5hc3B4ZGQCyQQPDxYCHwAFMuCyleCzh+CyguCypuCzjeCysOCyteCyvuCysOCzgSBPTVIg4LKy4LK/4LKC4LKV4LONZGQCywQPDxYEHwAFNuCyleCzh+CyguCypuCzjeCysOCyteCyvuCysOCzgSBPTVIg4LKy4LK/4LKC4LKV4LONIC0gMR8BBTZodHRwczovL2tlYXJlc3VsdHMua2FybmF0YWthLmdvdi5pbi9rZWFvbXJzL2tyaWVzLmFzcHhkZALNBA8PFgQfAAU24LKV4LOH4LKC4LKm4LON4LKw4LK14LK+4LKw4LOBIE9NUiDgsrLgsr/gsoLgspXgs40gLSAyHwEFOmh0dHBzOi8va2VhcmVjcnVpdG1lbnQua2FybmF0YWthLmdvdi5pbi9rZWFvbXJzL2tyaWVzLmFzcHhkZALPBA8PFgQfAAUd4LK44LKC4LKq4LKw4LON4LKV4LK/4LK44LK/DQofAQUPY29udGFjdF9Vcy5hc3B4ZGQC0QQPZBYCAgEPEGRkFgFmZALTBA9kFggCAQ8PFgIfAAUj4LKv4LOB4LKc4LK/IOCyuOCyv+Cyh+Cyn+CyvyAtIDIwMjdkZAIDDw8WBB8ABRLgsq7gs4Hgspbgsqrgs4Hgsp8fAQUNaW5kZXhuZXcuYXNweGRkAgUPDxYEHwAFHSDgsqrgs43gsrDgsrXgs4fgsrbgspfgsrPgs4EgHwEFDWluZGV4bmV3LmFzcHhkZAIHDw8WBB8ABSPgsq/gs4Hgspzgsr8g4LK44LK/4LKH4LKf4LK/IC0gMjAyNx8BZWRkAtUEDw8WAh8ABRvgsrjgsoLgsqrgsrDgs43gspXgsr/gsrjgsr9kZALXBA8PFgIfAAWLAeCyuOCyguCyquCyv+Cyl+CzhiDgsrDgsrjgs43gsqTgs4YsIDE44LKo4LOHIOCyheCyoeCzjeCyoeCysOCyuOCzjeCypOCzhizgsq7gsrLgs43gsrLgs4fgsrbgs43gsrXgsrDgsoIsIOCyrOCzhuCyguCyl+Cys+CzguCysOCzgSAtIDU2MDAxMi5kZALZBA8PFgIfAAU44LKm4LOC4LKw4LK14LK+4LKj4LK/IOCyuOCyguCyluCzjeCyr+CzhjogMDgwIC0gMjM0NjA0NjBkZALbBA8PFgIfAAVUKCDgspXgs4bgsrLgsrjgsqYg4LKm4LK/4LKo4LKX4LKz4LKy4LON4LKy4LK/IDEwOjMwIOCysOCyv+CyguCypiAxNzozMCDgspfgsoLgsp/gs4YpZGQC3QQPDxYCHwAFKeCyq+CzjeCyr+CyvuCyleCzjeCyuOCzjSA6IDA4MCAtIDIzNDYxNTc2ZGQC3wQPDxYCHwAFJuCyhyDgsq7gs4fgsrLgs406a2VhdXRob3JpdHkta2FAbmljLmluZGQC4QQPDxYEHwAFGuCyteCzhuCyrOCzjSDgsrjgs4jgsp/gs40gHwEFDWluZGV4bmV3LmFzcHhkZALjBA8PFgIfAAUOUHJpdmFjeSBQb2xpY3lkZALlBA8PFgIfAAUeUmVmdW5kIGFuZCBDYW5jZWxsYXRpb24gUG9saWN5ZGQC5wQPDxYCHwAFGVByb2R1Y3QgLyBTZXJ2aWNlIERldGFpbHNkZALpBA8PFgIfAAUSVGVybXMgJiBDb25kaXRpb25zZGQC6wQPDxYCHwAFIuCypOCzjeCyteCysOCyv+CypCDgsrLgsr/gsoLgspXgs41kZALtBA8PFgQfAAUS4LKu4LOB4LKW4LKq4LOB4LKfHwEFDWluZGV4bmV3LmFzcHhkZALvBA8PFgQfAAUc4LKq4LON4LKw4LK14LOH4LK24LKX4LKz4LOBIB8BZWRkAvEEDw8WBB8ABRkg4LKq4LKk4LON4LKw4LK+4LKX4LK+4LKwHwEFPWh0dHBzOi8vY2V0b25saW5lLmthcm5hdGFrYS5nb3YuaW4va2Vhd2ViZW50cnk0NTYvYXJjaGl2ZS5wZGZkZALzBA8PFgQfAAUV4LKo4LOH4LKu4LKV4LK+4LKk4LK/HwEFDWluZGV4bmV3LmFzcHhkZAL1BA8PFgQfAAU5IOCyruCyvuCyueCyv+CypOCyvyDgsrngspXgs43gspXgs4Eg4LKF4LKn4LK/4LKo4LK/4LKv4LKuHwEFCFJUSS5hc3B4ZGQC9wQPDxYEHwAFEuCyn+CzhuCyguCyoeCysOCzjR8BBQxUZW5kZXJzLmFzcHhkZAL5BA8PFgQfAAUP4LK14LK/4LKV4LK44LKoHwEFUGh0dHBzOi8vY2V0b25saW5lLmthcm5hdGFrYS5nb3YuaW4va2Vhd2ViZW50cnk0NTYvY2V0MjAyMC92aWthc2FuYV90aW1ldGFibGUucGRmZGQC+wQPDxYEHwAFLuCyteCyv+CypuCzjeCyr+CyvuCysOCzjeCypeCyvyDgsq7gsr/gsqTgs43gsrAfAQUTdmlkaHlhcnRpbWl0cmEuYXNweGRkAv0EDw8WAh8ABTXgsrjgsoLgsqbgsrDgs43gsrbgspXgsrAg4LK44LKC4LKW4LON4LKv4LOGLTM4NTk5ODE3MWRkZFVQwyzwZi82aTZOZdpTreD7huolxUdtd4ZcJW3x9NUa" />
+
+<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="7CE0A954" />
+<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="/wEdAAPBAUQxYSWfTanGjNWFoQfS5o0PdGwJrnz1hW5lODm2MEwiKc4iiXvFerjDuWLHsYjST0H/l92c0FGaiGFQfQVXtrTRFkOJTQZIG9hQFnVTGA==" />
+
+                    <div class="dropdown">
+                        <select name="ctl00$ddlLanguage" id="ddlLanguage" style="height:30px;">
+	<option selected="selected" value="K">ಕನ್ನಡ  Kannada </option>
+	<option value="E">English </option>
+
+</select>
+                    </div>
+	
+
+                </form>
+                <a class="d-none d-lg-inline-block mb-3 mb-md-0 ml-md-3" href="#">
+                    <img alt="img" src="assets/images/Karnataka-Logo.png" class="img-fluid"></a>
+            </div>
+         
+        </nav>
+                
+         
+                   
+                   
+   
+    
+
+      <section class="pu-text">
+        <div class="container">
+            <div class="pu-inner">
+                <h4 class="text-white">
+                    <span id="ContentPlaceHolder1_keaid1139685">ಯುಜಿ ಸಿಇಟಿ - 2027</span></h4>
+            </div>
+        </div>
+        <section class="p-0">
+            <div class="container">
+                <div class="text-center text-sm-left mb-0">
+                    <div class="small-content">
+                          <small class="small-body font-weight-bolder text-white"><a id="ContentPlaceHolder1_keaid2179" class="text-decoration-none" href="indexnew.aspx" style="color:white;">ಮುಖಪುಟ</a></small>
+                        <a href="#" class="text-decoration-none"><i class="fas fa-angle-right text-white mx-1"></i></a>
+                         <small class="small-body font-weight-bolder text-white"><a id="ContentPlaceHolder1_keaid4981" class="text-decoration-none" href="indexnew.aspx" style="color:white;"> ಪ್ರವೇಶಗಳು </a></small> 
+                        <a href="#" class="text-decoration-none"><i class="fas fa-angle-right text-white mx-1"></i></a>
+                        <small class="small-body font-weight-bolder text-white"><a id="ContentPlaceHolder1_keaid1139686" class="text-decoration-none" style="color:white;">ಯುಜಿ ಸಿಇಟಿ - 2027</a></small> 
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </section>
+
+     <section>
+        <div class="main-text py-5">
+            <div class="container">
+                <div class="card-deck shadow ">
+
+                    <div class="card border-0 py-3">
+                         <div id="ContentPlaceHolder1_req_accordion" class="accordion">
+
+
+                             
+
+                            
+                            </div>
+                        </div>
+
+                  <div class="card border-0 py-3">
+                        <div id="ContentPlaceHolder1_req_accordion1" class="accordion">
+
+
+
+
+
+                        <div class='card'>
+                            <div class='card-header' id='head1139689'><button class='btn btn-link text-left text-dark' type='button' data-toggle='collapse' 
+                    data-target='#coll1139689' aria-expanded='false' aria-controls='coll1139689'><h5 class='mb-0'><span><span id='lnk1139689'>UGCET - 2027 ಪಠ್ಯಕ್ರಮ  [ 12-11-2026 ]</span></span>
+                                    </h5></button>
+                                </div><div id='coll1139689' class='collapse' aria-labelledby='head1139689' data-parent='#ContentPlaceHolder1_req_accordion1'>
+                                    <div class='card-body'><p class='note-text font-weight-bold'><span class='pr-3'><i class='fas fa-file-pdf'></i></span><a id='1139693' class='note-text font-weight-bold' href='https://cetonline.karnataka.gov.in/keawebentry456/ugcet2027/phy_2027_12112026kannada.pdf' Target='_blank'> ಭೌತಶಾಸ್ತ್ರ</a>
+                                    </p><p class='note-text font-weight-bold'><span class='pr-3'><i class='fas fa-file-pdf'></i></span><a id='1139692' class='note-text font-weight-bold' href='https://cetonline.karnataka.gov.in/keawebentry456/ugcet2027/bio_2027_12112026kannada.pdf' Target='_blank'> ಜೀವಶಾಸ್ತ್ರ</a>
+                                    </p><p class='note-text font-weight-bold'><span class='pr-3'><i class='fas fa-file-pdf'></i></span><a id='1139691' class='note-text font-weight-bold' href='https://cetonline.karnataka.gov.in/keawebentry456/ugcet2027/che_2027_12112026kannada.pdf' Target='_blank'> ರಸಾಯನಶಾಸ್ತ್ರ</a>
+                                    </p><p class='note-text font-weight-bold'><span class='pr-3'><i class='fas fa-file-pdf'></i></span><a id='1139690' class='note-text font-weight-bold' href='https://cetonline.karnataka.gov.in/keawebentry456/ugcet2027/mat_2027_12112026kannada.pdf' Target='_blank'> ಗಣಿತಶಾಸ್ತ್ರ</a>
+                                    </p></div></div></div></div>
+                    </div>
+                   
+                </div>
+            </div>
+        </div>
+        
+    </section>
+
+
+
+    <footer>
+      
+        <button class="chatbot-toggle">
+            <img src="https://kea-bot.com/chat-icon.png" width="150" height="150"  onclick="window.open('https://kea-bot.com');" />
+        </button>
+        <section class="last-footer ">
+            <div class="kea-text container">
+             <div class="row">
+                      <div class="foot-kea col-md-4">
+                           <h4 class="text-white font-weight-bold"><span id="keaid2227">ಸಂಪರ್ಕಿಸಿ</span></h4>
+                        <div class="adres-agileits text-white">
+                          <table>
+                            <tr>
+                              <td class="align-text-top"><div class="mb-4"><i class="fas fa-map-marker-alt mr-2"></i></div></td>
+                              <td class="mb-4"><div class="mb-3"><span id="keaid1281">ಸಂಪಿಗೆ ರಸ್ತೆ, 18ನೇ ಅಡ್ಡರಸ್ತೆ,ಮಲ್ಲೇಶ್ವರಂ, ಬೆಂಗಳೂರು - 560012.</span></div></td>
+                            </tr>
+                            <tr>
+                              <td class="align-text-top"><div class="mb-4"><i class="mr-2 fas fa-phone"></i></div></td>
+                              
+                              <td class="mb-4"><div class="mb-3"><span id="keaid1282">ದೂರವಾಣಿ ಸಂಖ್ಯೆ: 080 - 23460460</span><div class="my-2"> <span id="keaid1283">( ಕೆಲಸದ ದಿನಗಳಲ್ಲಿ 10:30 ರಿಂದ 17:30 ಗಂಟೆ)</span></div><div class="my-2"><span id="keaid1284">ಫ್ಯಾಕ್ಸ್ : 080 - 23461576</span></div></div></td>
+                            </tr>
+                            <tr>
+                              <td class="align-text-top"><div class="mb-4"><i class="fas fa-envelope mr-2"></i></div></td>
+                              <td class="mb-4"><div class="mb-3"><a href="mailto:keauthority-ka@nic.in" class="text-white text-decoration-none"><span id="keaid1285">ಇ ಮೇಲ್:keauthority-ka@nic.in</span></a></div>
+                              <a id="keaid1286" class="text-white text-decoration-none" href="indexnew.aspx">ವೆಬ್ ಸೈಟ್ </a></td>
+                            </tr>
+			    <tr>
+			      <td class="align-text-top"><div class="mb-4"><i class="fas fa-map-marker-al mr-2"></i></div></td>
+                              <td class="mb-4"><div class="mb-3"><a href="https://www.youtube.com/@keavikasana5543" target="_blank" >Follow us on You Tube</a></div></td>
+			    </tr>				  
+
+			    <tr>
+			      <td class="align-text-top"><div class="mb-4"><i class="fas fa-map-marker-al mr-2"></i></div></td>
+                              <td class="mb-4"><div class="mb-3"><a href="privacy.html" target="_blank" ><span id="keaid10869">Privacy Policy</span></a></div></td>
+			    </tr>
+			    <tr>
+			      <td class="align-text-top"><div class="mb-4"><i class="fas fa-map-marker-alr mr-2"></i></div></td>
+                              <td class="mb-4"><div class="mb-3"><a href="refund.html" target="_blank" ><span id="keaid10870">Refund and Cancellation Policy</span></a></div></td>
+			    </tr>
+			    <tr>
+			      <td class="align-text-top"><div class="mb-4"><i class="fas fa-map-marker-aler mr-2"></i></div></td>
+                              <td class="mb-4"><div class="mb-3"><a href="Terms.html" target="_blank" ><span id="keaid10871">Product / Service Details</span></a></div></td>
+                           </tr>
+ 			   <tr>
+			      <td class="align-text-top"><div class="mb-4"><i class="fas fa-map-marker-aer mr-2"></i></div></td>
+                              <td class="mb-4"><div class="mb-3"><a href="Terms.html" target="_blank" ><span id="keaid10873">Terms & Conditions</span></a></div></td>
+                           </tr>
+                          </table>
+                      </div>
+                </div>
+
+   
+                 
+                 
+
+                    <div  class="foot-kea  col-md-4 container ">
+
+                        <h4 class="text-white font-weight-bold "><span id="keaid2109">ತ್ವರಿತ ಲಿಂಕ್</span></h4>
+                        <ul id="menu1" class="p-0">
+                            <li class="list-unstyled py-1">
+                                <a id="keaid1289" class="selected text-decoration-none" href="indexnew.aspx">ಮುಖಪುಟ</a>
+                               
+                            </li>
+                            <li class=" list-unstyled py-1">
+                                 <a id="keaid2102" class="selected text-decoration-none">ಪ್ರವೇಶಗಳು </a>
+                            </li>
+
+                            <li class=" list-unstyled py-1">
+                              <a id="keaid2177" class="selected text-decoration-none" href="https://cetonline.karnataka.gov.in/keawebentry456/archive.pdf"> ಪತ್ರಾಗಾರ</a>
+                            </li>
+                           
+                            <li class=" list-unstyled py-1">
+                               <a id="keaid2178" class="selected text-decoration-none" href="indexnew.aspx">ನೇಮಕಾತಿ</a>
+                            </li>
+
+                           <li class=" list-unstyled py-1">
+                                <a id="keaid2074" class="selected text-decoration-none" href="RTI.aspx"> ಮಾಹಿತಿ ಹಕ್ಕು ಅಧಿನಿಯಮ</a>
+                            </li>
+                            <li class=" list-unstyled py-1">
+                                <a id="keaid2075" class="selected text-decoration-none" href="Tenders.aspx">ಟೆಂಡರ್</a>
+                            </li>
+                            <li class=" list-unstyled py-1">
+                                <a id="keaid2118" class="selected text-decoration-none" href="https://cetonline.karnataka.gov.in/keawebentry456/cet2020/vikasana_timetable.pdf">ವಿಕಸನ</a>
+                            </li>
+                            <li class=" list-unstyled py-1">
+                                <a id="keaid8362" class="selected text-decoration-none" href="vidhyartimitra.aspx">ವಿದ್ಯಾರ್ಥಿ ಮಿತ್ರ</a>
+                            </li>
+                            <li class=" list-unstyled py-1">
+                          <div class="alert alert-danger" style='width:50%'><i class='fas fa-user-friends' style='font-size:20px'></i> 
+                              <span id="lblCounter">ಸಂದರ್ಶಕರ ಸಂಖ್ಯೆ-385998171</span></div>
+                            </li>
+                        </ul>
+                    </div>
+        
+		<div  class="foot-kea col-md-4 appqrcode">
+			<h4 class="text-white font-weight-bold"><span>Scan for KEA Mobile app (Android)</span></h4>
+<div class="bg-white">
+<div class="p-3 d-flex justify-content-center">
+<img id="qrcode" src="assets/images/KEAAPP.png" height="200" width="200" />
+</div>
+
+</div>
+			
+		</div>
+
+
+            </div>
+          </div>
+                
+
+            <a id="button"><i class="fas fa-chevron-up"></i></a>
+        </section>
+        <section class="footer-end py-3">
+            <div class="container">
+                <div class="row">
+                    <div class="col-md-5">
+                        <p class="last-foot text-white">© <span class="foot-color">KEA.</span> All rights reserved</p>
+                    </div>
+                    <div class="col-md-5">
+                        <p class="last-foot text-white float-right">Designed and Developed By <a href="#" class="foot-color">NIC</a></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </footer>
+
+
+
+    <script>
+        $('.dropdown-menu a.dropdown-toggle').on('click', function (e) {
+            if (!$(this).next().hasClass('show')) {
+                $(this).parents('.dropdown-menu').first().find('.show').removeClass("show");
+            }
+            var $subMenu = $(this).next(".dropdown-menu");
+            $subMenu.toggleClass('show');
+
+            $(this).parents('li.nav-item.dropdown.show').on('hidden.bs.dropdown', function (e) {
+                $('.dropdown-submenu .show').removeClass("show");
+            });
+
+
+            return false;
+        });
+
+        $("#nav-search").click(function () {
+            $('#nav-search').toggleClass('open');
+            searchFunction();
+        });
+        function searchFunction() {
+            if ($('#nav-search').hasClass('open')) {
+                $('#pop_search').show("fast", function () {
+                    $('#pop_search').addClass('open');
+                    $('#search_icon').removeClass('fa-search').addClass('fa-times');
+                    $('#search-input').focus();
+                });
+            } else {
+                $('#search_icon').removeClass('fa-times').addClass('fa-search');
+                $('#pop_search').removeClass('open').hide();
+            }
+        }
+    </script>
+    <script>
+        var btn = $('#button');
+
+        $(window).scroll(function () {
+            if ($(window).scrollTop() > 300) {
+                btn.addClass('show');
+            } else {
+                btn.removeClass('show');
+            }
+        });
+
+        btn.on('click', function (e) {
+            e.preventDefault();
+            $('html, body').animate({ scrollTop: 0 }, '300');
+        });
+
+
+    </script>
+    <!--<script src="https://kea-bot.com/bot.js"></script>-->	
+
+</body>
+
+</html>

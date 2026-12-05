@@ -202,62 +202,22 @@ function isHighPriority(title, notifType, pdfData) {
         (pdfData && pdfData.hasOptionEntry);
 }
 
-export async function runScraper() {
+export async function processHtmlData(htmlData) {
     const startTime = new Date();
-    let pagesScanned = 0;
+    let pagesScanned = 1;
     let pdfsScanned = 0;
     let notificationsCreated = 0;
     let errors = [];
 
     try {
-        // Remove stale 2026 KEA notifications so only 2027 updates are shown
         await CounsellingNotification.deleteMany({ sourceUrl: /ugcet2026/i }).catch(() => {});
 
-        let htmlData = null;
-
-        try {
-            const httpsAgent = new https.Agent({ family: 4 }); // Force IPv4 to prevent EAI_AGAIN
-            const response = await axios.get(START_URL, {
-                timeout: 45000,
-                httpsAgent,
-                headers: {
-                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-                    'Accept-Language': 'en-US,en;q=0.9',
-                    'Connection': 'keep-alive'
-                }
-            });
-            htmlData = response.data;
-        } catch (err) {
-            errors.push(`Failed to fetch KEA page via network: ${err.message}. Trying local fallback.`);
-            try {
-                const fallbackPaths = [
-                    path.resolve(process.cwd(), '../kea_live.html'),
-                    path.resolve(process.cwd(), 'kea_live.html'),
-                    path.resolve(process.cwd(), '../../kea_live.html')
-                ];
-                let foundPath = null;
-                for (let p of fallbackPaths) {
-                    if (fs.existsSync(p)) { foundPath = p; break; }
-                }
-                if (foundPath) {
-                    htmlData = fs.readFileSync(foundPath, 'utf8');
-                } else {
-                    errors.push('Local fallback kea_live.html not found!');
-                    await new ScraperLog({ pagesScanned, pdfsScanned, notificationsCreated, errors, lastRun: startTime }).save();
-                    return;
-                }
-            } catch (fsErr) {
-                errors.push(`Local fallback error: ${fsErr.message}`);
-                await new ScraperLog({ pagesScanned, pdfsScanned, notificationsCreated, errors, lastRun: startTime }).save();
-                return;
-            }
-        }
-
-        pagesScanned = 1;
         const $ = cheerio.load(htmlData);
-
-        const elements = $('a, span, p, div, marquee, li, td').toArray().reverse();
+        // Process <a> elements first so PDF links are never shadowed by nested/adjacent <p> or <span> text
+        const rawElements = $('a, span, p, div, marquee, li, td').toArray().reverse();
+        const aElements = rawElements.filter((el) => el.tagName === 'a');
+        const otherElements = rawElements.filter((el) => el.tagName !== 'a');
+        const elements = [...aElements, ...otherElements];
 
         let seenTexts = new Set();
         let lastSeenUrlDate = null;
@@ -291,7 +251,6 @@ export async function runScraper() {
             if (itemUrlDate) {
                 lastSeenUrlDate = itemUrlDate;
             }
-            // Strict UTC midnight to prevent 'newer' sorting for falling back to today
             const todayUtc = new Date(new Date().setUTCHours(0, 0, 0, 0));
             const fallbackDate = lastSeenUrlDate || todayUtc;
 
@@ -320,6 +279,64 @@ export async function runScraper() {
         await new ScraperLog({ pagesScanned, pdfsScanned, notificationsCreated, errors, lastRun: startTime }).save();
     } catch (e) {
         console.error('Failed to save scraper log', e);
+    }
+    return { pagesScanned, pdfsScanned, notificationsCreated, errors };
+}
+
+export async function runScraper() {
+    const startTime = new Date();
+    let htmlData = null;
+    const errors = [];
+
+    try {
+        await CounsellingNotification.deleteMany({ sourceUrl: /ugcet2026/i }).catch(() => {});
+
+        try {
+            const httpsAgent = new https.Agent({ family: 4 }); // Force IPv4 to prevent EAI_AGAIN
+            const response = await axios.get(START_URL, {
+                timeout: 10000,
+                httpsAgent,
+                headers: {
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+                    'Accept-Language': 'en-US,en;q=0.9',
+                    'Connection': 'keep-alive'
+                }
+            });
+            htmlData = response.data;
+        } catch (err) {
+            errors.push(`Failed to fetch KEA page via network: ${err.message}. Trying local fallback.`);
+            try {
+                const fallbackPaths = [
+                    path.resolve(process.cwd(), 'kea_live.html'),
+                    path.resolve(process.cwd(), 'server/kea_live.html'),
+                    path.resolve(process.cwd(), '../kea_live.html'),
+                    path.resolve(process.cwd(), '../../kea_live.html')
+                ];
+                let foundPath = null;
+                for (let p of fallbackPaths) {
+                    if (fs.existsSync(p)) { foundPath = p; break; }
+                }
+                if (foundPath) {
+                    htmlData = fs.readFileSync(foundPath, 'utf8');
+                } else {
+                    errors.push('Local fallback kea_live.html not found!');
+                    await new ScraperLog({ pagesScanned: 0, pdfsScanned: 0, notificationsCreated: 0, errors, lastRun: startTime }).save();
+                    return;
+                }
+            } catch (fsErr) {
+                errors.push(`Local fallback error: ${fsErr.message}`);
+                await new ScraperLog({ pagesScanned: 0, pdfsScanned: 0, notificationsCreated: 0, errors, lastRun: startTime }).save();
+                return;
+            }
+        }
+
+        return await processHtmlData(htmlData);
+    } catch (err) {
+        errors.push(`Critical Scraper Error: ${err.message}`);
+        try {
+            await new ScraperLog({ pagesScanned: 0, pdfsScanned: 0, notificationsCreated: 0, errors, lastRun: startTime }).save();
+        } catch (_) {}
     }
 }
 
