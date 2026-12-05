@@ -28,11 +28,11 @@ const REJECT_TEXT = [
 const REJECT_URL = [
     'ph_candidates',
     'archive.pdf', 'vikasana', 'privacy', 'refund',
-    'cet2020', 'cet2021', 'cet2022', 'cet2023', 'cet2024', 'cet2025',
-    'ugcet2025', 'ugcet2024', 'ugcet2023',
+    'cet2020', 'cet2021', 'cet2022', 'cet2023', 'cet2024', 'cet2025', 'cet2026',
+    'ugcet2025', 'ugcet2024', 'ugcet2023', 'ugcet2026',
 ];
 
-const CUTOFF_DATE = new Date('2026-07-10');
+const CUTOFF_DATE = new Date('2026-10-01');
 
 function resolveUrl(href) {
     if (!href) return null;
@@ -45,11 +45,15 @@ function isNotificationElement($el) {
     const id = ($el.attr('id') || '').trim();
     const cls = ($el.attr('class') || '').toLowerCase();
     const style = ($el.attr('style') || '').toLowerCase();
+    const tag = ($el.prop('tagName') || '').toLowerCase();
+    const href = ($el.attr('href') || '').toLowerCase();
 
     if (id.startsWith('lnk')) return true;
     if (/^\d+$/.test(id)) return true;
     if (style.includes('color:black') || style.includes('color: black')) return true;
     if (cls.includes('note-text')) return true;
+    // Also accept any PDF or KEA announcement link on ugcet2027 (English or Kannada)
+    if (tag === 'a' && (href.endsWith('.pdf') || href.includes('ugcet2027') || href.includes('/kea/'))) return true;
     return false;
 }
 
@@ -66,8 +70,8 @@ function isRelevant(text, href) {
         if (ul.includes(pat.toLowerCase())) return false;
     }
 
-    // Reject if URL explicitly belongs to an old year (not 2026)
-    if (/cet20(1[0-9]|2[0-5])|ugcet20(1[0-9]|2[0-5])/.test(ul)) return false;
+    // Reject if URL explicitly belongs to an old year (before 2027)
+    if (/cet20(1[0-9]|2[0-6])|ugcet20(1[0-9]|2[0-6])/.test(ul)) return false;
 
     const combined = text + ' ' + ul;
     // Reject items with dates strictly before July 10, 2026
@@ -201,6 +205,9 @@ export async function runScraper() {
     let errors = [];
 
     try {
+        // Remove stale 2026 KEA notifications so only 2027 updates are shown
+        await CounsellingNotification.deleteMany({ sourceUrl: /ugcet2026/i }).catch(() => {});
+
         let htmlData = null;
 
         try {
@@ -327,12 +334,18 @@ async function processPdfLink(title, pdfUrl, sourceUrl, fallbackDate) {
     const urlDate = extractUploadDateFromUrl(pdfUrl);
     const uploadDate = urlDate || fallbackDate;
 
-    const notif = await new CounsellingNotification({
-        title, summary,
-        description: pdfData && pdfData.text ? pdfData.text.split('\n').slice(0, 10).join('\n') : '',
-        category, pdfUrl, sourceUrl, notificationType,
-        uploadDate, documentHash: hash
-    }).save();
+    let notif;
+    try {
+        notif = await new CounsellingNotification({
+            title, summary,
+            description: pdfData && pdfData.text ? pdfData.text.split('\n').slice(0, 10).join('\n') : '',
+            category, pdfUrl, sourceUrl, notificationType,
+            uploadDate, documentHash: hash
+        }).save();
+    } catch (dupErr) {
+        if (dupErr?.code === 11000) return false; // Already saved by another run -> do not push twice
+        throw dupErr;
+    }
 
     const pushTitle = isHighPriority(title, notificationType, pdfData) ? '🚨 KEA ALERT' : 'ℹ️ KEA UPDATE';
     const body = buildPushBody(title, pdfData, finalDates);
@@ -354,14 +367,20 @@ async function processNonPdfLink(title, linkUrl, rawHref, sourceUrl, fallbackDat
     const urlDate = extractUploadDateFromUrl(linkUrl);
     const uploadDate = urlDate || fallbackDate;
 
-    const notif = await new CounsellingNotification({
-        title,
-        summary: title,
-        description: rawHref && rawHref !== '#' ? `Visit: ${linkUrl}` : 'Text notification from KEA portal.',
-        category, notificationType, sourceUrl,
-        pdfUrl: (linkUrl && linkUrl !== sourceUrl) ? linkUrl : null,
-        uploadDate, documentHash: hash, isRead: false
-    }).save();
+    let notif;
+    try {
+        notif = await new CounsellingNotification({
+            title,
+            summary: title,
+            description: rawHref && rawHref !== '#' ? `Visit: ${linkUrl}` : 'Text notification from KEA portal.',
+            category, notificationType, sourceUrl,
+            pdfUrl: (linkUrl && linkUrl !== sourceUrl) ? linkUrl : null,
+            uploadDate, documentHash: hash, isRead: false
+        }).save();
+    } catch (dupErr) {
+        if (dupErr?.code === 11000) return false; // Already saved -> do not push twice
+        throw dupErr;
+    }
 
     const highPri = isHighPriority(title, notificationType, null);
     const pushTitle = highPri ? '🚨 KEA ALERT' : 'ℹ️ KEA UPDATE';

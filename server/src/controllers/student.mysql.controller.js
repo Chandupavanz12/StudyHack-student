@@ -1337,19 +1337,21 @@ export async function getPaymentStatusStudent(req, res, next) {
       if (targetExam && ['puc', 'kcet', 'neet'].includes(targetExam)) {
         const { grantExamAccess } = await import('./exam.controller.js');
         await grantExamAccess(userId, targetExam, planCode, accessModules, durationDays);
+        _ttlCache.delete(`access:status:${userId}`);
         return res.json({
           activated: true,
           planCode,
           planName,
           expiry: new Date(Date.now() + durationDays * 86400000),
         });
-      } else if (planDoc) {
-        const expiry = await grantAccessForPlan(userId, String(planDoc.code), Number(planDoc.duration_days || 365));
+      } else if (targetExam === 'agri' || ['combo', 'pyq', 'materials'].includes(String(planCode).toLowerCase()) || planDoc) {
+        const agriCode = String(planDoc?.code || planCode || 'combo').toLowerCase();
+        const expiry = await grantAccessForPlan(userId, agriCode, durationDays);
         _ttlCache.delete(`access:status:${userId}`);
         return res.json({
           activated: true,
-          planCode: planDoc.code,
-          planName: planDoc.name,
+          planCode: agriCode,
+          planName: planDoc?.name || planName,
           expiry,
         });
       } else if (recentPayment.plan_code) {

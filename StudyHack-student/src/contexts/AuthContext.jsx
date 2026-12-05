@@ -3,7 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import { authApi } from '../api/auth.js';
-import { apiFetch, clearApiCache } from '../api/client.js';
+import { apiFetch, clearApiCache, setOnAccountBlockedHandler } from '../api/client.js';
 
 const storage = {
   async getItem(key) {
@@ -47,6 +47,13 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+
+  useEffect(() => {
+    setOnAccountBlockedHandler((reason) => {
+      router.replace(`/account-blocked?reason=${encodeURIComponent(reason || 'Temporarily blocked by administrator.')}`);
+    });
+    return () => setOnAccountBlockedHandler(null);
+  }, [router]);
 
   useEffect(() => {
     async function loadStored() {

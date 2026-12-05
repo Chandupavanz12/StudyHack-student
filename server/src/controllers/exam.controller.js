@@ -1042,6 +1042,7 @@ export async function getExamPlans(req, res, next) {
         name: p.name,
         exam: p.exam,
         pricePaise: p.price_paise,
+        originalPricePaise: Number(p.original_price_paise || 0),
         durationDays: p.duration_days,
         accessModules: Array.isArray(p.access_modules) ? p.access_modules : (typeof p.access_modules === 'string' ? JSON.parse(p.access_modules || '["all"]') : ['all']),
         targetExams: Array.isArray(p.target_exams) ? p.target_exams : (typeof p.target_exams === 'string' ? JSON.parse(p.target_exams || '[]') : []),

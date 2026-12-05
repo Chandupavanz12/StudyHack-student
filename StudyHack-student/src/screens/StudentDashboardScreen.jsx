@@ -127,10 +127,19 @@ export default function StudentDashboardScreen() {
     if (showLoading) setLoading(true);
     try {
       setError('');
-      const [bannerRes, progRes, notifRes, subSetRes] = await Promise.all([
+      // Fetch notifications immediately without waiting for slower progress/banner calls
+      apiFetch('/api/student/notifications', { token, noCache: true })
+        .then((notifRes) => {
+          const rows = Array.isArray(notifRes?.notifications) ? notifRes.notifications : [];
+          _notifsMemCache = rows;
+          setNotifications(rows);
+          computeUnreadNotifCount(rows);
+        })
+        .catch(() => { });
+
+      const [bannerRes, progRes, subSetRes] = await Promise.all([
         apiFetch('/api/student/banners?exam=global', { token }).catch(() => null),
         apiFetch('/api/student/aggregated-progress', { token }).catch(() => null),
-        apiFetch('/api/student/notifications', { token }).catch(() => null),
         apiFetch('/api/student/subscription-settings', { token }).catch(() => null),
       ]);
 
@@ -148,11 +157,6 @@ export default function StudentDashboardScreen() {
       if (progRes?.overall) {
         setProgress(progRes.overall);
       }
-
-      const rows = Array.isArray(notifRes?.notifications) ? notifRes.notifications : [];
-      _notifsMemCache = rows;
-      setNotifications(rows);
-      computeUnreadNotifCount(rows);
     } catch (err) {
       setError(err?.message || 'Failed to load dashboard data');
     } finally {

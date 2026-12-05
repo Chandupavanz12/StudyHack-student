@@ -2,6 +2,12 @@ import jwt from 'jsonwebtoken';
 
 const _onlineUsersMap = new Map(); // userId -> lastSeenMs
 const _lastDbWriteMap = new Map(); // userId -> lastDbWriteMs
+const _blockCache = new Map(); // userId -> { isBlocked, reason, exp }
+
+export function clearUserBlockCache(userId) {
+  const uid = Number(userId);
+  if (Number.isFinite(uid)) _blockCache.delete(uid);
+}
 
 export function getOnlineUsersMap() {
   return _onlineUsersMap;
@@ -22,7 +28,7 @@ export function recordUserActivity(userId) {
   }
 }
 
-export function requireAuth(req, res, next) {
+export async function requireAuth(req, res, next) {
   const header = req.headers.authorization;
   const queryToken = req.query.token;
 
@@ -41,7 +47,34 @@ export function requireAuth(req, res, next) {
     const payload = jwt.verify(token, process.env.JWT_SECRET || 'dev-secret');
     req.user = payload;
     if (payload?.role === 'student') {
-      recordUserActivity(payload.sub || payload.id);
+      const uid = Number(payload.sub || payload.id);
+      recordUserActivity(uid);
+
+      if (Number.isFinite(uid) && uid > 0) {
+        const now = Date.now();
+        let cached = _blockCache.get(uid);
+        if (!cached || cached.exp <= now) {
+          try {
+            const { User } = await import('../models/index.js');
+            const u = await User.findOne({ id: uid }).select({ is_blocked: 1, block_reason: 1 }).lean();
+            cached = {
+              isBlocked: Boolean(u?.is_blocked),
+              reason: u?.block_reason || '',
+              exp: now + 3000,
+            };
+            _blockCache.set(uid, cached);
+          } catch (_) {
+            cached = null;
+          }
+        }
+        if (cached?.isBlocked) {
+          return res.status(403).json({
+            code: 'ACCOUNT_BLOCKED',
+            message: 'Account temporarily blocked',
+            reason: cached.reason || 'Your account has been temporarily blocked by administrator.',
+          });
+        }
+      }
     }
     return next();
   } catch (err) {

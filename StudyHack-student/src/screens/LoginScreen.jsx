@@ -66,7 +66,7 @@ export default function LoginScreen() {
       }
       const msg = String(err?.message || '');
       if (err?.status === 401 || /invalid credentials/i.test(msg)) {
-        setError('Invalid email or password. New student? Please register first using "Register" below.');
+        setError('Invalid email or password. If you are a new student, please register first by clicking Create Account below.');
       } else {
         setError(msg || 'Login failed. Please check your credentials.');
       }

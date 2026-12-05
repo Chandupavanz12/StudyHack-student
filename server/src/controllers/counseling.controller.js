@@ -3,7 +3,7 @@ import { CounsellingNotification, Deadline, ExpoPushToken } from '../models/coun
 export async function getNotifications(req, res, next) {
     try {
         const { category, type } = req.query;
-        let filter = {};
+        let filter = { sourceUrl: { $not: /ugcet2026/i } };
         if (category) filter.category = category;
         if (type) filter.notificationType = type;
 

@@ -49,6 +49,7 @@ export default function StudentNotificationsScreen() {
   const [error, setError] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
   const [refreshing, setRefreshing] = useState(false);
+  const [checkingNow, setCheckingNow] = useState(false);
 
   const loadNotifications = async (opts = { showLoading: true }) => {
     try {
@@ -66,30 +67,27 @@ export default function StudentNotificationsScreen() {
       }
       if (params.length > 0) endpoint += '?' + params.join('&');
 
-      const [res, adminRes] = await Promise.all([
-        apiFetch(endpoint, { token }),
-        activeCategory === 'All'
-          ? (clearApiCache('/api/student/notifications'), apiFetch('/api/student/notifications', { token }).catch(() => null))
-          : Promise.resolve(null),
-      ]);
+      const res = await apiFetch(endpoint, { token, noCache: true });
       const counselingList = Array.isArray(res?.notifications) ? res.notifications : [];
-      const adminList = Array.isArray(adminRes?.notifications)
-        ? adminRes.notifications.map((an) => ({
-            ...an,
-            _id: `admin_${an.id || an._id}`,
-            summary: an.message,
-            category: 'Admin Notice',
-            isAdminNotification: true,
-            isRead: true,
-          }))
-        : [];
-      // Sort newest first on the client too (belt-and-suspenders)
-      setNotifications(sortByNewest([...adminList, ...counselingList]));
+      // Show ONLY KEA-related notifications in KEA Alerts (Admin notices have their own screen)
+      setNotifications(sortByNewest(counselingList));
     } catch (e) {
       setError(e?.message || 'Failed to load notifications');
     } finally {
       if (opts.showLoading) setLoading(false);
       setRefreshing(false);
+    }
+  };
+
+  const handleCheckKeaNow = async () => {
+    try {
+      setCheckingNow(true);
+      await apiFetch('/api/counseling/refresh', { token, method: 'POST' });
+      await loadNotifications({ showLoading: false });
+    } catch (e) {
+      setError(e?.message || 'Failed to check KEA updates');
+    } finally {
+      setCheckingNow(false);
     }
   };
 
@@ -122,9 +120,20 @@ export default function StudentNotificationsScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>KEA ALERTS</Text>
-        <Text style={styles.headerSubtitle}>Real-time Counselling Assistant</Text>
+      <View style={[styles.header, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
+        <View>
+          <Text style={styles.headerTitle}>KEA ALERTS</Text>
+          <Text style={styles.headerSubtitle}>Live UGCET 2027 Updates</Text>
+        </View>
+        <TouchableOpacity
+          onPress={handleCheckKeaNow}
+          disabled={checkingNow}
+          style={{ backgroundColor: '#4f46e5', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, opacity: checkingNow ? 0.65 : 1 }}
+        >
+          <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>
+            {checkingNow ? 'Checking...' : '🔄 Check Now'}
+          </Text>
+        </TouchableOpacity>
       </View>
 
       {/* Filter chips */}

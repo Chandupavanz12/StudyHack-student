@@ -1,15 +1,38 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { apiFetch } from '../api/client.js';
+import { useAuth } from '../contexts/AuthContext.jsx';
 
 export default function AccountBlockedScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
+  const { token, logout } = useAuth();
   const reason = String(
     params.reason || 'Your account has been temporarily blocked by the administrator.'
   );
+
+  useEffect(() => {
+    if (!token) return;
+    let alive = true;
+    const checkStatus = async () => {
+      try {
+        await apiFetch('/api/student/profile', { token, noCache: true });
+        if (alive) {
+          router.replace('/student/dashboard');
+        }
+      } catch (_) {
+        // Still blocked or offline
+      }
+    };
+    const id = setInterval(checkStatus, 4000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [token, router]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -29,12 +52,15 @@ export default function AccountBlockedScreen() {
           </View>
 
           <Text style={styles.note}>
-            Your courses, plans, and progress remain safely preserved. Once the administrator unblocks your account, you can log in again normally.
+            Your courses, plans, and progress remain safely preserved. This page checks automatically every few seconds and will open your dashboard as soon as your account is unblocked.
           </Text>
 
           <TouchableOpacity
             style={styles.btn}
-            onPress={() => router.replace('/login')}
+            onPress={async () => {
+              await logout?.();
+              router.replace('/login');
+            }}
             activeOpacity={0.85}
           >
             <Text style={styles.btnText}>← Back to Login</Text>

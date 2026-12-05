@@ -946,6 +946,8 @@ export async function blockStudent(req, res, next) {
       { new: true }
     ).lean();
     if (!updated) return res.status(404).json({ message: 'Student not found' });
+    const { clearUserBlockCache } = await import('../middleware/auth.js');
+    clearUserBlockCache(uid);
     clearAdminStudentsCache();
     return res.json({ ok: true, isBlocked: true, blockReason: updated.block_reason });
   } catch (err) {
@@ -962,6 +964,8 @@ export async function unblockStudent(req, res, next) {
       { new: true }
     ).lean();
     if (!updated) return res.status(404).json({ message: 'Student not found' });
+    const { clearUserBlockCache } = await import('../middleware/auth.js');
+    clearUserBlockCache(uid);
     clearAdminStudentsCache();
     return res.json({ ok: true, isBlocked: false });
   } catch (err) {

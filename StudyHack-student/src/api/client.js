@@ -2,6 +2,11 @@ import { API_BASE_URL } from '../config/env';
 
 const _getCache = new Map();
 const _inFlight = new Map();
+let _onAccountBlocked = null;
+
+export function setOnAccountBlockedHandler(fn) {
+  _onAccountBlocked = typeof fn === 'function' ? fn : null;
+}
 
 /**
  * Clears all cached GET responses whose path starts with the given prefix.
@@ -65,6 +70,9 @@ export async function apiFetch(path, { token, method = 'GET', body, headers } = 
     }
 
     if (!res.ok) {
+      if (res.status === 403 && data?.code === 'ACCOUNT_BLOCKED' && _onAccountBlocked) {
+        _onAccountBlocked(data?.reason || '');
+      }
       const message = data?.message || `Request failed (${res.status})`;
       const error = new Error(message);
       error.status = res.status;

@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiFetch, clearApiCache } from '../api/client.js';
 import PlansCarouselSection from '../components/PlansCarouselSection.jsx';
@@ -72,6 +72,7 @@ export default function PremiumAccessScreen() {
 
   useEffect(() => {
     let alive = true;
+    let pollTimer = null;
     (async () => {
       try {
         setLoading(true);
@@ -79,17 +80,34 @@ export default function PremiumAccessScreen() {
 
         const isJustPaid = Boolean(params.success === 'PremiumActivated' || params.payment === 'success' || params.success);
         if (isJustPaid) {
-          setMessage('🎉 Payment successful! Study material plan activated.');
-          Alert.alert(
-            'Study Material Plan Activated! 🎉',
-            'Your study materials and mock tests are now fully unlocked!'
-          );
+          setMessage('🎉 Payment successful! Activating your Agri Practical plan...');
           setCheckingPayment(true);
           try {
-            await apiFetch('/api/student/premium/payment-status', { token });
+            const payCheck = await apiFetch('/api/student/premium/payment-status', { token, noCache: true });
+            if (payCheck?.activated && alive) {
+              setMessage(`🎉 Payment successful! ${payCheck.planName || 'Agri Plan'} is now active.`);
+            }
           } catch (_) { } finally {
             if (alive) setCheckingPayment(false);
           }
+
+          // Background silent poll every 3s for up to 30s so plans auto-unlock without manual refresh
+          let attempts = 0;
+          pollTimer = setInterval(async () => {
+            attempts += 1;
+            if (!alive || attempts > 10) {
+              clearInterval(pollTimer);
+              return;
+            }
+            try {
+              const payCheck = await apiFetch('/api/student/premium/payment-status', { token, noCache: true });
+              if (payCheck?.activated && alive) {
+                setMessage(`🎉 Payment successful! ${payCheck.planName || 'Agri Plan'} is now active.`);
+                await bustAndRefresh();
+                clearInterval(pollTimer);
+              }
+            } catch (_) { }
+          }, 3000);
         } else if (params.error) {
           setError('Payment verification failed. Please contact support if amount was deducted.');
         }
@@ -102,8 +120,11 @@ export default function PremiumAccessScreen() {
         if (alive) setLoading(false);
       }
     })();
-    return () => { alive = false; };
-  }, [token, params.success, params.error]);
+    return () => {
+      alive = false;
+      if (pollTimer) clearInterval(pollTimer);
+    };
+  }, [token, params.success, params.payment, params.error]);
 
   const buy = async (planCode, couponCode = '') => {
     try {
