@@ -1471,18 +1471,25 @@ export async function updatePlan(req, res, next) {
 export async function deletePlan(req, res, next) {
   try {
     const { id } = req.params;
+    const numId = Number(id);
 
-    // Delete from MongoDB Plan
-    await Plan.deleteOne({ id: Number(id) });
+    // Delete from MongoDB Plan (guard against non-numeric / null / undefined ids)
+    if (Number.isFinite(numId)) {
+      await Plan.deleteOne({ id: numId });
+    } else {
+      await Plan.deleteMany({ $or: [{ id: null }, { code: String(id || '').toLowerCase() }] }).catch(() => {});
+    }
 
-    // Also delete from PostgreSQL pools if this id existed there
-    try {
-      const { getPucPool, getKcetNeetPool } = await import('../config/examPgs.js');
-      const pools = [getPucPool(), getKcetNeetPool()].filter(Boolean);
-      for (const p of pools) {
-        await p.query('DELETE FROM plans WHERE id = $1', [id]);
-      }
-    } catch (_) {}
+    // Also delete from PostgreSQL pools if this numeric id existed there
+    if (Number.isFinite(numId)) {
+      try {
+        const { getPucPool, getKcetNeetPool } = await import('../config/examPgs.js');
+        const pools = [getPucPool(), getKcetNeetPool()].filter(Boolean);
+        for (const p of pools) {
+          await p.query('DELETE FROM plans WHERE id = $1', [numId]);
+        }
+      } catch (_) {}
+    }
 
     try {
       const { clearExamCache } = await import('./exam.controller.js');

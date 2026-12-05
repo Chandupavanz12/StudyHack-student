@@ -494,6 +494,7 @@ export default function ProfileScreen() {
                     value={otp}
                     onChangeText={setOtp}
                     keyboardType="number-pad"
+                    placeholderTextColor="#94a3b8"
                   />
                   <TextInput
                     style={styles.input}
@@ -501,6 +502,7 @@ export default function ProfileScreen() {
                     secureTextEntry
                     value={newPassword}
                     onChangeText={setNewPassword}
+                    placeholderTextColor="#94a3b8"
                   />
                   <TextInput
                     style={styles.input}
@@ -508,6 +510,7 @@ export default function ProfileScreen() {
                     secureTextEntry
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
+                    placeholderTextColor="#94a3b8"
                   />
                   <TouchableOpacity style={styles.btnPrimary} onPress={handleResetWithOtp}>
                     <Text style={styles.btnPrimaryText}>Set New Password</Text>

@@ -176,7 +176,9 @@ export default function AdminCRUDPage({
                       style={[styles.input, styles.textarea]}
                       placeholder={field.placeholder}
                       value={String(form[field.name] || '')}
-                      onChangeText={(val) => updateForm(field, val)}
+                      onChangeText={(val) =
+                      placeholderTextColor="#94a3b8"
+                    > updateForm(field, val)}
                       editable={!field.disabled}
                       multiline
                       numberOfLines={3}
@@ -187,7 +189,9 @@ export default function AdminCRUDPage({
                         style={styles.input}
                         placeholder={field.placeholder || 'Enter value...'}
                         value={String(form[field.name] || '')}
-                        onChangeText={(val) => updateForm(field, val)}
+                        onChangeText={(val) =
+                        placeholderTextColor="#94a3b8"
+                      > updateForm(field, val)}
                         editable={!field.disabled}
                       />
                       <Text style={styles.helperText}>Expected: {field.options.map(o => o.value).join(', ')}</Text>
@@ -199,7 +203,9 @@ export default function AdminCRUDPage({
                         style={styles.input}
                         placeholder="File data (Base64/URL)"
                         value={String(form[field.name] || '')}
-                        onChangeText={(val) => updateForm(field, val)}
+                        onChangeText={(val) =
+                        placeholderTextColor="#94a3b8"
+                      > updateForm(field, val)}
                         editable={!field.disabled}
                       />
                     </View>
@@ -208,7 +214,9 @@ export default function AdminCRUDPage({
                       style={styles.input}
                       placeholder={field.placeholder}
                       value={String(form[field.name] || '')}
-                      onChangeText={(val) => updateForm(field, val)}
+                      onChangeText={(val) =
+                      placeholderTextColor="#94a3b8"
+                    > updateForm(field, val)}
                       editable={!field.disabled}
                       secureTextEntry={field.type === 'password'}
                       keyboardType={field.type === 'number' ? 'numeric' : 'default'}

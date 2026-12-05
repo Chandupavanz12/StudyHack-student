@@ -236,7 +236,8 @@ export default function StudentDoubtsScreen() {
                             onChangeText={setInputText}
                             multiline
                             maxLength={1000}
-                        />
+                            placeholderTextColor="#94a3b8"
+                          />
                     </View>
                     <TouchableOpacity
                         style={[styles.sendButton, (!inputText.trim() && !selectedAttachment) && { opacity: 0.5 }]}

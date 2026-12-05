@@ -45,7 +45,7 @@ function StudyHackLogo() {
 const EXAM_CARDS = [
   {
     id: 'puc',
-    name: 'PUC',
+    name: '2nd PUC Board',
     subtitle: 'Study • Practice • Ace',
     icon: '📄',
     bgColor: '#e0e7ff', // soft indigo

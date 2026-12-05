@@ -1899,6 +1899,7 @@ export async function deleteAdminExamMaterial(req, res, next) {
     const pool = getPoolForExam(exam);
     if (!pool) return res.status(400).json({ message: 'Invalid exam specified' });
     await pool.query('DELETE FROM materials WHERE id = $1', [id]);
+    clearExamCache();
     return res.json({ success: true, message: 'Material deleted' });
   } catch (err) {
     return next(err);
@@ -1960,6 +1961,7 @@ export async function deleteAdminExamPyq(req, res, next) {
     const pool = getPoolForExam(exam);
     if (!pool) return res.status(400).json({ message: 'Invalid exam specified' });
     await pool.query('DELETE FROM pyqs WHERE id = $1', [id]);
+    clearExamCache();
     return res.json({ success: true, message: 'PYQ deleted' });
   } catch (err) {
     return next(err);
