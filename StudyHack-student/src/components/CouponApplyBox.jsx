@@ -1,5 +1,14 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Animated,
+  Easing,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { apiFetch } from '../api/client.js';
 
 export default function CouponApplyBox({
@@ -15,6 +24,44 @@ export default function CouponApplyBox({
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  const scaleAnim = useRef(new Animated.Value(0.88)).current;
+  const opacityAnim = useRef(new Animated.Value(0)).current;
+  const badgePulseAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (!appliedCoupon) return;
+    scaleAnim.setValue(0.85);
+    opacityAnim.setValue(0);
+    badgePulseAnim.setValue(1);
+
+    Animated.parallel([
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        friction: 5,
+        tension: 120,
+        useNativeDriver: true,
+      }),
+      Animated.timing(opacityAnim, {
+        toValue: 1,
+        duration: 240,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      }),
+      Animated.sequence([
+        Animated.timing(badgePulseAnim, {
+          toValue: 1.25,
+          duration: 180,
+          useNativeDriver: true,
+        }),
+        Animated.spring(badgePulseAnim, {
+          toValue: 1,
+          friction: 4,
+          useNativeDriver: true,
+        }),
+      ]),
+    ]).start();
+  }, [appliedCoupon, scaleAnim, opacityAnim, badgePulseAnim]);
 
   if (!originalPricePaise || originalPricePaise <= 0) return null;
 
@@ -60,14 +107,34 @@ export default function CouponApplyBox({
   if (appliedCoupon) {
     const discountRs = Math.round(Number(appliedCoupon.discountPaise || 0) / 100);
     const finalRs = Math.round(Number(appliedCoupon.finalPricePaise || 0) / 100);
+    const origRs = Math.round(Number(originalPricePaise || 0) / 100);
+    const pctTag =
+      appliedCoupon.discountType === 'percentage' && appliedCoupon.discountValue
+        ? ` (${appliedCoupon.discountValue}% OFF)`
+        : '';
+
     return (
-      <View style={styles.appliedBox}>
+      <Animated.View
+        style={[
+          styles.appliedBox,
+          {
+            opacity: opacityAnim,
+            transform: [{ scale: scaleAnim }],
+          },
+        ]}
+      >
+        <Animated.View style={[styles.celebrateBadge, { transform: [{ scale: badgePulseAnim }] }]}>
+          <Text style={{ fontSize: 18 }}>🎉</Text>
+        </Animated.View>
         <View style={{ flex: 1 }}>
           <Text style={styles.appliedTitle}>
-            🎟️ {appliedCoupon.code} applied! (-₹{discountRs})
+            {appliedCoupon.code} Applied!{pctTag}
+          </Text>
+          <Text style={styles.savingsBanner}>
+            You saved ₹{discountRs} with this coupon!
           </Text>
           <Text style={styles.appliedSub}>
-            Final Payable: {finalRs <= 0 ? 'FREE' : `₹${finalRs}`}
+            Final Payable: {finalRs <= 0 ? 'FREE' : `₹${finalRs}`} (was ₹{origRs})
           </Text>
         </View>
         <TouchableOpacity
@@ -80,7 +147,7 @@ export default function CouponApplyBox({
         >
           <Text style={styles.removeText}>Remove</Text>
         </TouchableOpacity>
-      </View>
+      </Animated.View>
     );
   }
 
@@ -143,16 +210,25 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 8,
     backgroundColor: '#ecfdf5',
-    borderWidth: 1,
-    borderColor: '#6ee7b7',
-    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#10b981',
+    borderRadius: 12,
     padding: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  appliedTitle: { fontSize: 12.5, fontWeight: '800', color: '#065f46' },
-  appliedSub: { fontSize: 11.5, fontWeight: '700', color: '#047857', marginTop: 2 },
+  celebrateBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#d1fae5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  appliedTitle: { fontSize: 12.5, fontWeight: '900', color: '#065f46' },
+  savingsBanner: { fontSize: 12, fontWeight: '800', color: '#059669', marginTop: 1 },
+  appliedSub: { fontSize: 11, fontWeight: '700', color: '#047857', marginTop: 1 },
   removeBtn: {
     backgroundColor: '#fee2e2',
     paddingHorizontal: 8,

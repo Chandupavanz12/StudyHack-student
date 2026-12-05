@@ -528,6 +528,44 @@ export default function ProfileScreen() {
           <Text style={[styles.logoutText, { color: '#0f172a' }]}>Privacy Policy</Text>
         </TouchableOpacity>
 
+        <TouchableOpacity
+          style={[styles.logoutBtn, { backgroundColor: '#fff7ed', borderColor: '#fed7aa', marginBottom: 4 }]}
+          onPress={() => {
+            const submitDeletion = async () => {
+              try {
+                await apiFetch('/api/student/feedback', {
+                  token,
+                  method: 'POST',
+                  body: {
+                    message: `ACCOUNT DELETION REQUEST from ${profile?.email || user?.email || 'student'} (ID: ${profile?.id || user?.id || ''})`,
+                  },
+                });
+                Alert.alert('Request Submitted', 'Your account deletion request has been sent to StudyHack support.');
+              } catch (e) {
+                Alert.alert('Error', e?.message || 'Could not submit deletion request.');
+              }
+            };
+            if (Platform.OS === 'web' && typeof window !== 'undefined') {
+              if (window.confirm('Submit a request to permanently delete your StudyHack account and data?')) {
+                submitDeletion();
+              }
+            } else {
+              Alert.alert(
+                'Request Account Deletion',
+                'Are you sure you want to request permanent deletion of your StudyHack account and associated data?',
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Submit Request', style: 'destructive', onPress: submitDeletion },
+                ]
+              );
+            }
+          }}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.logoutIcon}>🗑️</Text>
+          <Text style={[styles.logoutText, { color: '#c2410c' }]}>Request Account Deletion</Text>
+        </TouchableOpacity>
+
         <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.85}>
           <Text style={styles.logoutIcon}>🚪</Text>
           <Text style={styles.logoutText}>Log Out from Account</Text>
