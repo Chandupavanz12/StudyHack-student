@@ -160,7 +160,9 @@ export function AuthProvider({ children }) {
         await storage.setItem('kcet_user', JSON.stringify(data.user));
       }
     } catch (e) {
-      console.error(e);
+      if (e?.data?.code !== 'ACCOUNT_BLOCKED' && e?.status !== 403) {
+        console.error(e);
+      }
     }
   }
 
