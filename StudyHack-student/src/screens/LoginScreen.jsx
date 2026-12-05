@@ -59,7 +59,17 @@ export default function LoginScreen() {
         router.replace('/student/dashboard');
       }
     } catch (err) {
-      setError(err?.message || 'Login failed. Please check your credentials.');
+      if (err?.data?.code === 'ACCOUNT_BLOCKED') {
+        const reason = encodeURIComponent(err?.data?.reason || 'Temporarily blocked by administrator.');
+        router.replace(`/account-blocked?reason=${reason}`);
+        return;
+      }
+      const msg = String(err?.message || '');
+      if (err?.status === 401 || /invalid credentials/i.test(msg)) {
+        setError('Invalid email or password. New student? Please register first using "Register" below.');
+      } else {
+        setError(msg || 'Login failed. Please check your credentials.');
+      }
     } finally {
       setBusy(false);
     }

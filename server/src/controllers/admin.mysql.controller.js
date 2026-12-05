@@ -564,7 +564,7 @@ export async function listStudents(req, res, next) {
     const [rows, accessRows, paidDocs, ...pgResults] = await Promise.all([
       User.find(
         { role: 'student' },
-        { _id: 0, id: 1, name: 1, email: 1, created_at: 1, last_active_at: 1 }
+        { _id: 0, id: 1, name: 1, email: 1, is_blocked: 1, block_reason: 1, created_at: 1, last_active_at: 1 }
       )
         .sort({ created_at: -1, id: -1 })
         .lean(),
@@ -594,11 +594,18 @@ export async function listStudents(req, res, next) {
     }
 
     const pgAccessByUser = new Map();
+    const pgPlanKeysByUser = new Map();
     for (const pgRes of pgResults) {
       for (const row of pgRes?.rows || []) {
         const uid = Number(row.user_id);
+        const ex = String(row.exam || '').toLowerCase();
+        const pc = String(row.plan_code || '').toLowerCase();
         if (!pgAccessByUser.has(uid)) pgAccessByUser.set(uid, new Set());
-        pgAccessByUser.get(uid).add(String(row.exam).toLowerCase());
+        pgAccessByUser.get(uid).add(ex);
+        if (pc) {
+          if (!pgPlanKeysByUser.has(uid)) pgPlanKeysByUser.set(uid, new Set());
+          pgPlanKeysByUser.get(uid).add(`${ex}:${pc}`);
+        }
       }
     }
 
@@ -613,13 +620,26 @@ export async function listStudents(req, res, next) {
       const hasMaterial = acc?.material_access && (!acc.material_expiry || new Date(acc.material_expiry) > now);
 
       const activeExamSet = new Set();
-      if (hasCombo) activeExamSet.add('Agri Combo');
-      else if (hasPyq && hasMaterial) activeExamSet.add('Agri (PYQ+Notes)');
-      else if (hasPyq) activeExamSet.add('Agri PYQ');
-      else if (hasMaterial) activeExamSet.add('Agri Notes');
+      const activePlanKeySet = new Set(pgPlanKeysByUser.get(uid) || []);
+      if (hasCombo) {
+        activeExamSet.add('Agri Combo');
+        activePlanKeySet.add('agri:combo');
+      } else if (hasPyq && hasMaterial) {
+        activeExamSet.add('Agri (PYQ+Notes)');
+        activePlanKeySet.add('agri:pyq');
+        activePlanKeySet.add('agri:materials');
+      } else if (hasPyq) {
+        activeExamSet.add('Agri PYQ');
+        activePlanKeySet.add('agri:pyq');
+      } else if (hasMaterial) {
+        activeExamSet.add('Agri Notes');
+        activePlanKeySet.add('agri:materials');
+      }
 
       for (const p of uPayments) {
         const ex = String(p.exam || '').toLowerCase();
+        const pc = String(p.plan_code || '').toLowerCase();
+        if (ex && pc) activePlanKeySet.add(`${ex}:${pc}`);
         if (ex === 'puc') activeExamSet.add('PUC');
         else if (ex === 'kcet') activeExamSet.add('KCET');
         else if (ex === 'neet') activeExamSet.add('NEET');
@@ -642,6 +662,7 @@ export async function listStudents(req, res, next) {
       }
 
       const activePlans = Array.from(activeExamSet);
+      const activePlanKeys = Array.from(activePlanKeySet);
       let premiumStatus = 'Free';
       if (activePlans.length > 0) {
         premiumStatus = activePlans.join(' • ');
@@ -651,10 +672,13 @@ export async function listStudents(req, res, next) {
         id: u.id,
         name: u.name,
         email: u.email,
+        isBlocked: Boolean(u.is_blocked),
+        blockReason: u.block_reason || '',
         createdAt: u.created_at,
         lastActiveAt: u.last_active_at || null,
         premiumStatus,
         activePlans,
+        activePlanKeys,
       };
     });
 
@@ -668,7 +692,7 @@ export async function listStudents(req, res, next) {
 export async function manageStudentSubscription(req, res, next) {
   try {
     const { id } = req.params;
-    const { planCode, action, exam } = req.body; // action: 'subscribe' | 'unsubscribe'
+    const { planCode, action, exam, planId, planName, durationDays } = req.body;
     const userId = Number(id);
     clearAdminStudentsCache();
 
@@ -680,12 +704,13 @@ export async function manageStudentSubscription(req, res, next) {
     if (!user) return res.status(404).json({ message: 'Student not found' });
 
     const normalizedCode = String(planCode || exam || '').toLowerCase().trim();
+    const targetExam = String(exam || '').toLowerCase().trim();
     const { grantExamAccess, revokeExamAccess } = await import('./exam.controller.js');
+    const { getPucPool, getKcetNeetPool } = await import('../config/examPgs.js');
 
     // ── REVOKE ACTION ─────────────────────────────────────────────────────────
     if (action === 'unsubscribe') {
       if (normalizedCode === 'all') {
-        // Revoke EVERYTHING across PUC, KCET, NEET, and Agri
         let acc = await UserAccess.findOne({ user_id: userId });
         if (acc) {
           acc.combo_access = false;
@@ -699,84 +724,122 @@ export async function manageStudentSubscription(req, res, next) {
           await acc.save();
         }
         await revokeExamAccess(userId, 'all');
+        await Payment.updateMany(
+          { user_id: userId, status: { $in: ['paid', 'free'] } },
+          { $set: { status: 'revoked', admin_revoked: true, admin_revoked_at: new Date() } }
+        );
         _ttlCache.delete(`access:status:${userId}`);
-        return res.json({ success: true, message: `Successfully revoked ALL access (PUC, KCET, NEET, Agri) for ${user.name}` });
+        return res.json({ success: true, message: `Successfully revoked ALL access for ${user.name}` });
       }
 
-      if (['puc', 'kcet', 'neet'].includes(normalizedCode)) {
-        await revokeExamAccess(userId, normalizedCode);
+      if (targetExam === 'agri' || ['combo', 'pyq', 'materials', 'agri_combo', 'agri_pyq', 'agri_materials', 'agri'].includes(normalizedCode)) {
+        let acc = await UserAccess.findOne({ user_id: userId });
+        if (acc) {
+          if (normalizedCode === 'combo' || normalizedCode === 'agri_combo' || normalizedCode === 'agri') {
+            acc.combo_access = false;
+            acc.expiry = null;
+          }
+          if (normalizedCode === 'pyq' || normalizedCode === 'agri_pyq' || normalizedCode === 'agri') {
+            acc.pyq_access = false;
+            acc.pyq_expiry = null;
+          }
+          if (normalizedCode === 'materials' || normalizedCode === 'agri_materials' || normalizedCode === 'agri') {
+            acc.material_access = false;
+            acc.material_expiry = null;
+          }
+          acc.admin_revoked_at = new Date();
+          acc.updated_at = new Date();
+          await acc.save();
+        }
+        await Payment.updateMany(
+          { user_id: userId, $or: [{ exam: 'agri' }, { plan_code: normalizedCode }] },
+          { $set: { status: 'revoked', admin_revoked: true, admin_revoked_at: new Date() } }
+        );
         _ttlCache.delete(`access:status:${userId}`);
-        return res.json({ success: true, message: `Successfully revoked ${normalizedCode.toUpperCase()} access for ${user.name}` });
+        return res.json({ success: true, message: `Successfully revoked ${normalizedCode} access for ${user.name}` });
       }
 
-      // Agri plans
-      let acc = await UserAccess.findOne({ user_id: userId });
-      if (acc) {
-        if (normalizedCode === 'combo' || normalizedCode === 'agri_combo' || normalizedCode === 'agri') {
-          acc.combo_access = false;
-          acc.expiry = null;
+      // PG exam / specific plan revoke
+      const revokeExam = targetExam || (['puc', 'kcet', 'neet', 'global'].includes(normalizedCode) ? normalizedCode : '');
+      for (const pool of [getPucPool(), getKcetNeetPool()].filter(Boolean)) {
+        if (revokeExam && normalizedCode === revokeExam) {
+          await pool.query('DELETE FROM user_access WHERE user_id = $1 AND exam = $2', [userId, revokeExam]).catch(() => {});
+        } else if (normalizedCode) {
+          await pool.query('DELETE FROM user_access WHERE user_id = $1 AND LOWER(plan_code) = $2', [userId, normalizedCode]).catch(() => {});
         }
-        if (normalizedCode === 'pyq' || normalizedCode === 'agri_pyq' || normalizedCode === 'agri') {
-          acc.pyq_access = false;
-          acc.pyq_expiry = null;
-        }
-        if (normalizedCode === 'materials' || normalizedCode === 'agri_materials' || normalizedCode === 'agri') {
-          acc.material_access = false;
-          acc.material_expiry = null;
-        }
-        acc.admin_revoked_at = new Date();
-        acc.updated_at = new Date();
-        await acc.save();
       }
-      await Payment.updateMany({ user_id: userId, exam: 'agri' }, { $set: { status: 'revoked', admin_revoked: true, admin_revoked_at: new Date() } });
+      if (revokeExam && normalizedCode === revokeExam) {
+        await revokeExamAccess(userId, revokeExam);
+      }
+      await Payment.updateMany(
+        {
+          user_id: userId,
+          status: { $in: ['paid', 'free'] },
+          $or: [
+            ...(normalizedCode ? [{ plan_code: normalizedCode }] : []),
+            ...(revokeExam && normalizedCode === revokeExam ? [{ exam: revokeExam }] : []),
+          ],
+        },
+        { $set: { status: 'revoked', admin_revoked: true, admin_revoked_at: new Date() } }
+      );
       _ttlCache.delete(`access:status:${userId}`);
       return res.json({ success: true, message: `Successfully revoked ${normalizedCode} access for ${user.name}` });
     }
 
     // ── SUBSCRIBE / UNLOCK ACTION ─────────────────────────────────────────────
-    if (['puc', 'kcet', 'neet'].includes(normalizedCode)) {
-      await grantExamAccess(userId, normalizedCode, `${normalizedCode}_pro`, ['all'], 365);
-      // Also write to MongoDB Payment so it reflects in payment records
-      const newPay = new Payment({
+    const days = Math.max(1, Number(durationDays || 365));
+    if (targetExam === 'agri' || ['combo', 'pyq', 'materials', 'agri_combo', 'agri_pyq', 'agri_materials'].includes(normalizedCode)) {
+      let acc = await UserAccess.findOne({ user_id: userId });
+      if (!acc) acc = new UserAccess({ user_id: userId });
+      const expiryDate = new Date(Date.now() + days * 86400000);
+      if (normalizedCode === 'combo' || normalizedCode === 'agri_combo') {
+        acc.combo_access = true;
+        acc.expiry = expiryDate;
+      } else if (normalizedCode === 'pyq' || normalizedCode === 'agri_pyq') {
+        acc.pyq_access = true;
+        acc.pyq_expiry = expiryDate;
+      } else if (normalizedCode === 'materials' || normalizedCode === 'agri_materials') {
+        acc.material_access = true;
+        acc.material_expiry = expiryDate;
+      } else {
+        acc.combo_access = true;
+        acc.expiry = expiryDate;
+      }
+      acc.admin_revoked_at = null;
+      acc.updated_at = new Date();
+      await acc.save();
+      await new Payment({
         user_id: userId,
-        plan_id: 1,
+        plan_id: Number(planId || 1),
         amount_paise: 0,
         status: 'paid',
-        exam: normalizedCode,
-        plan_code: `${normalizedCode}_pro`,
-        plan_name: `${normalizedCode.toUpperCase()} Complete Access (Admin Grant)`,
-        access_modules: ['all'],
-        duration_days: 365,
+        exam: 'agri',
+        plan_code: normalizedCode,
+        plan_name: planName || `${normalizedCode.toUpperCase()} (Admin Grant)`,
+        duration_days: days,
         paid_at: new Date(),
-      });
-      await newPay.save();
+      }).save();
       _ttlCache.delete(`access:status:${userId}`);
-      return res.json({ success: true, message: `Successfully granted full access to ${normalizedCode.toUpperCase()} for ${user.name}` });
+      return res.json({ success: true, message: `Successfully granted ${planName || normalizedCode} for ${user.name}` });
     }
 
-    // Agri plans subscribe
-    let acc = await UserAccess.findOne({ user_id: userId });
-    if (!acc) acc = new UserAccess({ user_id: userId });
-
-    const expiryDate = new Date();
-    expiryDate.setDate(expiryDate.getDate() + 365);
-
-    if (normalizedCode === 'combo' || normalizedCode === 'agri_combo') {
-      acc.combo_access = true;
-      acc.expiry = expiryDate;
-    } else if (normalizedCode === 'pyq' || normalizedCode === 'agri_pyq') {
-      acc.pyq_access = true;
-      acc.pyq_expiry = expiryDate;
-    } else if (normalizedCode === 'materials' || normalizedCode === 'agri_materials') {
-      acc.material_access = true;
-      acc.material_expiry = expiryDate;
-    }
-    acc.admin_revoked_at = null;
-    acc.updated_at = new Date();
-    await acc.save();
-
+    const grantExam = targetExam || (['puc', 'kcet', 'neet', 'global'].includes(normalizedCode) ? normalizedCode : 'kcet');
+    const grantCode = normalizedCode || `${grantExam}_pro`;
+    await grantExamAccess(userId, grantExam, grantCode, ['all'], days);
+    await new Payment({
+      user_id: userId,
+      plan_id: Number(planId || 1),
+      amount_paise: 0,
+      status: 'paid',
+      exam: grantExam,
+      plan_code: grantCode,
+      plan_name: planName || `${grantExam.toUpperCase()} Access (Admin Grant)`,
+      access_modules: ['all'],
+      duration_days: days,
+      paid_at: new Date(),
+    }).save();
     _ttlCache.delete(`access:status:${userId}`);
-    return res.json({ success: true, message: `Successfully granted ${normalizedCode} access for ${user.name}` });
+    return res.json({ success: true, message: `Successfully granted ${planName || grantCode} for ${user.name}` });
   } catch (err) {
     return next(err);
   }
@@ -873,22 +936,66 @@ export async function updateStudent(req, res, next) {
   }
 }
 
+export async function blockStudent(req, res, next) {
+  try {
+    const uid = Number(req.params.id);
+    const reason = String(req.body?.reason || '').trim() || 'Your account has been temporarily blocked by administrator.';
+    const updated = await User.findOneAndUpdate(
+      { id: uid, role: 'student' },
+      { $set: { is_blocked: true, block_reason: reason, updated_at: new Date() } },
+      { new: true }
+    ).lean();
+    if (!updated) return res.status(404).json({ message: 'Student not found' });
+    clearAdminStudentsCache();
+    return res.json({ ok: true, isBlocked: true, blockReason: updated.block_reason });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function unblockStudent(req, res, next) {
+  try {
+    const uid = Number(req.params.id);
+    const updated = await User.findOneAndUpdate(
+      { id: uid, role: 'student' },
+      { $set: { is_blocked: false, block_reason: '', updated_at: new Date() } },
+      { new: true }
+    ).lean();
+    if (!updated) return res.status(404).json({ message: 'Student not found' });
+    clearAdminStudentsCache();
+    return res.json({ ok: true, isBlocked: false });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 export async function deleteStudent(req, res, next) {
   try {
-    const { id } = req.params;
+    const uid = Number(req.params.id);
 
-    const existing = await User.findOne({ id: Number(id), role: 'student' }, { id: 1, _id: 0 }).lean();
+    const existing = await User.findOne({ id: uid, role: 'student' }, { id: 1, email: 1, _id: 0 }).lean();
     if (!existing) {
       return res.status(404).json({ message: 'Student not found' });
     }
 
-    // Delete results from both main DB and mock-test DB
     const MockResult = await getMockResultModel();
+    const { getPucPool, getKcetNeetPool } = await import('../config/examPgs.js');
+    const pools = [getPucPool(), getKcetNeetPool()].filter(Boolean);
+
     await Promise.all([
-      Result.deleteMany({ user_id: Number(id) }),
-      MockResult.deleteMany({ user_id: Number(id) }),
+      Result.deleteMany({ user_id: uid }),
+      MockResult.deleteMany({ user_id: uid }),
+      UserAccess.deleteMany({ user_id: uid }),
+      Payment.deleteMany({ user_id: uid }),
+      MaterialCompletion.deleteMany({ user_id: uid }),
+      UserNotification.deleteMany({ user_id: uid }),
+      Feedback.deleteMany({ user_email: existing.email }),
+      ...pools.map((p) => p.query('DELETE FROM user_access WHERE user_id = $1', [uid]).catch(() => {})),
+      ...pools.map((p) => p.query('DELETE FROM mock_results WHERE user_id = $1', [uid]).catch(() => {})),
     ]);
-    await User.deleteOne({ id: Number(id) });
+    await User.deleteOne({ id: uid });
+    clearAdminStudentsCache();
+    _ttlCache.delete(`access:status:${uid}`);
 
     return res.json({ ok: true });
   } catch (err) {

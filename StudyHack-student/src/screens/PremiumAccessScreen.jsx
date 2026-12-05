@@ -37,15 +37,15 @@ export default function PremiumAccessScreen() {
   const [subscriptionDisabled, setSubscriptionDisabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [checkingPayment, setCheckingPayment] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [payingPlanId, setPayingPlanId] = useState(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
   const bustAndRefresh = async () => {
     clearApiCache();
     const [p, s] = await Promise.all([
-      apiFetch('/api/student/premium/plans', { token }),
-      apiFetch('/api/student/premium/status', { token }),
+      apiFetch('/api/student/premium/plans', { token, noCache: true }),
+      apiFetch('/api/student/premium/status', { token, noCache: true }),
     ]);
     setPlans(Array.isArray(p?.plans) ? p.plans : []);
     setSubscriptionDisabled(Boolean(p?.subscriptionDisabled));
@@ -107,7 +107,7 @@ export default function PremiumAccessScreen() {
 
   const buy = async (planCode, couponCode = '') => {
     try {
-      setBusy(true);
+      setPayingPlanId(planCode);
       setMessage('');
       setError('');
 
@@ -132,7 +132,8 @@ export default function PremiumAccessScreen() {
       const isWeb = Platform.OS === 'web';
       let appRedirectUrl = 'mymobileapp://student/premium';
       if (isWeb && typeof window !== 'undefined') {
-        appRedirectUrl = `${window.location.origin}/student/premium?payment=success`;
+        const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
+        appRedirectUrl = `${window.location.origin}/student/premium?payment=success${tokenParam}`;
       }
       const checkoutBase = API_BASE_URL || 'https://kcet-agri-practical.onrender.com';
       const checkoutUrl = `${checkoutBase}/api/student/premium/checkout?orderId=${orderId}&amount=${amountPaise}&name=${encodeURIComponent(orderUser?.name || user?.name || '')}&email=${encodeURIComponent(orderUser?.email || user?.email || '')}&planId=${plan?.code || ''}&redirect_url=${encodeURIComponent(appRedirectUrl)}`;
@@ -167,7 +168,7 @@ export default function PremiumAccessScreen() {
     } catch (e) {
       setError(e?.message || 'Payment failed. Please try again.');
     } finally {
-      setBusy(false);
+      setPayingPlanId(null);
     }
   };
 
@@ -226,6 +227,12 @@ export default function PremiumAccessScreen() {
         )}
 
         <View style={styles.header}>
+          <TouchableOpacity
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/student/dashboard'))}
+            style={{ alignSelf: 'flex-start', backgroundColor: '#e2e8f0', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, marginBottom: 10 }}
+          >
+            <Text style={{ fontSize: 13, fontWeight: '700', color: '#0f172a' }}>← Back</Text>
+          </TouchableOpacity>
           <Text style={styles.headerTitle}>💳 Choose Your Plan</Text>
           <Text style={styles.headerSubtitle}>Get unlimited access to all 20 chapter materials, PYQs, and everything you need to score top marks.</Text>
         </View>
@@ -246,7 +253,7 @@ export default function PremiumAccessScreen() {
               })}
               examName="Agri Practical"
               themeColor="#059669"
-              payingPlanId={busy ? 'processing' : null}
+              payingPlanId={payingPlanId}
               isPlanActiveFn={(p) => {
                 const code = String(p.code || '').toLowerCase();
                 return Boolean(p.isActive || status?.[code]?.unlocked);

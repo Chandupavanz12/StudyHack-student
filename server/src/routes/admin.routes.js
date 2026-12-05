@@ -19,6 +19,7 @@ import {
 
 import {
   addTestQuestion,
+  blockStudent,
   createExamCentre,
   createExamCentreYear,
   createMaterial,
@@ -69,6 +70,7 @@ import {
   manageStudentSubscription,
   reorderMenus,
   replyFeedback,
+  unblockStudent,
   updateExamCentre,
   updateExamCentreYear,
   updateMaterial,
@@ -191,6 +193,8 @@ adminRouter.get('/students', listStudents);
 adminRouter.post('/students', createStudent);
 adminRouter.put('/students/:id', updateStudent);
 adminRouter.post('/students/:id/subscribe', manageStudentSubscription);
+adminRouter.post('/students/:id/block', blockStudent);
+adminRouter.post('/students/:id/unblock', unblockStudent);
 adminRouter.delete('/students/:id', deleteStudent);
 
 adminRouter.post('/upload/specimen-image', uploadImage.any(), uploadSpecimenImage);

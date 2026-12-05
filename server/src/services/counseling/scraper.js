@@ -9,7 +9,7 @@ import { sendPushNotifications } from './notifier.js';
 import { parsePdfContent } from './pdfReader.js';
 
 const KEA_BASE_URL = 'https://cetonline.karnataka.gov.in';
-const START_URL = 'https://cetonline.karnataka.gov.in/kea/ugcet2026';
+const START_URL = 'https://cetonline.karnataka.gov.in/kea/ugcet2027';
 
 // ─── REJECT PATTERNS ─────────────────────────────────────────────────────────
 // Only reject navigation links, truly irrelevant content, and old-year URLs.

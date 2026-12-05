@@ -94,6 +94,11 @@ export default function StudentOtpLoginScreen() {
       setMessage('Login failed. Please check the code.');
       setIsError(true);
     } catch (err) {
+      if (err?.data?.code === 'ACCOUNT_BLOCKED') {
+        const reason = encodeURIComponent(err?.data?.reason || 'Temporarily blocked by administrator.');
+        router.replace(`/account-blocked?reason=${reason}`);
+        return;
+      }
       setMessage(err?.message || 'Login failed. Invalid or expired OTP.');
       setIsError(true);
     } finally {

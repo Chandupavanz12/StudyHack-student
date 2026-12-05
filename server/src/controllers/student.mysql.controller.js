@@ -459,6 +459,7 @@ export async function listPlansStudent(req, res, next) {
         code: p.code,
         name: p.name,
         pricePaise: Number(p.price_paise || 0),
+        originalPricePaise: Number(p.original_price_paise || 0),
         durationDays: Number(p.duration_days || 365),
         isFree: toBool(p.is_free),
         status: p.status,
@@ -799,6 +800,10 @@ export async function createPaymentOrderStudent(req, res, next) {
         discount_paise: discountAgriPaise,
         coupon_code: appliedAgriCoupon,
         razorpay_order_id: orderId,
+        exam: 'agri',
+        plan_code: String(plan.code),
+        plan_name: String(plan.name),
+        duration_days: durationDays,
         status: 'free',
         paid_at: new Date(),
       }).save();
@@ -821,6 +826,10 @@ export async function createPaymentOrderStudent(req, res, next) {
       discount_paise: discountAgriPaise,
       coupon_code: appliedAgriCoupon,
       razorpay_order_id: String(order.id),
+      exam: 'agri',
+      plan_code: String(plan.code),
+      plan_name: String(plan.name),
+      duration_days: durationDays,
       status: 'created',
     }).save();
 
@@ -1219,9 +1228,11 @@ export async function verifyPaymentRedirect(req, res, next) {
         } catch (e) {
           console.error('[verifyPaymentRedirect] Exam grant error:', e);
         }
-      } else if (planDoc) {
-        await grantAccessForPlan(Number(paymentDoc.user_id), String(planDoc.code), Number(planDoc.duration_days || 365));
-        await createUserNotification(Number(paymentDoc.user_id), 'Premium activated', `Your ${planDoc.name} is active.`);
+      } else if (targetExam === 'agri' || planDoc) {
+        const agriCode = String(planDoc?.code || planCode || 'combo').toLowerCase();
+        await grantAccessForPlan(Number(paymentDoc.user_id), agriCode, durationDays);
+        await createUserNotification(Number(paymentDoc.user_id), 'Premium activated', `Your ${planDoc?.name || pName} is active.`);
+        planName = planDoc?.name || pName;
       } else {
         try {
           const { grantExamAccess } = await import('./exam.controller.js');

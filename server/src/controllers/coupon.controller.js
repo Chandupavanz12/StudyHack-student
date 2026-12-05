@@ -91,12 +91,20 @@ export async function validateCouponForPurchase({
   if (coupon.discount_type === 'percentage') {
     const pct = Math.min(100, Math.max(0, Number(coupon.discount_value || 0)));
     discountPaise = Math.round((origPaise * pct) / 100);
+    // Razorpay minimum charge is ₹1 (100 paise); if a % discount leaves < ₹1 (or plan is ₹1), unlock free
+    if (origPaise > 0 && discountPaise > 0 && origPaise - discountPaise < 100) {
+      discountPaise = origPaise;
+    }
   } else {
     const flatPaise = Math.round(Math.max(0, Number(coupon.discount_value || 0)) * 100);
     discountPaise = Math.min(origPaise, flatPaise);
   }
 
-  const finalPricePaise = Math.max(0, origPaise - discountPaise);
+  let finalPricePaise = Math.max(0, origPaise - discountPaise);
+  if (finalPricePaise > 0 && finalPricePaise < 100 && discountPaise > 0) {
+    finalPricePaise = 0;
+    discountPaise = origPaise;
+  }
 
   return {
     valid: true,

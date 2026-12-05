@@ -357,7 +357,7 @@ export async function requestLoginOtpByEmail(req, res, next) {
       return res.status(400).json({ message: 'Valid email is required' });
     }
 
-    const user = await User.findOne({ email: emailInput }).select({ id: 1, email: 1, role: 1, name: 1 }).lean();
+    const user = await User.findOne({ email: emailInput }).select({ id: 1, email: 1, role: 1, name: 1, is_blocked: 1, block_reason: 1 }).lean();
 
     // Always return generic message
     if (!user || (user.role !== 'student' && user.role !== 'admin')) {
@@ -400,7 +400,7 @@ export async function verifyLoginOtpByEmail(req, res, next) {
       return res.status(400).json({ message: 'otp is required' });
     }
 
-    const user = await User.findOne({ email: emailInput }).select({ id: 1, email: 1, role: 1, name: 1 }).lean();
+    const user = await User.findOne({ email: emailInput }).select({ id: 1, email: 1, role: 1, name: 1, is_blocked: 1, block_reason: 1 }).lean();
     if (!user || (user.role !== 'student' && user.role !== 'admin')) {
       return res.status(400).json({ message: 'Invalid OTP' });
     }
@@ -415,6 +415,13 @@ export async function verifyLoginOtpByEmail(req, res, next) {
     if (new Date() > new Date(expires_at)) return res.status(400).json({ message: 'OTP expired' });
 
     await LoginOtp.updateOne({ id }, { $set: { used_at: new Date() } });
+    if (user.is_blocked) {
+      return res.status(403).json({
+        code: 'ACCOUNT_BLOCKED',
+        message: 'Account temporarily blocked',
+        reason: user.block_reason || 'Your account has been temporarily blocked by administrator.',
+      });
+    }
     await User.updateOne({ id: user.id }, { $set: { last_otp_verified_at: new Date() } });
 
     const token = signToken({ id: user.id, name: user.name, email: user.email, role: user.role });
@@ -457,6 +464,14 @@ export async function studentLogin(req, res, next) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
+    if (user.is_blocked) {
+      return res.status(403).json({
+        code: 'ACCOUNT_BLOCKED',
+        message: 'Account temporarily blocked',
+        reason: user.block_reason || 'Your account has been temporarily blocked by administrator.',
+      });
+    }
+
     // Auto-upgrade to lightning-fast HMAC hash in background without blocking login
     if (user.password_hash && !user.password_hash.startsWith('hmac:')) {
       hashPassword(String(password)).then((newHash) => {
@@ -485,6 +500,13 @@ export async function oauthStudent(req, res, next) {
 
     if (user && user.role !== 'student') {
       return res.status(403).json({ message: 'Email already registered as non-student' });
+    }
+    if (user && user.is_blocked) {
+      return res.status(403).json({
+        code: 'ACCOUNT_BLOCKED',
+        message: 'Account temporarily blocked',
+        reason: user.block_reason || 'Your account has been temporarily blocked by administrator.',
+      });
     }
 
     if (!user) {
@@ -539,6 +561,14 @@ export async function adminLogin(req, res, next) {
     const ok = await verifyPassword(String(password), user.password_hash);
     if (!ok) {
       return res.status(401).json({ message: 'Invalid credentials' });
+    }
+
+    if (user.is_blocked) {
+      return res.status(403).json({
+        code: 'ACCOUNT_BLOCKED',
+        message: 'Account temporarily blocked',
+        reason: user.block_reason || 'Your account has been temporarily blocked by administrator.',
+      });
     }
 
     // Auto-upgrade to lightning-fast HMAC hash in background without blocking login
