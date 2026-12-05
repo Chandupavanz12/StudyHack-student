@@ -20,7 +20,6 @@ const SUBJECTS_BY_EXAM = {
 };
 
 export default function StudentMaterialsScreen() {
-  useBlockScreenshots(true);
   const { token } = useAuth();
   const router = useRouter();
   const params = useLocalSearchParams();
@@ -28,6 +27,9 @@ export default function StudentMaterialsScreen() {
   const [selectedExam, setSelectedExam] = useState(
     params.exam ? String(params.exam).toLowerCase().trim() : ''
   );
+  // Temporarily allow screenshots for Agri Practical Study Materials (keep blocked for other exams)
+  const isAgri = !selectedExam || selectedExam === 'agri';
+  useBlockScreenshots(!isAgri);
   const [selectedSubject, setSelectedSubject] = useState('All');
   const [pdfs, setPdfs] = useState([]);
   const [subscriptionsDisabled, setSubscriptionsDisabled] = useState([]);
