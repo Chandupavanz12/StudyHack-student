@@ -46,6 +46,7 @@ import {
   deleteTest,
   deleteTestQuestion,
   deleteVideo,
+  reorderContent,
   exportResultsCsv,
   getAnalytics,
   getDashboard,
@@ -212,6 +213,7 @@ adminRouter.get('/exam-centres/:centreId/years', listExamCentreYears);
 adminRouter.put('/exam-centre-years/:id', updateExamCentreYear);
 adminRouter.delete('/exam-centre-years/:id', deleteExamCentreYear);
 
+adminRouter.post('/reorder', reorderContent);
 adminRouter.post('/videos', createVideo);
 adminRouter.get('/videos', listVideos);
 adminRouter.put('/videos/:id', updateVideo);

@@ -117,6 +117,7 @@ const TestSchema = new Schema(
     question_count: { type: Number, default: 0 },
     per_question_seconds: { type: Number, default: 30 },
     marks_correct: { type: Number, default: 4 },
+    sort_order: { type: Number, default: 0, index: true },
     created_at: { type: Date, default: () => new Date(), index: true },
     updated_at: { type: Date, default: () => new Date() },
   },

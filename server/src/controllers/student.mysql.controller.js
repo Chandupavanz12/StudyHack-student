@@ -38,6 +38,9 @@ function shuffle(arr) {
 }
 
 const _ttlCache = new Map();
+export function clearStudentCache() {
+  _ttlCache.clear();
+}
 
 function getCached(key, ttlMs) {
   const hit = _ttlCache.get(key);
@@ -1536,8 +1539,8 @@ export async function listMaterialsStudent(req, res, next) {
     const dbFilter = { ...filter, status: 'active' };
     const cacheKey = `materials:list:v1:${dbFilter.type || 'all'}:${dbFilter.access_type || 'all'}`;
     const rows = await getOrSetCached(cacheKey, 45000, async () => (await getMaterialModel()).find(dbFilter)
-      .sort({ created_at: -1, id: -1 })
-      .select({ id: 1, title: 1, pdf_url: 1, thumbnail_url: 1, subject: 1, type: 1, access_type: 1, created_at: 1 })
+      .sort({ sort_order: 1, created_at: -1, id: -1 })
+      .select({ id: 1, title: 1, pdf_url: 1, thumbnail_url: 1, subject: 1, type: 1, access_type: 1, sort_order: 1, created_at: 1 })
       .lean()
     );
 
@@ -1852,8 +1855,8 @@ export async function listActiveTests(req, res, next) {
       getOrSetCached('tests:active:agri:v1', 45000, async () => {
         const MockTest = await getMockTestModel();
         return MockTest.find({ is_active: true, question_count: { $gt: 0 } })
-          .sort({ created_at: -1, id: -1 })
-          .select({ id: 1, title: 1, is_active: 1, is_free: 1, question_count: 1, per_question_seconds: 1, marks_correct: 1, test_mode: 1, start_time: 1, end_time: 1 })
+          .sort({ sort_order: 1, created_at: -1, id: -1 })
+          .select({ id: 1, title: 1, is_active: 1, is_free: 1, question_count: 1, per_question_seconds: 1, marks_correct: 1, test_mode: 1, start_time: 1, end_time: 1, sort_order: 1 })
           .lean();
       }),
     ]);
@@ -2644,8 +2647,8 @@ export async function listPyqsStudent(req, res, next) {
       'pyqs:all:v1',
       800,
       () => PyqModel.find({ status: 'active' })
-        .sort({ year: -1, created_at: -1, id: -1 })
-        .select({ id: 1, title: 1, subject: 1, year: 1, access_type: 1 })
+        .sort({ sort_order: 1, year: -1, created_at: -1, id: -1 })
+        .select({ id: 1, title: 1, subject: 1, year: 1, access_type: 1, sort_order: 1 })
         .lean()
     );
     const pyqs = rows.map((p) => {
@@ -2722,8 +2725,8 @@ export async function listPyqsByCentreYear(req, res, next) {
       cacheKey,
       45000,
       () => PyqModel.find({ status: 'active', centre_id: centreId, year })
-        .sort({ created_at: -1, id: -1 })
-        .select({ id: 1, title: 1, subject: 1, year: 1, access_type: 1 })
+        .sort({ sort_order: 1, created_at: -1, id: -1 })
+        .select({ id: 1, title: 1, subject: 1, year: 1, access_type: 1, sort_order: 1 })
         .lean()
     );
     const pyqs = rows.map((p) => {

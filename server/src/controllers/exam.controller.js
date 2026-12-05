@@ -604,6 +604,19 @@ export async function getUserActiveExamAccess(userId) {
 // EXAM MATERIALS & SUBJECTS (PUC, KCET, NEET)
 // ─────────────────────────────────────────────────────────────────────────────
 
+const _sortOrderEnsuredPools = new WeakSet();
+export async function ensureSortOrderColumns(pool) {
+  if (!pool || _sortOrderEnsuredPools.has(pool)) return;
+  _sortOrderEnsuredPools.add(pool);
+  try {
+    await Promise.all([
+      pool.query('ALTER TABLE materials ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0').catch(() => {}),
+      pool.query('ALTER TABLE pyqs ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0').catch(() => {}),
+      pool.query('ALTER TABLE mock_tests ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0').catch(() => {}),
+    ]);
+  } catch (_) {}
+}
+
 export async function getExamMaterials(req, res, next) {
   try {
     const exam = String(req.query.exam || '').toLowerCase().trim();
@@ -613,6 +626,7 @@ export async function getExamMaterials(req, res, next) {
     if (!pool) {
       return res.json({ materials: [] });
     }
+    await ensureSortOrderColumns(pool);
 
     const cacheKey = `materials:${exam}:${subject}`;
     let rows = getCached(cacheKey);
@@ -625,7 +639,7 @@ export async function getExamMaterials(req, res, next) {
         queryText += ' AND LOWER(subject) = $3';
         params.push(subject);
       }
-      queryText += ' ORDER BY created_at DESC, id DESC';
+      queryText += ' ORDER BY COALESCE(sort_order, 0) ASC, created_at DESC, id DESC';
 
       const result = await pool.query(queryText, params);
       rows = result.rows;
@@ -671,6 +685,7 @@ export async function getExamPyqs(req, res, next) {
     if (!pool) {
       return res.json({ pyqs: [] });
     }
+    await ensureSortOrderColumns(pool);
 
     const cacheKey = `pyqs:${exam}:${subject}`;
     let rows = getCached(cacheKey);
@@ -683,7 +698,7 @@ export async function getExamPyqs(req, res, next) {
         queryText += ' AND LOWER(subject) = $3';
         params.push(subject);
       }
-      queryText += ' ORDER BY year DESC, created_at DESC';
+      queryText += ' ORDER BY COALESCE(sort_order, 0) ASC, year DESC, created_at DESC, id DESC';
 
       const result = await pool.query(queryText, params);
       rows = result.rows;
@@ -724,6 +739,7 @@ export async function getExamTests(req, res, next) {
     const subject = String(req.query.subject || '').toLowerCase().trim();
     const pool = getPoolForExam(exam);
     if (!pool) return res.json({ tests: [] });
+    await ensureSortOrderColumns(pool);
 
     const cacheKey = `tests:${exam}:${subject}`;
     let rows = getCached(cacheKey);
@@ -742,7 +758,7 @@ export async function getExamTests(req, res, next) {
         params.push(subject);
       }
 
-      queryText += ` GROUP BY t.id ORDER BY t.created_at DESC`;
+      queryText += ` GROUP BY t.id ORDER BY COALESCE(t.sort_order, 0) ASC, t.created_at DESC, t.id DESC`;
 
       const result = await pool.query(queryText, params);
       rows = result.rows;
@@ -1868,7 +1884,8 @@ export async function getAdminExamMaterials(req, res, next) {
     const exam = String(req.query.exam || 'puc').toLowerCase().trim();
     const pool = getPoolForExam(exam);
     if (!pool) return res.json({ success: true, materials: [] });
-    const result = await pool.query('SELECT * FROM materials WHERE exam = $1 ORDER BY id DESC', [exam]);
+    await ensureSortOrderColumns(pool);
+    const result = await pool.query('SELECT * FROM materials WHERE exam = $1 ORDER BY COALESCE(sort_order, 0) ASC, id DESC', [exam]);
     return res.json({ success: true, materials: result.rows });
   } catch (err) {
     return next(err);
@@ -1928,7 +1945,8 @@ export async function getAdminExamPyqs(req, res, next) {
     const exam = String(req.query.exam || 'puc').toLowerCase().trim();
     const pool = getPoolForExam(exam);
     if (!pool) return res.json({ success: true, pyqs: [] });
-    const result = await pool.query('SELECT * FROM pyqs WHERE exam = $1 ORDER BY year DESC, id DESC', [exam]);
+    await ensureSortOrderColumns(pool);
+    const result = await pool.query('SELECT * FROM pyqs WHERE exam = $1 ORDER BY COALESCE(sort_order, 0) ASC, year DESC, id DESC', [exam]);
     return res.json({ success: true, pyqs: result.rows });
   } catch (err) {
     return next(err);
@@ -1968,13 +1986,14 @@ export async function getAdminExamTests(req, res, next) {
     const exam = String(req.query.exam || 'puc').toLowerCase().trim();
     const pool = getPoolForExam(exam);
     if (!pool) return res.json({ success: true, tests: [] });
+    await ensureSortOrderColumns(pool);
     const result = await pool.query(
       `SELECT t.*, COUNT(q.id) as question_count 
        FROM mock_tests t
        LEFT JOIN mock_questions q ON q.test_id = t.id
        WHERE t.exam = $1
        GROUP BY t.id
-       ORDER BY t.id DESC`,
+       ORDER BY COALESCE(t.sort_order, 0) ASC, t.id DESC`,
       [exam]
     );
     return res.json({ success: true, tests: result.rows });

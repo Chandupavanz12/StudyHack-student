@@ -1220,7 +1220,7 @@ export async function listMaterials(req, res, next) {
     if (type) filter.type = String(type);
 
     const rows = await (await getMaterialModel()).find(filter, { _id: 0, __v: 0 })
-      .sort({ created_at: -1, id: -1 })
+      .sort({ sort_order: 1, created_at: -1, id: -1 })
       .lean();
 
     const materials = (rows || []).map((m) => ({
@@ -1231,6 +1231,7 @@ export async function listMaterials(req, res, next) {
       subject: m.subject,
       type: m.type,
       accessType: m.access_type,
+      sortOrder: Number(m.sort_order || 0),
       status: m.status || 'active',
     }));
     return res.json({ materials });
@@ -2080,7 +2081,7 @@ export async function createTest(req, res, next) {
 export async function listTests(req, res, next) {
   try {
     const MockTest = await getMockTestModel();
-    const rows = await MockTest.find({}, { _id: 0, __v: 0 }).sort({ created_at: -1, id: -1 }).lean();
+    const rows = await MockTest.find({}, { _id: 0, __v: 0 }).sort({ sort_order: 1, created_at: -1, id: -1 }).lean();
 
     const tests = (rows || []).map((t) => ({
       id: t.id,
@@ -2095,11 +2096,13 @@ export async function listTests(req, res, next) {
       questionCount: t.question_count,
       perQuestionSeconds: t.per_question_seconds,
       marksCorrect: t.marks_correct,
+      sortOrder: Number(t.sort_order || 0),
     }));
 
     // Also query PostgreSQL mock_tests for PUC, KCET, NEET
     try {
       const { getPucPool, getKcetNeetPool } = await import('../config/examPgs.js');
+      const { ensureSortOrderColumns } = await import('./exam.controller.js');
       const pools = [
         { pool: getPucPool(), defaultExam: 'puc' },
         { pool: getKcetNeetPool(), defaultExam: 'kcet' },
@@ -2107,14 +2110,15 @@ export async function listTests(req, res, next) {
 
       for (const { pool, defaultExam } of pools) {
         if (!pool) continue;
+        await ensureSortOrderColumns(pool);
         const r = await pool.query(`
           SELECT t.id, t.exam, t.subject, t.title, t.is_active, t.marks_correct, t.per_question_seconds,
-                 t.test_mode, t.start_time, t.end_time,
+                 t.test_mode, t.start_time, t.end_time, COALESCE(t.sort_order, 0) as sort_order,
                  COUNT(q.id) as question_count
           FROM mock_tests t
           LEFT JOIN mock_questions q ON q.test_id = t.id
           GROUP BY t.id
-          ORDER BY t.id DESC
+          ORDER BY COALESCE(t.sort_order, 0) ASC, t.id DESC
         `);
         for (const row of r.rows) {
           const ex = String(row.exam || defaultExam).toLowerCase();
@@ -2134,6 +2138,7 @@ export async function listTests(req, res, next) {
               questionCount: Number(row.question_count || 0),
               perQuestionSeconds: row.per_question_seconds || 30,
               marksCorrect: row.marks_correct || 4,
+              sortOrder: Number(row.sort_order || 0),
             });
           }
         }
@@ -2703,7 +2708,7 @@ export async function listPyqs(req, res, next) {
   try {
     const PyqModel = await getPyqModel();
     const rows = await PyqModel.find({}, { _id: 0, __v: 0 })
-      .sort({ created_at: -1, id: -1 })
+      .sort({ sort_order: 1, created_at: -1, id: -1 })
       .lean();
 
     const pyqList = (rows || []);
@@ -3370,6 +3375,80 @@ export async function updateSocialLinksAdmin(req, res, next) {
         youtube: String(links.youtube || ''),
       },
     });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function reorderContent(req, res, next) {
+  try {
+    const exam = String(req.body?.exam || 'agri').toLowerCase().trim();
+    const type = String(req.body?.type || '').toLowerCase().trim();
+    const items = Array.isArray(req.body?.items) ? req.body.items : [];
+
+    if (!['materials', 'pyqs', 'tests'].includes(type)) {
+      return res.status(400).json({ message: 'type must be materials, pyqs, or tests' });
+    }
+    if (items.length === 0) {
+      return res.status(400).json({ message: 'items array is required' });
+    }
+
+    if (exam === 'agri' || !['puc', 'kcet', 'neet'].includes(exam)) {
+      if (type === 'materials') {
+        const MatModel = await getMaterialModel();
+        await MatModel.bulkWrite(
+          items.map((it, idx) => ({
+            updateOne: {
+              filter: { id: Number(it.id) },
+              update: { $set: { sort_order: Number(it.sortOrder ?? idx + 1) } },
+            },
+          }))
+        );
+      } else if (type === 'pyqs') {
+        const PyqModel = await getPyqModel();
+        await PyqModel.bulkWrite(
+          items.map((it, idx) => ({
+            updateOne: {
+              filter: { id: Number(it.id) },
+              update: { $set: { sort_order: Number(it.sortOrder ?? idx + 1) } },
+            },
+          }))
+        );
+      } else if (type === 'tests') {
+        const MockTest = await getMockTestModel();
+        await MockTest.bulkWrite(
+          items.map((it, idx) => ({
+            updateOne: {
+              filter: { id: Number(it.id) },
+              update: { $set: { sort_order: Number(it.sortOrder ?? idx + 1) } },
+            },
+          }))
+        );
+      }
+      try {
+        const { clearStudentCache } = await import('./student.mysql.controller.js');
+        if (typeof clearStudentCache === 'function') clearStudentCache();
+      } catch (_) {}
+    } else {
+      const { getPoolForExam } = await import('../config/examPgs.js');
+      const { clearExamCache, ensureSortOrderColumns } = await import('./exam.controller.js');
+      const pool = getPoolForExam(exam);
+      if (!pool) return res.status(400).json({ message: 'Invalid exam pool' });
+      await ensureSortOrderColumns(pool);
+      const table = type === 'materials' ? 'materials' : type === 'pyqs' ? 'pyqs' : 'mock_tests';
+      await Promise.all(
+        items.map((it, idx) =>
+          pool.query(`UPDATE ${table} SET sort_order = $1 WHERE id = $2 AND exam = $3`, [
+            Number(it.sortOrder ?? idx + 1),
+            Number(it.id),
+            exam,
+          ])
+        )
+      );
+      clearExamCache();
+    }
+
+    return res.json({ ok: true, message: 'Order updated' });
   } catch (err) {
     return next(err);
   }
