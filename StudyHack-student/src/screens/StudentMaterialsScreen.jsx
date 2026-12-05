@@ -216,21 +216,27 @@ export default function StudentMaterialsScreen() {
               <View key={m.id} style={styles.materialCard}>
                 <View style={[styles.cardAccent, { backgroundColor: examInfo.color }]} />
                 <View style={styles.materialCardBody}>
+                  {!!m.thumbnailUrl && (
+                    <Image
+                      source={{
+                        uri:
+                          String(m.thumbnailUrl).startsWith('http') || String(m.thumbnailUrl).startsWith('data:')
+                            ? m.thumbnailUrl
+                            : `${apiBaseUrl}${String(m.thumbnailUrl).startsWith('/') ? '' : '/'}${m.thumbnailUrl}`,
+                      }}
+                      style={{
+                        width: '100%',
+                        height: 170,
+                        borderRadius: 12,
+                        marginBottom: 12,
+                        backgroundColor: '#f1f5f9',
+                      }}
+                      resizeMode="cover"
+                    />
+                  )}
                   <View style={styles.materialHeader}>
-                    <View style={[styles.pdfIconBox, { backgroundColor: examInfo.bg, overflow: 'hidden' }]}>
-                      {m.thumbnailUrl ? (
-                        <Image
-                          source={{
-                            uri: String(m.thumbnailUrl).startsWith('http')
-                              ? m.thumbnailUrl
-                              : `${apiBaseUrl}${String(m.thumbnailUrl).startsWith('/') ? '' : '/'}${m.thumbnailUrl}`,
-                          }}
-                          style={{ width: '100%', height: '100%' }}
-                          resizeMode="cover"
-                        />
-                      ) : (
-                        <Text style={styles.pdfIcon}>📄</Text>
-                      )}
+                    <View style={[styles.pdfIconBox, { backgroundColor: examInfo.bg }]}>
+                      <Text style={styles.pdfIcon}>📄</Text>
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.materialTitle}>{m.title}</Text>

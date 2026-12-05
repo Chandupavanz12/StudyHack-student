@@ -604,858 +604,864 @@ export default function ExamDetailsScreen() {
             </Text>
           </View>
         ) : (
-        <>
-        {/* Error Notification */}
-        {!!error && (
-          <View style={styles.errorBanner}>
-            <Text style={styles.errorText}>{error}</Text>
-          </View>
-        )}
-
-        {/* ─── LEVEL 1: MODULES SELECTION PAGE ─────────────────────────────────── */}
-        {view === 'modules' && (
-          <View style={styles.pageSection}>
-            {/* 1. Exam Top Banner Slider (Smooth left-to-right sliding animation) */}
-            <View style={{ marginBottom: 4 }}>
-              <FlatList
-                ref={bannerFlatListRef}
-                data={banners}
-                horizontal
-                pagingEnabled={false}
-                snapToInterval={BANNER_CARD_WIDTH + 12}
-                decelerationRate="fast"
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 12 }}
-                keyExtractor={(item, index) => String(item.id || index)}
-                onMomentumScrollEnd={(e) => {
-                  const offsetX = e.nativeEvent.contentOffset.x;
-                  const index = Math.round(offsetX / (BANNER_CARD_WIDTH + 12));
-                  setActiveBannerIdx(index);
-                }}
-                renderItem={({ item }) => (
-                  <LinearGradient
-                    colors={[item.bg_gradient_start || config.gradient[0], item.bg_gradient_end || config.gradient[1]]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={[styles.bannerCard, { width: BANNER_CARD_WIDTH }]}
-                  >
-                    <View style={styles.bannerLeft}>
-                      <View style={styles.bannerPill}>
-                        <Text style={styles.bannerPillText}>{config.name} PREPARATION</Text>
-                      </View>
-                      <Text style={styles.bannerHeading}>
-                        {item.title}{'\n'}
-                        {!!item.highlight_text && (
-                          <Text style={styles.bannerHeadingHighlight}>{item.highlight_text}</Text>
-                        )}
-                      </Text>
-                      <Text style={styles.bannerSubText}>{item.subtitle || config.fullName}</Text>
-                      {!!item.action_route && (
-                        <TouchableOpacity
-                          style={{
-                            marginTop: 8,
-                            alignSelf: 'flex-start',
-                            backgroundColor: 'rgba(255,255,255,0.2)',
-                            paddingHorizontal: 12,
-                            paddingVertical: 6,
-                            borderRadius: 999,
-                          }}
-                          onPress={() => router.push(item.action_route)}
-                          activeOpacity={0.85}
-                        >
-                          <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>
-                            {item.button_text || 'Explore Now >'}
-                          </Text>
-                        </TouchableOpacity>
-                      )}
-                    </View>
-                    <View style={styles.bannerRightIcon}>
-                      <Text style={styles.bannerEmoji}>{config.icon}</Text>
-                    </View>
-                  </LinearGradient>
-                )}
-              />
-
-              {/* Banner Dots */}
-              {banners.length > 1 && (
-                <View style={styles.carouselDotsRow}>
-                  {banners.map((_, idx) => (
-                    <TouchableOpacity
-                      key={idx}
-                      onPress={() => {
-                        setActiveBannerIdx(idx);
-                        bannerFlatListRef.current?.scrollToOffset({
-                          offset: idx * (BANNER_CARD_WIDTH + 12),
-                          animated: true,
-                        });
-                      }}
-                      style={[styles.dot, idx === activeBannerIdx && styles.dotActive]}
-                    />
-                  ))}
-                </View>
-              )}
-            </View>
-
-            {/* Recommended Packages (2-per-row matching reference UI, hidden if none created) */}
-            {activities.length > 0 && (
-              <View style={{ gap: 10 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={styles.sectionHeading}>👑 Recommended Packages</Text>
-                </View>
-
-                <View style={styles.modulesTwoColGrid}>
-                  {activities.map((act, idx) => {
-                    const isSecond = idx % 2 === 1;
-                    const cardBg = isSecond ? '#f0fdf4' : '#eff6ff';
-                    const cardBorder = isSecond ? '#bbf7d0' : '#bfdbfe';
-                    const badgeBg = act.access_type === 'free' ? '#10b981' : isSecond ? '#10b981' : '#f59e0b';
-                    const badgeLabel = act.access_type === 'free' ? '★ Free' : isSecond ? '★ Best Value' : '★ Most Popular';
-                    const btnBg = isSecond ? '#dcfce7' : '#dbeafe';
-
-                    return (
-                      <TouchableOpacity
-                        key={act.id}
-                        style={[styles.pkgGridCard, { backgroundColor: cardBg, borderColor: cardBorder }]}
-                        onPress={() => {
-                          setSelectedActivity(act);
-                          setView('activity');
-                        }}
-                        activeOpacity={0.85}
-                      >
-                        <View style={[styles.pkgTopPill, { backgroundColor: badgeBg }]}>
-                          <Text style={styles.pkgTopPillText}>{badgeLabel}</Text>
-                        </View>
-
-                        <View style={styles.pkgIconTitleRow}>
-                          <Text style={{ fontSize: 28 }}>{isSecond ? '✅' : '🎯'}</Text>
-                          <Text style={styles.pkgTitle} numberOfLines={2}>{act.title}</Text>
-                        </View>
-
-                        <Text style={styles.pkgSub} numberOfLines={2}>
-                          {act.subtitle || `${Array.isArray(act.items) ? act.items.length : 0} curated items included`}
-                        </Text>
-
-                        <View style={[styles.pkgExploreBtn, { backgroundColor: btnBg }]}>
-                          <Text style={styles.pkgExploreText}>Explore Package →</Text>
-                        </View>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+          <>
+            {/* Error Notification */}
+            {!!error && (
+              <View style={styles.errorBanner}>
+                <Text style={styles.errorText}>{error}</Text>
               </View>
             )}
 
-            {/* Quick Access Section (matching reference UI) */}
-            <View style={styles.quickAccessCard}>
-              <Text style={styles.quickAccessHeading}>📖 Quick Access</Text>
-              <View style={styles.quickAccessRow}>
-                {config.hasVideos && (
-                  <TouchableOpacity style={styles.quickCircleItem} onPress={() => handleSelectModule('videos')} activeOpacity={0.8}>
-                    <View style={[styles.quickCircleIcon, { backgroundColor: '#fce7f3' }]}>
-                      <Text style={{ fontSize: 20 }}>🎥</Text>
+            {/* ─── LEVEL 1: MODULES SELECTION PAGE ─────────────────────────────────── */}
+            {view === 'modules' && (
+              <View style={styles.pageSection}>
+                {/* 1. Exam Top Banner Slider (Smooth left-to-right sliding animation) */}
+                <View style={{ marginBottom: 4 }}>
+                  <FlatList
+                    ref={bannerFlatListRef}
+                    data={banners}
+                    horizontal
+                    pagingEnabled={false}
+                    snapToInterval={BANNER_CARD_WIDTH + 12}
+                    decelerationRate="fast"
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 12 }}
+                    keyExtractor={(item, index) => String(item.id || index)}
+                    onMomentumScrollEnd={(e) => {
+                      const offsetX = e.nativeEvent.contentOffset.x;
+                      const index = Math.round(offsetX / (BANNER_CARD_WIDTH + 12));
+                      setActiveBannerIdx(index);
+                    }}
+                    renderItem={({ item }) => (
+                      <LinearGradient
+                        colors={[item.bg_gradient_start || config.gradient[0], item.bg_gradient_end || config.gradient[1]]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={[styles.bannerCard, { width: BANNER_CARD_WIDTH }]}
+                      >
+                        <View style={styles.bannerLeft}>
+                          <View style={styles.bannerPill}>
+                            <Text style={styles.bannerPillText}>{config.name} PREPARATION</Text>
+                          </View>
+                          <Text style={styles.bannerHeading}>
+                            {item.title}{'\n'}
+                            {!!item.highlight_text && (
+                              <Text style={styles.bannerHeadingHighlight}>{item.highlight_text}</Text>
+                            )}
+                          </Text>
+                          <Text style={styles.bannerSubText}>{item.subtitle || config.fullName}</Text>
+                          {!!item.action_route && (
+                            <TouchableOpacity
+                              style={{
+                                marginTop: 8,
+                                alignSelf: 'flex-start',
+                                backgroundColor: 'rgba(255,255,255,0.2)',
+                                paddingHorizontal: 12,
+                                paddingVertical: 6,
+                                borderRadius: 999,
+                              }}
+                              onPress={() => router.push(item.action_route)}
+                              activeOpacity={0.85}
+                            >
+                              <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>
+                                {item.button_text || 'Explore Now >'}
+                              </Text>
+                            </TouchableOpacity>
+                          )}
+                        </View>
+                        <View style={styles.bannerRightIcon}>
+                          <Text style={styles.bannerEmoji}>{config.icon}</Text>
+                        </View>
+                      </LinearGradient>
+                    )}
+                  />
+
+                  {/* Banner Dots */}
+                  {banners.length > 1 && (
+                    <View style={styles.carouselDotsRow}>
+                      {banners.map((_, idx) => (
+                        <TouchableOpacity
+                          key={idx}
+                          onPress={() => {
+                            setActiveBannerIdx(idx);
+                            bannerFlatListRef.current?.scrollToOffset({
+                              offset: idx * (BANNER_CARD_WIDTH + 12),
+                              animated: true,
+                            });
+                          }}
+                          style={[styles.dot, idx === activeBannerIdx && styles.dotActive]}
+                        />
+                      ))}
                     </View>
-                    <Text style={styles.quickCircleLabel}>Video{'\n'}Guidance</Text>
-                  </TouchableOpacity>
+                  )}
+                </View>
+
+                {/* Recommended Packages (2-per-row matching reference UI, hidden if none created) */}
+                {activities.length > 0 && (
+                  <View style={{ gap: 10 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <Text style={styles.sectionHeading}>👑 Recommended Packages</Text>
+                    </View>
+
+                    <View style={styles.modulesTwoColGrid}>
+                      {activities.map((act, idx) => {
+                        const isSecond = idx % 2 === 1;
+                        const cardBg = isSecond ? '#f0fdf4' : '#eff6ff';
+                        const cardBorder = isSecond ? '#bbf7d0' : '#bfdbfe';
+                        const badgeBg = act.access_type === 'free' ? '#10b981' : isSecond ? '#10b981' : '#f59e0b';
+                        const badgeLabel = act.access_type === 'free' ? '★ Free' : isSecond ? '★ Best Value' : '★ Most Popular';
+                        const btnBg = isSecond ? '#dcfce7' : '#dbeafe';
+
+                        return (
+                          <TouchableOpacity
+                            key={act.id}
+                            style={[styles.pkgGridCard, { backgroundColor: cardBg, borderColor: cardBorder }]}
+                            onPress={() => {
+                              setSelectedActivity(act);
+                              setView('activity');
+                            }}
+                            activeOpacity={0.85}
+                          >
+                            <View style={[styles.pkgTopPill, { backgroundColor: badgeBg }]}>
+                              <Text style={styles.pkgTopPillText}>{badgeLabel}</Text>
+                            </View>
+
+                            <View style={styles.pkgIconTitleRow}>
+                              <Text style={{ fontSize: 28 }}>{isSecond ? '✅' : '🎯'}</Text>
+                              <Text style={styles.pkgTitle} numberOfLines={2}>{act.title}</Text>
+                            </View>
+
+                            <Text style={styles.pkgSub} numberOfLines={2}>
+                              {act.subtitle || `${Array.isArray(act.items) ? act.items.length : 0} curated items included`}
+                            </Text>
+
+                            <View style={[styles.pkgExploreBtn, { backgroundColor: btnBg }]}>
+                              <Text style={styles.pkgExploreText}>Explore Package →</Text>
+                            </View>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
                 )}
 
-                <TouchableOpacity style={styles.quickCircleItem} onPress={() => handleSelectModule('materials')} activeOpacity={0.8}>
-                  <View style={[styles.quickCircleIcon, { backgroundColor: '#e0e7ff' }]}>
-                    <Text style={{ fontSize: 20 }}>📖</Text>
-                  </View>
-                  <Text style={styles.quickCircleLabel}>Study{'\n'}Materials</Text>
-                </TouchableOpacity>
+                {/* Quick Access Section (matching reference UI) */}
+                <View style={styles.quickAccessCard}>
+                  <Text style={styles.quickAccessHeading}>📖 Quick Access</Text>
+                  <View style={styles.quickAccessRow}>
+                    {config.hasVideos && (
+                      <TouchableOpacity style={styles.quickCircleItem} onPress={() => handleSelectModule('videos')} activeOpacity={0.8}>
+                        <View style={[styles.quickCircleIcon, { backgroundColor: '#fce7f3' }]}>
+                          <Text style={{ fontSize: 20 }}>🎥</Text>
+                        </View>
+                        <Text style={styles.quickCircleLabel}>Video{'\n'}Guidance</Text>
+                      </TouchableOpacity>
+                    )}
 
-                <TouchableOpacity style={styles.quickCircleItem} onPress={() => handleSelectModule('pyqs')} activeOpacity={0.8}>
-                  <View style={[styles.quickCircleIcon, { backgroundColor: '#dbeafe' }]}>
-                    <Text style={{ fontSize: 20 }}>📄</Text>
-                  </View>
-                  <Text style={styles.quickCircleLabel}>PYQ{'\n'}Papers</Text>
-                </TouchableOpacity>
+                    <TouchableOpacity style={styles.quickCircleItem} onPress={() => handleSelectModule('materials')} activeOpacity={0.8}>
+                      <View style={[styles.quickCircleIcon, { backgroundColor: '#e0e7ff' }]}>
+                        <Text style={{ fontSize: 20 }}>📖</Text>
+                      </View>
+                      <Text style={styles.quickCircleLabel}>Study{'\n'}Materials</Text>
+                    </TouchableOpacity>
 
-                <TouchableOpacity style={styles.quickCircleItem} onPress={() => handleSelectModule('tests')} activeOpacity={0.8}>
-                  <View style={[styles.quickCircleIcon, { backgroundColor: '#ede9fe' }]}>
-                    <Text style={{ fontSize: 20 }}>📝</Text>
-                  </View>
-                  <Text style={styles.quickCircleLabel}>Mock{'\n'}Test</Text>
-                </TouchableOpacity>
+                    <TouchableOpacity style={styles.quickCircleItem} onPress={() => handleSelectModule('pyqs')} activeOpacity={0.8}>
+                      <View style={[styles.quickCircleIcon, { backgroundColor: '#dbeafe' }]}>
+                        <Text style={{ fontSize: 20 }}>📄</Text>
+                      </View>
+                      <Text style={styles.quickCircleLabel}>PYQ{'\n'}Papers</Text>
+                    </TouchableOpacity>
 
-                {!subscriptionDisabled && (
-                  <TouchableOpacity style={styles.quickCircleItem} onPress={() => handleSelectModule('plans')} activeOpacity={0.8}>
-                    <View style={[styles.quickCircleIcon, { backgroundColor: '#fef3c7' }]}>
-                      <Text style={{ fontSize: 20 }}>👑</Text>
+                    <TouchableOpacity style={styles.quickCircleItem} onPress={() => handleSelectModule('tests')} activeOpacity={0.8}>
+                      <View style={[styles.quickCircleIcon, { backgroundColor: '#ede9fe' }]}>
+                        <Text style={{ fontSize: 20 }}>📝</Text>
+                      </View>
+                      <Text style={styles.quickCircleLabel}>Mock{'\n'}Test</Text>
+                    </TouchableOpacity>
+
+                    {!subscriptionDisabled && (
+                      <TouchableOpacity style={styles.quickCircleItem} onPress={() => handleSelectModule('plans')} activeOpacity={0.8}>
+                        <View style={[styles.quickCircleIcon, { backgroundColor: '#fef3c7' }]}>
+                          <Text style={{ fontSize: 20 }}>👑</Text>
+                        </View>
+                        <Text style={styles.quickCircleLabel}>Plans</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+
+                {/* Your {config.name} Progress Card (3-column white card matching reference UI) */}
+                <View style={{ gap: 10 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={styles.sectionHeading}>📊 Your {config.name} Progress</Text>
+                    <TouchableOpacity onPress={() => router.push('/student/progress')}>
+                      <Text style={{ fontSize: 12.5, fontWeight: '800', color: config.themeColor }}>View Details →</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  <TouchableOpacity
+                    activeOpacity={0.88}
+                    onPress={() => router.push('/student/progress')}
+                    style={styles.whiteProgressCard}
+                  >
+                    <View style={styles.progressCol}>
+                      <View style={styles.progressRing}>
+                        <Text style={styles.progressRingText}>{examProgress.progressPercent}%</Text>
+                      </View>
+                      <Text style={styles.progressColLabel}>Overall Progress</Text>
                     </View>
-                    <Text style={styles.quickCircleLabel}>Plans</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            </View>
 
-            {/* Your {config.name} Progress Card (3-column white card matching reference UI) */}
-            <View style={{ gap: 10 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={styles.sectionHeading}>📊 Your {config.name} Progress</Text>
-                <TouchableOpacity onPress={() => router.push('/student/progress')}>
-                  <Text style={{ fontSize: 12.5, fontWeight: '800', color: config.themeColor }}>View Details →</Text>
+                    <View style={styles.progressDivider} />
+
+                    <View style={styles.progressCol}>
+                      <Text style={{ fontSize: 20 }}>📝</Text>
+                      <Text style={styles.progressColVal}>{examProgress.testsAttended}</Text>
+                      <Text style={styles.progressColLabel}>Tests Attended</Text>
+                    </View>
+
+                    <View style={styles.progressDivider} />
+
+                    <View style={styles.progressCol}>
+                      <Text style={{ fontSize: 20 }}>⭐</Text>
+                      <Text style={styles.progressColVal}>{examProgress.avgAccuracy}%</Text>
+                      <Text style={styles.progressColLabel}>Avg Accuracy</Text>
+                    </View>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Bottom Progress Test CTA Banner */}
+                <TouchableOpacity activeOpacity={0.88} onPress={() => handleSelectModule('tests')}>
+                  <LinearGradient
+                    colors={['#eef2ff', '#e0e7ff', '#dbeafe']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.takeTestBanner}
+                  >
+                    <Text style={{ fontSize: 30 }}>🏆</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.takeTestTitle}>Take a Progress Test</Text>
+                      <Text style={styles.takeTestSub}>Know where you stand!</Text>
+                    </View>
+                    <View style={styles.takeTestBtn}>
+                      <Text style={styles.takeTestBtnText}>Start Test →</Text>
+                    </View>
+                  </LinearGradient>
                 </TouchableOpacity>
               </View>
+            )}
 
-              <TouchableOpacity
-                activeOpacity={0.88}
-                onPress={() => router.push('/student/progress')}
-                style={styles.whiteProgressCard}
-              >
-                <View style={styles.progressCol}>
-                  <View style={styles.progressRing}>
-                    <Text style={styles.progressRingText}>{examProgress.progressPercent}%</Text>
-                  </View>
-                  <Text style={styles.progressColLabel}>Overall Progress</Text>
-                </View>
-
-                <View style={styles.progressDivider} />
-
-                <View style={styles.progressCol}>
-                  <Text style={{ fontSize: 20 }}>📝</Text>
-                  <Text style={styles.progressColVal}>{examProgress.testsAttended}</Text>
-                  <Text style={styles.progressColLabel}>Tests Attended</Text>
-                </View>
-
-                <View style={styles.progressDivider} />
-
-                <View style={styles.progressCol}>
-                  <Text style={{ fontSize: 20 }}>⭐</Text>
-                  <Text style={styles.progressColVal}>{examProgress.avgAccuracy}%</Text>
-                  <Text style={styles.progressColLabel}>Avg Accuracy</Text>
-                </View>
-              </TouchableOpacity>
-            </View>
-
-            {/* Bottom Progress Test CTA Banner */}
-            <TouchableOpacity activeOpacity={0.88} onPress={() => handleSelectModule('tests')}>
-              <LinearGradient
-                colors={['#eef2ff', '#e0e7ff', '#dbeafe']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.takeTestBanner}
-              >
-                <Text style={{ fontSize: 30 }}>🏆</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.takeTestTitle}>Take a Progress Test</Text>
-                  <Text style={styles.takeTestSub}>Know where you stand!</Text>
-                </View>
-                <View style={styles.takeTestBtn}>
-                  <Text style={styles.takeTestBtnText}>Start Test →</Text>
-                </View>
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* ─── LEVEL 2: SUBJECT SELECTION PAGE ─────────────────────────────────── */}
-        {view === 'subjects' && (
-          <View style={styles.pageSection}>
-            <View style={styles.sectionHeaderCol}>
-              <View style={styles.subHeaderBadge}>
-                <Text style={styles.subHeaderBadgeText}>
-                  {selectedModule === 'materials'
-                    ? 'STUDY MATERIALS'
-                    : selectedModule === 'tests'
-                      ? 'MOCK TESTS'
-                      : 'PREVIOUS YEAR PAPERS'}
-                </Text>
-              </View>
-              <Text style={styles.sectionHeading}>Select Subject</Text>
-              <Text style={styles.sectionSubHeading}>
-                Choose a subject to view all {selectedModule === 'materials' ? 'notes & PDFs' : selectedModule === 'tests' ? 'practice tests' : 'solved papers'}
-              </Text>
-            </View>
-
-            <View style={styles.subjectsGrid}>
-              {config.subjects.map((subj) => (
-                <TouchableOpacity
-                  key={subj.name}
-                  style={[styles.subjectTile, { borderColor: subj.bg }]}
-                  onPress={() => handleSelectSubject(subj.name)}
-                  activeOpacity={0.8}
-                >
-                  <View style={[styles.subjectIconBox, { backgroundColor: subj.bg }]}>
-                    <Text style={styles.subjectIcon}>{subj.icon}</Text>
-                  </View>
-                  <View style={styles.subjectDetails}>
-                    <Text style={styles.subjectName}>{subj.name}</Text>
-                    <Text style={styles.subjectSub}>
-                      {config.name} • {subj.name} syllabus
+            {/* ─── LEVEL 2: SUBJECT SELECTION PAGE ─────────────────────────────────── */}
+            {view === 'subjects' && (
+              <View style={styles.pageSection}>
+                <View style={styles.sectionHeaderCol}>
+                  <View style={styles.subHeaderBadge}>
+                    <Text style={styles.subHeaderBadgeText}>
+                      {selectedModule === 'materials'
+                        ? 'STUDY MATERIALS'
+                        : selectedModule === 'tests'
+                          ? 'MOCK TESTS'
+                          : 'PREVIOUS YEAR PAPERS'}
                     </Text>
                   </View>
-                  <View style={[styles.selectCircle, { backgroundColor: subj.color }]}>
-                    <Text style={styles.selectCircleArrow}>➔</Text>
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-        )}
-
-        {/* ─── LEVEL 3: INLINE SUBJECT FILTER + CONTENT PAGE ─────────────────── */}
-        {view === 'content' && (() => {
-          const isAll = !selectedSubject || selectedSubject === 'All';
-          const displayedMaterials = materials.filter(
-            (item) => isAll || !item.subject || item.subject.toLowerCase() === selectedSubject.toLowerCase()
-          );
-          const displayedTests = tests.filter((test) => {
-            if (String(test.testMode || '').toLowerCase() === 'live_proctored' && test.endTime) {
-              const endMs = new Date(test.endTime).getTime();
-              if (Number.isFinite(endMs) && nowMs > endMs) return false;
-            }
-            return isAll || !test.subject || test.subject.toLowerCase() === selectedSubject.toLowerCase();
-          });
-          const displayedPyqs = pyqs.filter(
-            (pyq) => isAll || !pyq.subject || pyq.subject.toLowerCase() === selectedSubject.toLowerCase()
-          );
-
-          return (
-            <View style={styles.pageSection}>
-              <View style={styles.contentHeaderBox}>
-                <View style={styles.contentBreadcrumbRow}>
-                  <Text style={styles.breadcrumbExam}>{config.name}</Text>
-                  <Text style={styles.breadcrumbSlash}>/</Text>
-                  <Text style={styles.breadcrumbModule}>
-                    {selectedModule === 'materials'
-                      ? 'Study Materials'
-                      : selectedModule === 'tests'
-                        ? 'Mock Tests'
-                        : 'PYQs'}
+                  <Text style={styles.sectionHeading}>Select Subject</Text>
+                  <Text style={styles.sectionSubHeading}>
+                    Choose a subject to view all {selectedModule === 'materials' ? 'notes & PDFs' : selectedModule === 'tests' ? 'practice tests' : 'solved papers'}
                   </Text>
                 </View>
 
-                {/* Top Row Inline Subject Filter Pills */}
-                {config.subjects.length > 0 && (
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 8, paddingVertical: 4 }}
-                  >
-                    {[{ name: 'All', icon: '✨' }, ...config.subjects].map((subj) => {
-                      const active = selectedSubject === subj.name;
-                      return (
-                        <TouchableOpacity
-                          key={subj.name}
-                          onPress={() => setSelectedSubject(subj.name)}
-                          activeOpacity={0.8}
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 5,
-                            paddingHorizontal: 14,
-                            paddingVertical: 8,
-                            borderRadius: 20,
-                            backgroundColor: active ? config.themeColor : '#ffffff',
-                            borderWidth: 1,
-                            borderColor: active ? config.themeColor : '#e2e8f0',
-                          }}
-                        >
-                          <Text style={{ fontSize: 13 }}>{subj.icon}</Text>
-                          <Text style={{ fontSize: 13, fontWeight: '800', color: active ? '#ffffff' : '#334155' }}>
-                            {subj.name}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </ScrollView>
-                )}
-
-                {!isSubscribed && !subscriptionDisabled && (
-                  <TouchableOpacity
-                    style={styles.unlockTopBanner}
-                    onPress={() => setView('plans')}
-                    activeOpacity={0.85}
-                  >
-                    <Text style={styles.unlockTopBannerIcon}>👑</Text>
-                    <View style={styles.unlockTopBannerTextCol}>
-                      <Text style={styles.unlockTopBannerTitle}>Unlock All Premium {selectedSubject} Notes</Text>
-                      <Text style={styles.unlockTopBannerSub}>Subscribe now to access all locked items</Text>
-                    </View>
-                    <Text style={styles.unlockTopBannerCta}>Plans ➔</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-
-              {/* 1. If Materials Module */}
-              {selectedModule === 'materials' && (
-                <View style={styles.itemsList}>
-                  {fetchingContent && displayedMaterials.length === 0 ? (
-                    <View style={styles.emptyCard}>
-                      <ActivityIndicator size="large" color={config.themeColor} />
-                      <Text style={[styles.emptyTitle, { marginTop: 12 }]}>Loading Study Materials...</Text>
-                      <Text style={styles.emptySub}>Fetching {config.name} notes &amp; PDFs</Text>
-                    </View>
-                  ) : displayedMaterials.length === 0 ? (
-                    <View style={styles.emptyCard}>
-                      <Text style={styles.emptyIcon}>📂</Text>
-                      <Text style={styles.emptyTitle}>No Materials Found</Text>
-                      <Text style={styles.emptySub}>
-                        Study materials for {config.name} {selectedSubject} will appear here once added by the admin.
-                      </Text>
-                    </View>
-                  ) : (
-                    displayedMaterials.map((item) => {
-                      const locked = isItemLocked(item);
-                      return (
-                        <View key={item.id} style={styles.contentCard}>
-                          <View style={styles.contentCardTop}>
-                            <View style={[styles.contentTypeIconBox, { overflow: 'hidden' }]}>
-                              {item.thumbnailUrl ? (
-                                <Image
-                                  source={{
-                                    uri: String(item.thumbnailUrl).startsWith('http')
-                                      ? item.thumbnailUrl
-                                      : `${API_BASE_URL}${String(item.thumbnailUrl).startsWith('/') ? '' : '/'}${item.thumbnailUrl}`,
-                                  }}
-                                  style={{ width: '100%', height: '100%' }}
-                                  resizeMode="cover"
-                                />
-                              ) : (
-                                <Text style={{ fontSize: 20 }}>📄</Text>
-                              )}
-                            </View>
-                            <View style={styles.contentCardTitleCol}>
-                              <Text style={styles.contentCardTitle}>{item.title}</Text>
-                              <Text style={styles.contentCardMeta}>
-                                {item.subject ? item.subject.toUpperCase() : selectedSubject} • {item.type?.toUpperCase() || 'PDF'}
-                              </Text>
-                            </View>
-
-                            {/* Status Badge */}
-                            <View
-                              style={[
-                                styles.itemStatusBadge,
-                                locked ? styles.statusBadgeLocked : styles.statusBadgeFree,
-                              ]}
-                            >
-                              <Text
-                                style={[
-                                  styles.itemStatusBadgeText,
-                                  locked ? styles.statusTextLocked : styles.statusTextFree,
-                                ]}
-                              >
-                                {locked ? '🔒 Locked' : '✓ Unlocked'}
-                              </Text>
-                            </View>
-                          </View>
-
-                          {!!item.description && (
-                            <Text style={styles.contentCardDesc}>{item.description}</Text>
-                          )}
-
-                          {/* Action Button */}
-                          {locked ? (
-                            !subscriptionDisabled ? (
-                              <TouchableOpacity
-                                style={styles.unlockItemBtn}
-                                onPress={() => setView('plans')}
-                                activeOpacity={0.85}
-                              >
-                                <Text style={styles.unlockItemBtnText}>🔒 Click to Unlock with Plan 💳</Text>
-                              </TouchableOpacity>
-                            ) : null
-                          ) : (
-                            <TouchableOpacity
-                              style={styles.viewPdfBtn}
-                              onPress={() => handleOpenPdf(item)}
-                              activeOpacity={0.85}
-                            >
-                              <Text style={styles.viewPdfBtnText}>View / Download PDF 📄</Text>
-                            </TouchableOpacity>
-                          )}
-                        </View>
-                      );
-                    })
-                  )}
-                </View>
-              )}
-
-              {/* 2. If Mock Tests Module */}
-              {selectedModule === 'tests' && (
-                <View style={styles.itemsList}>
-                  {fetchingContent && displayedTests.length === 0 ? (
-                    <View style={styles.emptyCard}>
-                      <ActivityIndicator size="large" color={config.themeColor} />
-                      <Text style={[styles.emptyTitle, { marginTop: 12 }]}>Loading Mock Tests...</Text>
-                      <Text style={styles.emptySub}>Fetching {config.name} practice tests</Text>
-                    </View>
-                  ) : displayedTests.length === 0 ? (
-                    <View style={styles.emptyCard}>
-                      <Text style={styles.emptyIcon}>📝</Text>
-                      <Text style={styles.emptyTitle}>No Mock Tests Found</Text>
-                      <Text style={styles.emptySub}>
-                        Tests for {config.name} {selectedSubject} will appear here once published.
-                      </Text>
-                    </View>
-                  ) : (
-                    displayedTests.map((test) => {
-                      const locked = isItemLocked(test);
-                      return (
-                        <View key={test.id} style={styles.contentCard}>
-                          <View style={styles.contentCardTop}>
-                            <View style={[styles.contentTypeIconBox, { backgroundColor: '#dcfce7' }]}>
-                              <Text style={{ fontSize: 20 }}>🎯</Text>
-                            </View>
-                            <View style={styles.contentCardTitleCol}>
-                              <Text style={styles.contentCardTitle}>{test.title}</Text>
-                              <Text style={styles.contentCardMeta}>
-                                {test.durationMinutes || 30} mins • {test.questionCount || 0} Questions • Total {test.totalMarks || 60} marks
-                              </Text>
-                            </View>
-
-                            {/* Status Badge */}
-                            <View
-                              style={[
-                                styles.itemStatusBadge,
-                                locked ? styles.statusBadgeLocked : styles.statusBadgeFree,
-                              ]}
-                            >
-                              <Text
-                                style={[
-                                  styles.itemStatusBadgeText,
-                                  locked ? styles.statusTextLocked : styles.statusTextFree,
-                                ]}
-                              >
-                                {locked ? '🔒 Locked' : '✓ Unlocked'}
-                              </Text>
-                            </View>
-                          </View>
-
-                          {locked ? (
-                            !subscriptionDisabled ? (
-                              <TouchableOpacity
-                                style={styles.unlockItemBtn}
-                                onPress={() => setView('plans')}
-                                activeOpacity={0.85}
-                              >
-                                <Text style={styles.unlockItemBtnText}>🔒 Click to Unlock Mock Test 💳</Text>
-                              </TouchableOpacity>
-                            ) : null
-                          ) : (
-                            <TouchableOpacity
-                              style={[styles.viewPdfBtn, { backgroundColor: config.themeColor }]}
-                              onPress={() => router.push(`/student/mock-test/${test.id}`)}
-                              activeOpacity={0.85}
-                            >
-                              <Text style={[styles.viewPdfBtnText, { color: '#ffffff' }]}>Start Mock Test 🚀</Text>
-                            </TouchableOpacity>
-                          )}
-                        </View>
-                      );
-                    })
-                  )}
-                </View>
-              )}
-
-              {/* 3. If PYQs Module */}
-              {selectedModule === 'pyqs' && (
-                <View style={styles.itemsList}>
-                  {fetchingContent && displayedPyqs.length === 0 ? (
-                    <View style={styles.emptyCard}>
-                      <ActivityIndicator size="large" color={config.themeColor} />
-                      <Text style={[styles.emptyTitle, { marginTop: 12 }]}>Loading Previous Year Papers...</Text>
-                      <Text style={styles.emptySub}>Fetching {config.name} past papers</Text>
-                    </View>
-                  ) : displayedPyqs.length === 0 ? (
-                    <View style={styles.emptyCard}>
-                      <Text style={styles.emptyIcon}>📑</Text>
-                      <Text style={styles.emptyTitle}>No PYQs Found</Text>
-                      <Text style={styles.emptySub}>
-                        Previous year question papers for {config.name} {selectedSubject} will be uploaded soon.
-                      </Text>
-                    </View>
-                  ) : (
-                    displayedPyqs.map((pyq) => {
-                      const locked = isItemLocked(pyq);
-                      return (
-                        <View key={pyq.id} style={styles.contentCard}>
-                          <View style={styles.contentCardTop}>
-                            <View style={[styles.contentTypeIconBox, { backgroundColor: '#ffedd5' }]}>
-                              <Text style={{ fontSize: 20 }}>📅</Text>
-                            </View>
-                            <View style={styles.contentCardTitleCol}>
-                              <Text style={styles.contentCardTitle}>{pyq.title}</Text>
-                              <Text style={styles.contentCardMeta}>
-                                Exam Year: {pyq.year || 'Past Paper'} • {selectedSubject}
-                              </Text>
-                            </View>
-
-                            <View
-                              style={[
-                                styles.itemStatusBadge,
-                                locked ? styles.statusBadgeLocked : styles.statusBadgeFree,
-                              ]}
-                            >
-                              <Text
-                                style={[
-                                  styles.itemStatusBadgeText,
-                                  locked ? styles.statusTextLocked : styles.statusTextFree,
-                                ]}
-                              >
-                                {locked ? '🔒 Locked' : '✓ Unlocked'}
-                              </Text>
-                            </View>
-                          </View>
-
-                          {locked ? (
-                            !subscriptionDisabled ? (
-                              <TouchableOpacity
-                                style={styles.unlockItemBtn}
-                                onPress={() => setView('plans')}
-                                activeOpacity={0.85}
-                              >
-                                <Text style={styles.unlockItemBtnText}>🔒 Click to Unlock Paper 💳</Text>
-                              </TouchableOpacity>
-                            ) : null
-                          ) : (
-                            <TouchableOpacity
-                              style={styles.viewPdfBtn}
-                              onPress={() => handleOpenPdf(pyq)}
-                              activeOpacity={0.85}
-                            >
-                              <Text style={styles.viewPdfBtnText}>View Question Paper 📄</Text>
-                            </TouchableOpacity>
-                          )}
-                        </View>
-                      );
-                    })
-                  )}
-                </View>
-              )}
-            </View>
-          );
-        })()}
-
-        {/* ─── LEVEL 3B: ACTIVITY / PACKAGE DETAIL PAGE ─────────────────────── */}
-        {view === 'activity' && selectedActivity && (() => {
-          const ourRs = Math.round(Number(selectedActivity.price_paise || 0) / 100);
-          const mrpRs = Math.round(Number(selectedActivity.original_price_paise || 0) / 100);
-          const isFreePkg = selectedActivity.access_type === 'free' || ourRs <= 0;
-          const pkgUnlocked = Boolean(selectedActivity.unlocked || isFreePkg);
-          const pkgBenefits = Array.isArray(selectedActivity.benefits) ? selectedActivity.benefits : [];
-          const pkgItems = Array.isArray(selectedActivity.items) ? selectedActivity.items : [];
-
-          return (
-            <View style={styles.pageSection}>
-              <LinearGradient
-                colors={config.gradient}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.bannerCard}
-              >
-                <View style={styles.bannerLeft}>
-                  <View style={styles.bannerPill}>
-                    <Text style={styles.bannerPillText}>
-                      {isFreePkg ? 'FREE PACKAGE' : pkgUnlocked ? '✓ UNLOCKED PACKAGE' : `${config.name} PACKAGE`}
-                    </Text>
-                  </View>
-                  <Text style={styles.bannerHeading}>{selectedActivity.title}</Text>
-                  {!!selectedActivity.subtitle && (
-                    <Text style={styles.bannerSubText}>{selectedActivity.subtitle}</Text>
-                  )}
-                </View>
-                <View style={styles.bannerRightIcon}>
-                  <Text style={styles.bannerEmoji}>🎯</Text>
-                </View>
-              </LinearGradient>
-
-              {/* Benefits Card */}
-              {pkgBenefits.length > 0 && (
-                <View style={styles.contentCard}>
-                  <Text style={styles.contentCardTitle}>✨ What You Will Get</Text>
-                  <View style={{ gap: 6 }}>
-                    {pkgBenefits.map((b, idx) => (
-                      <View key={idx} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-                        <Text style={{ color: '#059669', fontWeight: '900' }}>✓</Text>
-                        <Text style={{ flex: 1, fontSize: 13.5, color: '#334155', lineHeight: 19 }}>{b}</Text>
+                <View style={styles.subjectsGrid}>
+                  {config.subjects.map((subj) => (
+                    <TouchableOpacity
+                      key={subj.name}
+                      style={[styles.subjectTile, { borderColor: subj.bg }]}
+                      onPress={() => handleSelectSubject(subj.name)}
+                      activeOpacity={0.8}
+                    >
+                      <View style={[styles.subjectIconBox, { backgroundColor: subj.bg }]}>
+                        <Text style={styles.subjectIcon}>{subj.icon}</Text>
                       </View>
-                    ))}
-                  </View>
-                </View>
-              )}
-
-              {/* Pricing & Unlock Card (Only if Paid/Partial and not yet unlocked) */}
-              {!pkgUnlocked && !isFreePkg && (
-                <View style={[styles.contentCard, { borderColor: '#10b981', borderWidth: 1.5 }]}>
-                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-                    {mrpRs > ourRs && (
-                      <Text style={{ fontSize: 16, fontWeight: '700', color: '#94a3b8', textDecorationLine: 'line-through' }}>
-                        ₹{mrpRs}
-                      </Text>
-                    )}
-                    <Text style={{ fontSize: 28, fontWeight: '900', color: '#059669' }}>₹{ourRs}</Text>
-                    <Text style={{ fontSize: 12, color: '#64748b', fontWeight: '600' }}>
-                      /{selectedActivity.duration_days || 365} days
-                    </Text>
-                  </View>
-                  <TouchableOpacity
-                    style={[styles.viewPdfBtn, { backgroundColor: '#059669' }]}
-                    onPress={() =>
-                      handleSubscribe({
-                        id: selectedActivity.id,
-                        code: selectedActivity.code || `activity_${selectedActivity.id}`,
-                        name: selectedActivity.title,
-                        price_paise: selectedActivity.price_paise,
-                      })
-                    }
-                    disabled={payingPlanId === (selectedActivity.code || `activity_${selectedActivity.id}`)}
-                    activeOpacity={0.85}
-                  >
-                    <Text style={styles.viewPdfBtnText}>
-                      {payingPlanId === (selectedActivity.code || `activity_${selectedActivity.id}`)
-                        ? 'Opening Payment...'
-                        : `💳 Unlock ${selectedActivity.title} Now`}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              )}
-
-              {/* Included Package Items */}
-              <View style={styles.sectionHeaderCol}>
-                <Text style={styles.sectionHeading}>📦 Included Content ({pkgItems.length})</Text>
-              </View>
-
-              <View style={styles.itemsList}>
-                {pkgItems.map((it, idx) => {
-                  const itemUnlocked = Boolean(it.isFree || pkgUnlocked);
-                  const iconMap = { materials: '📄', pyqs: '📑', tests: '📝', videos: '🎥' };
-                  return (
-                    <View key={`${it.itemType}_${it.itemId}_${idx}`} style={styles.contentCard}>
-                      <View style={styles.contentCardTop}>
-                        <View style={styles.contentTypeIconBox}>
-                          <Text style={{ fontSize: 20 }}>{iconMap[it.itemType] || '📚'}</Text>
-                        </View>
-                        <View style={styles.contentCardTitleCol}>
-                          <Text style={styles.contentCardTitle}>{it.title}</Text>
-                          <Text style={styles.contentCardMeta}>
-                            {String(it.itemType || '').toUpperCase()} • {it.subject || 'General'}
-                          </Text>
-                        </View>
-                        <View style={[styles.itemStatusBadge, itemUnlocked ? styles.statusBadgeFree : styles.statusBadgeLocked]}>
-                          <Text style={[styles.itemStatusBadgeText, itemUnlocked ? styles.statusTextFree : styles.statusTextLocked]}>
-                            {it.isFree ? 'FREE' : itemUnlocked ? '✓ Unlocked' : '🔒 Locked'}
-                          </Text>
-                        </View>
+                      <View style={styles.subjectDetails}>
+                        <Text style={styles.subjectName}>{subj.name}</Text>
+                        <Text style={styles.subjectSub}>
+                          {config.name} • {subj.name} syllabus
+                        </Text>
                       </View>
-
-                      {itemUnlocked ? (
-                        <TouchableOpacity
-                          style={styles.viewPdfBtn}
-                          onPress={() => {
-                            if (it.pdfUrl) {
-                              const targetUrl = it.pdfUrl.startsWith('http') ? it.pdfUrl : `${API_BASE_URL}${it.pdfUrl}`;
-                              WebBrowser.openBrowserAsync(targetUrl).catch(() => {});
-                              return;
-                            }
-                            if (it.youtubeUrl) {
-                              const yt = it.youtubeUrl.startsWith('http') ? it.youtubeUrl : `https://www.youtube.com/watch?v=${it.youtubeUrl}`;
-                              WebBrowser.openBrowserAsync(yt).catch(() => {});
-                              return;
-                            }
-                            if (it.itemType === 'tests') {
-                              handleStartTest({ id: it.itemId, uniqueId: examId === 'agri' ? String(it.itemId) : `${examId}_${it.itemId}` });
-                            } else if (it.itemType === 'videos') {
-                              router.push(`/student/videos?exam=${examId}`);
-                            } else if (it.itemType === 'pyqs') {
-                              const found = pyqs.find((p) => Number(p.id) === Number(it.itemId));
-                              if (found) handleOpenPdf(found);
-                              else handleSelectModule('pyqs');
-                            } else {
-                              const found = materials.find((m) => Number(m.id) === Number(it.itemId));
-                              if (found) handleOpenPdf(found);
-                              else handleSelectModule('materials');
-                            }
-                          }}
-                          activeOpacity={0.85}
-                        >
-                          <Text style={styles.viewPdfBtnText}>
-                            {it.itemType === 'tests' ? 'Start Mock Test →' : it.itemType === 'videos' ? 'Watch Video 🎥' : 'Open Content 📄'}
-                          </Text>
-                        </TouchableOpacity>
-                      ) : (
-                        <TouchableOpacity
-                          style={styles.unlockItemBtn}
-                          onPress={() =>
-                            handleSubscribe({
-                              id: selectedActivity.id,
-                              code: selectedActivity.code || `activity_${selectedActivity.id}`,
-                              name: selectedActivity.title,
-                              price_paise: selectedActivity.price_paise,
-                            })
-                          }
-                          activeOpacity={0.85}
-                        >
-                          <Text style={styles.unlockItemBtnText}>🔒 Unlock Package to Access 💳</Text>
-                        </TouchableOpacity>
-                      )}
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-          );
-        })()}
-
-        {/* ─── LEVEL 4: EXAM SUBSCRIPTION PLANS PAGE ──────────────────────────── */}
-        {view === 'plans' && !subscriptionDisabled && (
-          <View style={styles.pageSection}>
-            {justActivated && (
-              <View style={styles.activePlanBannerCard}>
-                <View style={styles.activePlanBannerRow}>
-                  <View style={styles.activePlanBannerIconBox}>
-                    <Text style={styles.activePlanBannerEmoji}>🎉</Text>
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.activePlanBannerTitle}>{config.name} Plan Activated!</Text>
-                    <Text style={styles.activePlanBannerSub}>
-                      Your plan is active! Your selected study materials, mock tests, and previous year question papers are unlocked.
-                    </Text>
-                  </View>
+                      <View style={[styles.selectCircle, { backgroundColor: subj.color }]}>
+                        <Text style={styles.selectCircleArrow}>➔</Text>
+                      </View>
+                    </TouchableOpacity>
+                  ))}
                 </View>
-                <TouchableOpacity
-                  style={[styles.activePlanBannerBtn, { backgroundColor: config.themeColor }]}
-                  onPress={() => {
-                    setJustActivated(false);
-                    setView('modules');
-                  }}
-                  activeOpacity={0.85}
-                >
-                  <Text style={styles.activePlanBannerBtnText}>Access Unlocked Materials ➔</Text>
-                </TouchableOpacity>
               </View>
             )}
 
-            <View style={styles.sectionHeaderCol}>
-              <Text style={styles.sectionHeading}>{config.name} Subscription Plans</Text>
-              <Text style={styles.sectionSubHeading}>
-                Select an official plan to unlock subjects, tests and premium materials for {config.fullName}
-              </Text>
-            </View>
+            {/* ─── LEVEL 3: INLINE SUBJECT FILTER + CONTENT PAGE ─────────────────── */}
+            {view === 'content' && (() => {
+              const isAll = !selectedSubject || selectedSubject === 'All';
+              const displayedMaterials = materials.filter(
+                (item) => isAll || !item.subject || item.subject.toLowerCase() === selectedSubject.toLowerCase()
+              );
+              const displayedTests = tests.filter((test) => {
+                if (String(test.testMode || '').toLowerCase() === 'live_proctored' && test.endTime) {
+                  const endMs = new Date(test.endTime).getTime();
+                  if (Number.isFinite(endMs) && nowMs > endMs) return false;
+                }
+                return isAll || !test.subject || test.subject.toLowerCase() === selectedSubject.toLowerCase();
+              });
+              const displayedPyqs = pyqs.filter(
+                (pyq) => isAll || !pyq.subject || pyq.subject.toLowerCase() === selectedSubject.toLowerCase()
+              );
 
-            <PlansCarouselSection
-              plans={plans}
-              examName={config.name}
-              themeColor={config.themeColor}
-              payingPlanId={payingPlanId}
-              isPlanActiveFn={(plan) =>
-                Boolean(
-                  plan.isActive ||
-                  activePlanCodes.some((c) => String(c).toLowerCase() === String(plan.code || '').toLowerCase()) ||
-                  activePlanCodes.some((c) => String(c) === String(plan.id)) ||
-                  (activePlanCode && String(plan.code || '').toLowerCase() === String(activePlanCode).toLowerCase()) ||
-                  (isSubscribed && plans.length === 1)
-                )
-              }
-              onSelectPlan={(plan, couponCode) => handleSubscribe(plan, couponCode)}
-              onAccessUnlocked={() => setView('modules')}
-              onViewAllPlans={() => router.push(`/student/all-plans?exam=${examId}`)}
-            />
-          </View>
-        )}
-        </>
+              return (
+                <View style={styles.pageSection}>
+                  <View style={styles.contentHeaderBox}>
+                    <View style={styles.contentBreadcrumbRow}>
+                      <Text style={styles.breadcrumbExam}>{config.name}</Text>
+                      <Text style={styles.breadcrumbSlash}>/</Text>
+                      <Text style={styles.breadcrumbModule}>
+                        {selectedModule === 'materials'
+                          ? 'Study Materials'
+                          : selectedModule === 'tests'
+                            ? 'Mock Tests'
+                            : 'PYQs'}
+                      </Text>
+                    </View>
+
+                    {/* Top Row Inline Subject Filter Pills */}
+                    {config.subjects.length > 0 && (
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={{ gap: 8, paddingVertical: 4 }}
+                      >
+                        {[{ name: 'All', icon: '✨' }, ...config.subjects].map((subj) => {
+                          const active = selectedSubject === subj.name;
+                          return (
+                            <TouchableOpacity
+                              key={subj.name}
+                              onPress={() => setSelectedSubject(subj.name)}
+                              activeOpacity={0.8}
+                              style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 5,
+                                paddingHorizontal: 14,
+                                paddingVertical: 8,
+                                borderRadius: 20,
+                                backgroundColor: active ? config.themeColor : '#ffffff',
+                                borderWidth: 1,
+                                borderColor: active ? config.themeColor : '#e2e8f0',
+                              }}
+                            >
+                              <Text style={{ fontSize: 13 }}>{subj.icon}</Text>
+                              <Text style={{ fontSize: 13, fontWeight: '800', color: active ? '#ffffff' : '#334155' }}>
+                                {subj.name}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </ScrollView>
+                    )}
+
+                    {!isSubscribed && !subscriptionDisabled && (
+                      <TouchableOpacity
+                        style={styles.unlockTopBanner}
+                        onPress={() => setView('plans')}
+                        activeOpacity={0.85}
+                      >
+                        <Text style={styles.unlockTopBannerIcon}>👑</Text>
+                        <View style={styles.unlockTopBannerTextCol}>
+                          <Text style={styles.unlockTopBannerTitle}>Unlock All Premium {selectedSubject} Notes</Text>
+                          <Text style={styles.unlockTopBannerSub}>Subscribe now to access all locked items</Text>
+                        </View>
+                        <Text style={styles.unlockTopBannerCta}>Plans ➔</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+
+                  {/* 1. If Materials Module */}
+                  {selectedModule === 'materials' && (
+                    <View style={styles.itemsList}>
+                      {fetchingContent && displayedMaterials.length === 0 ? (
+                        <View style={styles.emptyCard}>
+                          <ActivityIndicator size="large" color={config.themeColor} />
+                          <Text style={[styles.emptyTitle, { marginTop: 12 }]}>Loading Study Materials...</Text>
+                          <Text style={styles.emptySub}>Fetching {config.name} notes &amp; PDFs</Text>
+                        </View>
+                      ) : displayedMaterials.length === 0 ? (
+                        <View style={styles.emptyCard}>
+                          <Text style={styles.emptyIcon}>📂</Text>
+                          <Text style={styles.emptyTitle}>No Materials Found</Text>
+                          <Text style={styles.emptySub}>
+                            Study materials for {config.name} {selectedSubject} will appear here once added by the admin.
+                          </Text>
+                        </View>
+                      ) : (
+                        displayedMaterials.map((item) => {
+                          const locked = isItemLocked(item);
+                          return (
+                            <View key={item.id} style={styles.contentCard}>
+                              {!!item.thumbnailUrl && (
+                                <Image
+                                  source={{
+                                    uri:
+                                      String(item.thumbnailUrl).startsWith('http') || String(item.thumbnailUrl).startsWith('data:')
+                                        ? item.thumbnailUrl
+                                        : `${API_BASE_URL}${String(item.thumbnailUrl).startsWith('/') ? '' : '/'}${item.thumbnailUrl}`,
+                                  }}
+                                  style={{
+                                    width: '100%',
+                                    height: 170,
+                                    borderRadius: 12,
+                                    marginBottom: 12,
+                                    backgroundColor: '#f1f5f9',
+                                  }}
+                                  resizeMode="cover"
+                                />
+                              )}
+                              <View style={styles.contentCardTop}>
+                                <View style={styles.contentTypeIconBox}>
+                                  <Text style={{ fontSize: 20 }}>📄</Text>
+                                </View>
+                                <View style={styles.contentCardTitleCol}>
+                                  <Text style={styles.contentCardTitle}>{item.title}</Text>
+                                  <Text style={styles.contentCardMeta}>
+                                    {item.subject ? item.subject.toUpperCase() : selectedSubject} • {item.type?.toUpperCase() || 'PDF'}
+                                  </Text>
+                                </View>
+
+                                {/* Status Badge */}
+                                <View
+                                  style={[
+                                    styles.itemStatusBadge,
+                                    locked ? styles.statusBadgeLocked : styles.statusBadgeFree,
+                                  ]}
+                                >
+                                  <Text
+                                    style={[
+                                      styles.itemStatusBadgeText,
+                                      locked ? styles.statusTextLocked : styles.statusTextFree,
+                                    ]}
+                                  >
+                                    {locked ? '🔒 Locked' : '✓ Unlocked'}
+                                  </Text>
+                                </View>
+                              </View>
+
+                              {!!item.description && (
+                                <Text style={styles.contentCardDesc}>{item.description}</Text>
+                              )}
+
+                              {/* Action Button */}
+                              {locked ? (
+                                !subscriptionDisabled ? (
+                                  <TouchableOpacity
+                                    style={styles.unlockItemBtn}
+                                    onPress={() => setView('plans')}
+                                    activeOpacity={0.85}
+                                  >
+                                    <Text style={styles.unlockItemBtnText}>🔒 Click to Unlock with Plan 💳</Text>
+                                  </TouchableOpacity>
+                                ) : null
+                              ) : (
+                                <TouchableOpacity
+                                  style={styles.viewPdfBtn}
+                                  onPress={() => handleOpenPdf(item)}
+                                  activeOpacity={0.85}
+                                >
+                                  <Text style={styles.viewPdfBtnText}>View / Download PDF 📄</Text>
+                                </TouchableOpacity>
+                              )}
+                            </View>
+                          );
+                        })
+                      )}
+                    </View>
+                  )}
+
+                  {/* 2. If Mock Tests Module */}
+                  {selectedModule === 'tests' && (
+                    <View style={styles.itemsList}>
+                      {fetchingContent && displayedTests.length === 0 ? (
+                        <View style={styles.emptyCard}>
+                          <ActivityIndicator size="large" color={config.themeColor} />
+                          <Text style={[styles.emptyTitle, { marginTop: 12 }]}>Loading Mock Tests...</Text>
+                          <Text style={styles.emptySub}>Fetching {config.name} practice tests</Text>
+                        </View>
+                      ) : displayedTests.length === 0 ? (
+                        <View style={styles.emptyCard}>
+                          <Text style={styles.emptyIcon}>📝</Text>
+                          <Text style={styles.emptyTitle}>No Mock Tests Found</Text>
+                          <Text style={styles.emptySub}>
+                            Tests for {config.name} {selectedSubject} will appear here once published.
+                          </Text>
+                        </View>
+                      ) : (
+                        displayedTests.map((test) => {
+                          const locked = isItemLocked(test);
+                          return (
+                            <View key={test.id} style={styles.contentCard}>
+                              <View style={styles.contentCardTop}>
+                                <View style={[styles.contentTypeIconBox, { backgroundColor: '#dcfce7' }]}>
+                                  <Text style={{ fontSize: 20 }}>🎯</Text>
+                                </View>
+                                <View style={styles.contentCardTitleCol}>
+                                  <Text style={styles.contentCardTitle}>{test.title}</Text>
+                                  <Text style={styles.contentCardMeta}>
+                                    {test.durationMinutes || 30} mins • {test.questionCount || 0} Questions • Total {test.totalMarks || 60} marks
+                                  </Text>
+                                </View>
+
+                                {/* Status Badge */}
+                                <View
+                                  style={[
+                                    styles.itemStatusBadge,
+                                    locked ? styles.statusBadgeLocked : styles.statusBadgeFree,
+                                  ]}
+                                >
+                                  <Text
+                                    style={[
+                                      styles.itemStatusBadgeText,
+                                      locked ? styles.statusTextLocked : styles.statusTextFree,
+                                    ]}
+                                  >
+                                    {locked ? '🔒 Locked' : '✓ Unlocked'}
+                                  </Text>
+                                </View>
+                              </View>
+
+                              {locked ? (
+                                !subscriptionDisabled ? (
+                                  <TouchableOpacity
+                                    style={styles.unlockItemBtn}
+                                    onPress={() => setView('plans')}
+                                    activeOpacity={0.85}
+                                  >
+                                    <Text style={styles.unlockItemBtnText}>🔒 Click to Unlock Mock Test 💳</Text>
+                                  </TouchableOpacity>
+                                ) : null
+                              ) : (
+                                <TouchableOpacity
+                                  style={[styles.viewPdfBtn, { backgroundColor: config.themeColor }]}
+                                  onPress={() => router.push(`/student/mock-test/${test.id}`)}
+                                  activeOpacity={0.85}
+                                >
+                                  <Text style={[styles.viewPdfBtnText, { color: '#ffffff' }]}>Start Mock Test 🚀</Text>
+                                </TouchableOpacity>
+                              )}
+                            </View>
+                          );
+                        })
+                      )}
+                    </View>
+                  )}
+
+                  {/* 3. If PYQs Module */}
+                  {selectedModule === 'pyqs' && (
+                    <View style={styles.itemsList}>
+                      {fetchingContent && displayedPyqs.length === 0 ? (
+                        <View style={styles.emptyCard}>
+                          <ActivityIndicator size="large" color={config.themeColor} />
+                          <Text style={[styles.emptyTitle, { marginTop: 12 }]}>Loading Previous Year Papers...</Text>
+                          <Text style={styles.emptySub}>Fetching {config.name} past papers</Text>
+                        </View>
+                      ) : displayedPyqs.length === 0 ? (
+                        <View style={styles.emptyCard}>
+                          <Text style={styles.emptyIcon}>📑</Text>
+                          <Text style={styles.emptyTitle}>No PYQs Found</Text>
+                          <Text style={styles.emptySub}>
+                            Previous year question papers for {config.name} {selectedSubject} will be uploaded soon.
+                          </Text>
+                        </View>
+                      ) : (
+                        displayedPyqs.map((pyq) => {
+                          const locked = isItemLocked(pyq);
+                          return (
+                            <View key={pyq.id} style={styles.contentCard}>
+                              <View style={styles.contentCardTop}>
+                                <View style={[styles.contentTypeIconBox, { backgroundColor: '#ffedd5' }]}>
+                                  <Text style={{ fontSize: 20 }}>📅</Text>
+                                </View>
+                                <View style={styles.contentCardTitleCol}>
+                                  <Text style={styles.contentCardTitle}>{pyq.title}</Text>
+                                  <Text style={styles.contentCardMeta}>
+                                    Exam Year: {pyq.year || 'Past Paper'} • {selectedSubject}
+                                  </Text>
+                                </View>
+
+                                <View
+                                  style={[
+                                    styles.itemStatusBadge,
+                                    locked ? styles.statusBadgeLocked : styles.statusBadgeFree,
+                                  ]}
+                                >
+                                  <Text
+                                    style={[
+                                      styles.itemStatusBadgeText,
+                                      locked ? styles.statusTextLocked : styles.statusTextFree,
+                                    ]}
+                                  >
+                                    {locked ? '🔒 Locked' : '✓ Unlocked'}
+                                  </Text>
+                                </View>
+                              </View>
+
+                              {locked ? (
+                                !subscriptionDisabled ? (
+                                  <TouchableOpacity
+                                    style={styles.unlockItemBtn}
+                                    onPress={() => setView('plans')}
+                                    activeOpacity={0.85}
+                                  >
+                                    <Text style={styles.unlockItemBtnText}>🔒 Click to Unlock Paper 💳</Text>
+                                  </TouchableOpacity>
+                                ) : null
+                              ) : (
+                                <TouchableOpacity
+                                  style={styles.viewPdfBtn}
+                                  onPress={() => handleOpenPdf(pyq)}
+                                  activeOpacity={0.85}
+                                >
+                                  <Text style={styles.viewPdfBtnText}>View Question Paper 📄</Text>
+                                </TouchableOpacity>
+                              )}
+                            </View>
+                          );
+                        })
+                      )}
+                    </View>
+                  )}
+                </View>
+              );
+            })()}
+
+            {/* ─── LEVEL 3B: ACTIVITY / PACKAGE DETAIL PAGE ─────────────────────── */}
+            {view === 'activity' && selectedActivity && (() => {
+              const ourRs = Math.round(Number(selectedActivity.price_paise || 0) / 100);
+              const mrpRs = Math.round(Number(selectedActivity.original_price_paise || 0) / 100);
+              const isFreePkg = selectedActivity.access_type === 'free' || ourRs <= 0;
+              const pkgUnlocked = Boolean(selectedActivity.unlocked || isFreePkg);
+              const pkgBenefits = Array.isArray(selectedActivity.benefits) ? selectedActivity.benefits : [];
+              const pkgItems = Array.isArray(selectedActivity.items) ? selectedActivity.items : [];
+
+              return (
+                <View style={styles.pageSection}>
+                  <LinearGradient
+                    colors={config.gradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.bannerCard}
+                  >
+                    <View style={styles.bannerLeft}>
+                      <View style={styles.bannerPill}>
+                        <Text style={styles.bannerPillText}>
+                          {isFreePkg ? 'FREE PACKAGE' : pkgUnlocked ? '✓ UNLOCKED PACKAGE' : `${config.name} PACKAGE`}
+                        </Text>
+                      </View>
+                      <Text style={styles.bannerHeading}>{selectedActivity.title}</Text>
+                      {!!selectedActivity.subtitle && (
+                        <Text style={styles.bannerSubText}>{selectedActivity.subtitle}</Text>
+                      )}
+                    </View>
+                    <View style={styles.bannerRightIcon}>
+                      <Text style={styles.bannerEmoji}>🎯</Text>
+                    </View>
+                  </LinearGradient>
+
+                  {/* Benefits Card */}
+                  {pkgBenefits.length > 0 && (
+                    <View style={styles.contentCard}>
+                      <Text style={styles.contentCardTitle}>✨ What You Will Get</Text>
+                      <View style={{ gap: 6 }}>
+                        {pkgBenefits.map((b, idx) => (
+                          <View key={idx} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+                            <Text style={{ color: '#059669', fontWeight: '900' }}>✓</Text>
+                            <Text style={{ flex: 1, fontSize: 13.5, color: '#334155', lineHeight: 19 }}>{b}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  )}
+
+                  {/* Pricing & Unlock Card (Only if Paid/Partial and not yet unlocked) */}
+                  {!pkgUnlocked && !isFreePkg && (
+                    <View style={[styles.contentCard, { borderColor: '#10b981', borderWidth: 1.5 }]}>
+                      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                        {mrpRs > ourRs && (
+                          <Text style={{ fontSize: 16, fontWeight: '700', color: '#94a3b8', textDecorationLine: 'line-through' }}>
+                            ₹{mrpRs}
+                          </Text>
+                        )}
+                        <Text style={{ fontSize: 28, fontWeight: '900', color: '#059669' }}>₹{ourRs}</Text>
+                        <Text style={{ fontSize: 12, color: '#64748b', fontWeight: '600' }}>
+                          /{selectedActivity.duration_days || 365} days
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        style={[styles.viewPdfBtn, { backgroundColor: '#059669' }]}
+                        onPress={() =>
+                          handleSubscribe({
+                            id: selectedActivity.id,
+                            code: selectedActivity.code || `activity_${selectedActivity.id}`,
+                            name: selectedActivity.title,
+                            price_paise: selectedActivity.price_paise,
+                          })
+                        }
+                        disabled={payingPlanId === (selectedActivity.code || `activity_${selectedActivity.id}`)}
+                        activeOpacity={0.85}
+                      >
+                        <Text style={styles.viewPdfBtnText}>
+                          {payingPlanId === (selectedActivity.code || `activity_${selectedActivity.id}`)
+                            ? 'Opening Payment...'
+                            : `💳 Unlock ${selectedActivity.title} Now`}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+
+                  {/* Included Package Items */}
+                  <View style={styles.sectionHeaderCol}>
+                    <Text style={styles.sectionHeading}>📦 Included Content ({pkgItems.length})</Text>
+                  </View>
+
+                  <View style={styles.itemsList}>
+                    {pkgItems.map((it, idx) => {
+                      const itemUnlocked = Boolean(it.isFree || pkgUnlocked);
+                      const iconMap = { materials: '📄', pyqs: '📑', tests: '📝', videos: '🎥' };
+                      return (
+                        <View key={`${it.itemType}_${it.itemId}_${idx}`} style={styles.contentCard}>
+                          <View style={styles.contentCardTop}>
+                            <View style={styles.contentTypeIconBox}>
+                              <Text style={{ fontSize: 20 }}>{iconMap[it.itemType] || '📚'}</Text>
+                            </View>
+                            <View style={styles.contentCardTitleCol}>
+                              <Text style={styles.contentCardTitle}>{it.title}</Text>
+                              <Text style={styles.contentCardMeta}>
+                                {String(it.itemType || '').toUpperCase()} • {it.subject || 'General'}
+                              </Text>
+                            </View>
+                            <View style={[styles.itemStatusBadge, itemUnlocked ? styles.statusBadgeFree : styles.statusBadgeLocked]}>
+                              <Text style={[styles.itemStatusBadgeText, itemUnlocked ? styles.statusTextFree : styles.statusTextLocked]}>
+                                {it.isFree ? 'FREE' : itemUnlocked ? '✓ Unlocked' : '🔒 Locked'}
+                              </Text>
+                            </View>
+                          </View>
+
+                          {itemUnlocked ? (
+                            <TouchableOpacity
+                              style={styles.viewPdfBtn}
+                              onPress={() => {
+                                if (it.pdfUrl) {
+                                  const targetUrl = it.pdfUrl.startsWith('http') ? it.pdfUrl : `${API_BASE_URL}${it.pdfUrl}`;
+                                  WebBrowser.openBrowserAsync(targetUrl).catch(() => { });
+                                  return;
+                                }
+                                if (it.youtubeUrl) {
+                                  const yt = it.youtubeUrl.startsWith('http') ? it.youtubeUrl : `https://www.youtube.com/watch?v=${it.youtubeUrl}`;
+                                  WebBrowser.openBrowserAsync(yt).catch(() => { });
+                                  return;
+                                }
+                                if (it.itemType === 'tests') {
+                                  handleStartTest({ id: it.itemId, uniqueId: examId === 'agri' ? String(it.itemId) : `${examId}_${it.itemId}` });
+                                } else if (it.itemType === 'videos') {
+                                  router.push(`/student/videos?exam=${examId}`);
+                                } else if (it.itemType === 'pyqs') {
+                                  const found = pyqs.find((p) => Number(p.id) === Number(it.itemId));
+                                  if (found) handleOpenPdf(found);
+                                  else handleSelectModule('pyqs');
+                                } else {
+                                  const found = materials.find((m) => Number(m.id) === Number(it.itemId));
+                                  if (found) handleOpenPdf(found);
+                                  else handleSelectModule('materials');
+                                }
+                              }}
+                              activeOpacity={0.85}
+                            >
+                              <Text style={styles.viewPdfBtnText}>
+                                {it.itemType === 'tests' ? 'Start Mock Test →' : it.itemType === 'videos' ? 'Watch Video 🎥' : 'Open Content 📄'}
+                              </Text>
+                            </TouchableOpacity>
+                          ) : (
+                            <TouchableOpacity
+                              style={styles.unlockItemBtn}
+                              onPress={() =>
+                                handleSubscribe({
+                                  id: selectedActivity.id,
+                                  code: selectedActivity.code || `activity_${selectedActivity.id}`,
+                                  name: selectedActivity.title,
+                                  price_paise: selectedActivity.price_paise,
+                                })
+                              }
+                              activeOpacity={0.85}
+                            >
+                              <Text style={styles.unlockItemBtnText}>🔒 Unlock Package to Access 💳</Text>
+                            </TouchableOpacity>
+                          )}
+                        </View>
+                      );
+                    })}
+                  </View>
+                </View>
+              );
+            })()}
+
+            {/* ─── LEVEL 4: EXAM SUBSCRIPTION PLANS PAGE ──────────────────────────── */}
+            {view === 'plans' && !subscriptionDisabled && (
+              <View style={styles.pageSection}>
+                {justActivated && (
+                  <View style={styles.activePlanBannerCard}>
+                    <View style={styles.activePlanBannerRow}>
+                      <View style={styles.activePlanBannerIconBox}>
+                        <Text style={styles.activePlanBannerEmoji}>🎉</Text>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.activePlanBannerTitle}>{config.name} Plan Activated!</Text>
+                        <Text style={styles.activePlanBannerSub}>
+                          Your plan is active! Your selected study materials, mock tests, and previous year question papers are unlocked.
+                        </Text>
+                      </View>
+                    </View>
+                    <TouchableOpacity
+                      style={[styles.activePlanBannerBtn, { backgroundColor: config.themeColor }]}
+                      onPress={() => {
+                        setJustActivated(false);
+                        setView('modules');
+                      }}
+                      activeOpacity={0.85}
+                    >
+                      <Text style={styles.activePlanBannerBtnText}>Access Unlocked Materials ➔</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+
+                <View style={styles.sectionHeaderCol}>
+                  <Text style={styles.sectionHeading}>{config.name} Subscription Plans</Text>
+                  <Text style={styles.sectionSubHeading}>
+                    Select an official plan to unlock subjects, tests and premium materials for {config.fullName}
+                  </Text>
+                </View>
+
+                <PlansCarouselSection
+                  plans={plans}
+                  examName={config.name}
+                  themeColor={config.themeColor}
+                  payingPlanId={payingPlanId}
+                  isPlanActiveFn={(plan) =>
+                    Boolean(
+                      plan.isActive ||
+                      activePlanCodes.some((c) => String(c).toLowerCase() === String(plan.code || '').toLowerCase()) ||
+                      activePlanCodes.some((c) => String(c) === String(plan.id)) ||
+                      (activePlanCode && String(plan.code || '').toLowerCase() === String(activePlanCode).toLowerCase()) ||
+                      (isSubscribed && plans.length === 1)
+                    )
+                  }
+                  onSelectPlan={(plan, couponCode) => handleSubscribe(plan, couponCode)}
+                  onAccessUnlocked={() => setView('modules')}
+                  onViewAllPlans={() => router.push(`/student/all-plans?exam=${examId}`)}
+                />
+              </View>
+            )}
+          </>
         )}
       </ScrollView>
     </SafeAreaView>
