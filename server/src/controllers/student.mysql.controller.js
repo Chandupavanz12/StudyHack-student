@@ -53,6 +53,10 @@ function getCached(key, ttlMs) {
 }
 
 function setCached(key, value) {
+  if (_ttlCache.size >= 1500) {
+    const oldest = _ttlCache.keys().next().value;
+    if (oldest !== undefined) _ttlCache.delete(oldest);
+  }
   _ttlCache.set(key, { ts: Date.now(), value });
   return value;
 }

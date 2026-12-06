@@ -4,6 +4,7 @@ import fs from 'fs';
 import mongoose from 'mongoose';
 import morgan from 'morgan';
 import path from 'path';
+import zlib from 'node:zlib';
 
 import { razorpayWebhook } from './controllers/student.mysql.controller.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -15,6 +16,32 @@ import { studentRouter } from './routes/student.routes.js';
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+
+  // Lightweight gzip compression for JSON/text responses > 1KB (cuts mobile bandwidth by ~75%)
+  app.use((req, res, next) => {
+    const acceptEnc = String(req.headers['accept-encoding'] || '');
+    if (!acceptEnc.includes('gzip') || req.path.includes('/file') || req.path.includes('/stream')) {
+      return next();
+    }
+    const origJson = res.json.bind(res);
+    res.json = (body) => {
+      try {
+        const raw = JSON.stringify(body);
+        if (raw && raw.length > 1024 && !res.headersSent) {
+          const gz = zlib.gzipSync(raw);
+          res.setHeader('Content-Encoding', 'gzip');
+          res.setHeader('Vary', 'Accept-Encoding');
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.setHeader('Content-Length', gz.length);
+          return res.send(gz);
+        }
+      } catch (_) {}
+      return origJson(body);
+    };
+    return next();
+  });
 
   const uploadRoot = path.resolve(process.env.UPLOAD_ROOT || process.cwd());
   const publicUploadsDir = path.join(uploadRoot, 'uploads');

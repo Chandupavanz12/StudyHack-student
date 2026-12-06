@@ -1,4 +1,10 @@
 import { CounsellingNotification, Deadline, ExpoPushToken } from '../models/counseling.js';
+import { createCoalescedCache } from '../utils/cache.js';
+
+const _keaCache = createCoalescedCache(100);
+export function clearKeaNotificationsCache() {
+    _keaCache.clear();
+}
 
 export async function getNotifications(req, res, next) {
     try {
@@ -7,21 +13,25 @@ export async function getNotifications(req, res, next) {
         if (category) filter.category = category;
         if (type) filter.notificationType = type;
 
-        let notifications = await CounsellingNotification.find(filter)
-            .sort({ uploadDate: -1, created_at: -1 })
-            .limit(200)
-            .lean();
+        const cacheKey = `kea:${category || 'all'}:${type || 'all'}`;
+        const notifications = await _keaCache.getOrSet(cacheKey, 15000, async () => {
+            let list = await CounsellingNotification.find(filter)
+                .sort({ uploadDate: -1, created_at: -1 })
+                .limit(200)
+                .lean();
 
-        if (notifications.length === 0 && !category && !type) {
-            try {
-                const { runScraper } = await import('../services/counseling/scraper.js');
-                await runScraper();
-                notifications = await CounsellingNotification.find(filter)
-                    .sort({ uploadDate: -1, created_at: -1 })
-                    .limit(200)
-                    .lean();
-            } catch (_) { }
-        }
+            if (list.length === 0 && !category && !type) {
+                try {
+                    const { runScraper } = await import('../services/counseling/scraper.js');
+                    await runScraper();
+                    list = await CounsellingNotification.find(filter)
+                        .sort({ uploadDate: -1, created_at: -1 })
+                        .limit(200)
+                        .lean();
+                } catch (_) { }
+            }
+            return list;
+        });
 
         return res.json({ notifications });
     } catch (err) {

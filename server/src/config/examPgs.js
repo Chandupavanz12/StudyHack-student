@@ -15,7 +15,7 @@ export function getPucPool() {
       ssl: { rejectUnauthorized: false },
       connectionTimeoutMillis: 15000,
       idleTimeoutMillis: 30000,
-      max: 10,
+      max: Number(process.env.PG_MAX_POOL || 40),
     });
     pucPool.on('error', (err) => console.error('[pg-puc] pool error', err?.message || err));
   }
@@ -34,7 +34,7 @@ export function getKcetNeetPool() {
       ssl: { rejectUnauthorized: false },
       connectionTimeoutMillis: 15000,
       idleTimeoutMillis: 30000,
-      max: 10,
+      max: Number(process.env.PG_MAX_POOL || 40),
     });
     kcetNeetPool.on('error', (err) => console.error('[pg-kcet-neet] pool error', err?.message || err));
   }

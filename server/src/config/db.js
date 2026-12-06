@@ -32,8 +32,9 @@ export async function connectDb() {
           socketTimeoutMS: 45000,
           // Keep at least 1 connection open so the first real request
           // doesn't have to establish a brand-new TCP + TLS handshake.
-          minPoolSize: 1,
-          maxPoolSize: 10,
+          minPoolSize: 5,
+          maxPoolSize: Number(process.env.MONGO_MAX_POOL || 50),
+          waitQueueTimeoutMS: 10000,
           // Ping the server every 10 s so Atlas doesn't close idle connections.
           heartbeatFrequencyMS: 10000,
           // Close pool connections that have been idle > 60 s – prevents
@@ -59,8 +60,9 @@ export async function connectDb() {
             serverSelectionTimeoutMS: 15000,
             connectTimeoutMS: 15000,
             socketTimeoutMS: 45000,
-            minPoolSize: 1,
-            maxPoolSize: 10,
+            minPoolSize: 5,
+            maxPoolSize: Number(process.env.MONGO_MAX_POOL || 50),
+            waitQueueTimeoutMS: 10000,
             heartbeatFrequencyMS: 10000,
             maxIdleTimeMS: 60000,
           });

@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
+    "start:cluster": "node src/cluster.js",
     "build": "node -e \"console.log('Build ready')\""
   },
   "dependencies": {

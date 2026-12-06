@@ -36,8 +36,9 @@ export async function connectMockTestDb() {
           serverSelectionTimeoutMS: 15000,
           connectTimeoutMS: 15000,
           socketTimeoutMS: 45000,
-          minPoolSize: 1,
-          maxPoolSize: 10,
+          minPoolSize: 5,
+          maxPoolSize: Number(process.env.MONGO_MAX_POOL || 50),
+          waitQueueTimeoutMS: 10000,
           heartbeatFrequencyMS: 10000,
           maxIdleTimeMS: 60000,
         });
