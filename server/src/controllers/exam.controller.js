@@ -2037,9 +2037,57 @@ export async function updateAdminExamPyq(req, res, next) {
     const exam = String(req.query.exam || req.body?.exam || 'puc').toLowerCase().trim();
     const pool = getPoolForExam(exam);
     if (!pool) return res.status(400).json({ message: 'Invalid exam specified' });
-    const nextStatus = String(req.body?.status || '').toLowerCase() === 'inactive' ? 'inactive' : 'active';
-    const result = await pool.query('UPDATE pyqs SET status = $1 WHERE id = $2 RETURNING *', [nextStatus, id]);
+
+    const setClauses = [];
+    const params = [];
+    let idx = 1;
+    if (req.body?.title !== undefined) {
+      setClauses.push(`title = $${idx++}`);
+      params.push(String(req.body.title).trim());
+    }
+    if (req.body?.subject !== undefined) {
+      setClauses.push(`subject = $${idx++}`);
+      params.push(String(req.body.subject).toLowerCase().trim());
+    }
+    if (req.body?.year !== undefined) {
+      setClauses.push(`year = $${idx++}`);
+      params.push(Number(req.body.year));
+    }
+    if (req.body?.pdf_url !== undefined || req.body?.pdfUrl !== undefined) {
+      setClauses.push(`pdf_url = $${idx++}`);
+      const rawPdf = req.body.pdf_url ?? req.body.pdfUrl;
+      params.push(String(rawPdf || '').trim());
+    }
+    if (
+      req.body?.is_free !== undefined ||
+      req.body?.isFree !== undefined ||
+      req.body?.accessType !== undefined ||
+      req.body?.access_type !== undefined
+    ) {
+      setClauses.push(`is_free = $${idx++}`);
+      let isFreeVal;
+      if (req.body?.is_free !== undefined) isFreeVal = Boolean(req.body.is_free);
+      else if (req.body?.isFree !== undefined) isFreeVal = Boolean(req.body.isFree);
+      else {
+        const rawAccess = String(req.body?.accessType ?? req.body?.access_type ?? '').toLowerCase().trim();
+        isFreeVal = rawAccess === 'free';
+      }
+      params.push(isFreeVal);
+    }
+    if (req.body?.status !== undefined) {
+      setClauses.push(`status = $${idx++}`);
+      params.push(String(req.body.status).toLowerCase() === 'inactive' ? 'inactive' : 'active');
+    }
+    if (setClauses.length === 0) {
+      return res.status(400).json({ message: 'No fields to update' });
+    }
+    params.push(id);
+    const result = await pool.query(
+      `UPDATE pyqs SET ${setClauses.join(', ')}, updated_at = NOW() WHERE id = $${idx} RETURNING *`,
+      params
+    );
     if (!result.rows.length) return res.status(404).json({ message: 'PYQ not found' });
+    clearExamCache();
     return res.json({ success: true, pyq: result.rows[0] });
   } catch (err) {
     return next(err);
