@@ -22,6 +22,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiFetch, clearApiCache } from '../api/client.js';
 import PlansCarouselSection from '../components/PlansCarouselSection.jsx';
 import { API_BASE_URL } from '../config/env.js';
+import { getChaptersForExamSubject } from '../constants/chapters.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useBlockScreenshots } from '../hooks/useBlockScreenshots.js';
 
@@ -114,10 +115,22 @@ export default function ExamDetailsScreen() {
       setView('plans');
     } else if (['materials', 'tests', 'pyqs'].includes(mod)) {
       setSelectedModule(mod);
+      if (mod === 'materials') {
+        setSelectedSubject((prev) =>
+          !prev || prev === 'All' ? EXAM_CONFIG[examId]?.subjects?.[0]?.name || 'Physics' : prev
+        );
+      }
       setView('content');
     }
-  }, [params.module]);
-  const [selectedSubject, setSelectedSubject] = useState('All');
+  }, [params.module, examId]);
+  const [selectedSubject, setSelectedSubject] = useState(
+    initialModule === 'materials' ? EXAM_CONFIG[examId]?.subjects?.[0]?.name || 'Physics' : 'All'
+  );
+  const [selectedPucYear, setSelectedPucYear] = useState('1st_puc');
+  const [expandedChapters, setExpandedChapters] = useState({});
+  const toggleChapter = (key) => {
+    setExpandedChapters((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
   const cachedData = EXAM_CLIENT_CACHE.get(examId);
 
   // Prevent screenshots when viewing Study Materials, PYQs, or Mock Tests
@@ -383,7 +396,7 @@ export default function ExamDetailsScreen() {
       setView('plans');
     } else {
       setSelectedModule(mod);
-      setSelectedSubject('All');
+      setSelectedSubject(mod === 'materials' ? config.subjects?.[0]?.name || 'Physics' : 'All');
       setView('content');
     }
   };
@@ -944,8 +957,12 @@ export default function ExamDetailsScreen() {
                         showsHorizontalScrollIndicator={false}
                         contentContainerStyle={{ gap: 8, paddingVertical: 4 }}
                       >
-                        {[{ name: 'All', icon: '✨' }, ...config.subjects].map((subj) => {
-                          const active = selectedSubject === subj.name;
+                        {(selectedModule === 'materials' ? config.subjects : [{ name: 'All', icon: '✨' }, ...config.subjects]).map((subj) => {
+                          const effectiveSubj =
+                            selectedModule === 'materials' && (!selectedSubject || selectedSubject === 'All')
+                              ? config.subjects[0]?.name
+                              : selectedSubject;
+                          const active = effectiveSubj === subj.name;
                           return (
                             <TouchableOpacity
                               key={subj.name}
@@ -973,6 +990,33 @@ export default function ExamDetailsScreen() {
                       </ScrollView>
                     )}
 
+                    {/* KCET 1st PUC / 2nd PUC Toggle for Study Materials */}
+                    {selectedModule === 'materials' && examId === 'kcet' && (
+                      <View style={styles.pucYearToggleRow}>
+                        {[
+                          { key: '1st_puc', label: '1st PUC' },
+                          { key: '2nd_puc', label: '2nd PUC' },
+                        ].map((yr) => {
+                          const active = selectedPucYear === yr.key;
+                          return (
+                            <TouchableOpacity
+                              key={yr.key}
+                              style={[
+                                styles.pucYearBtn,
+                                active && { backgroundColor: config.themeColor, borderColor: config.themeColor },
+                              ]}
+                              onPress={() => setSelectedPucYear(yr.key)}
+                              activeOpacity={0.85}
+                            >
+                              <Text style={[styles.pucYearBtnText, active && { color: '#ffffff' }]}>
+                                {yr.label}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    )}
+
                     {!isSubscribed && !subscriptionDisabled && (
                       <TouchableOpacity
                         style={styles.unlockTopBanner}
@@ -990,171 +1034,316 @@ export default function ExamDetailsScreen() {
                   </View>
 
                   {/* 1. If Materials Module */}
-                  {selectedModule === 'materials' && (
-                    <View style={styles.itemsList}>
-                      {fetchingContent && displayedMaterials.length === 0 ? (
-                        <View style={styles.emptyCard}>
-                          <ActivityIndicator size="large" color={config.themeColor} />
-                          <Text style={[styles.emptyTitle, { marginTop: 12 }]}>Loading Study Materials...</Text>
-                          <Text style={styles.emptySub}>Fetching {config.name} notes &amp; PDFs</Text>
-                        </View>
-                      ) : displayedMaterials.length === 0 ? (
-                        <View style={styles.emptyCard}>
-                          <Text style={styles.emptyIcon}>📂</Text>
-                          <Text style={styles.emptyTitle}>No Materials Found</Text>
-                          <Text style={styles.emptySub}>
-                            Study materials for {config.name} {selectedSubject} will appear here once added by the admin.
-                          </Text>
-                        </View>
-                      ) : (
-                        displayedMaterials.map((item) => {
-                          const locked = isItemLocked(item);
-                          return (
-                            <View key={item.id} style={styles.contentCard}>
-                              {item.thumbnailUrl ? (
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  {selectedModule === 'materials' && (() => {
+                    const effectiveSubject =
+                      !selectedSubject || selectedSubject === 'All'
+                        ? config.subjects?.[0]?.name || 'Physics'
+                        : selectedSubject;
+                    const subjectMaterials = materials.filter(
+                      (item) => !item.subject || item.subject.toLowerCase() === effectiveSubject.toLowerCase()
+                    );
+                    const predefinedChapters = getChaptersForExamSubject(
+                      examId,
+                      effectiveSubject,
+                      selectedPucYear
+                    );
+                    const hasChapters = (examId === 'puc' || examId === 'kcet') && predefinedChapters.length > 0;
+
+                    const renderMaterialCard = (item) => {
+                      const locked = isItemLocked(item);
+                      return (
+                        <View key={item.id} style={styles.contentCard}>
+                          {item.thumbnailUrl ? (
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                              <TouchableOpacity
+                                activeOpacity={0.85}
+                                onPress={() => {
+                                  if (!locked) handleOpenPdf(item);
+                                  else if (!subscriptionDisabled) setView('plans');
+                                }}
+                              >
+                                <Image
+                                  source={{
+                                    uri:
+                                      String(item.thumbnailUrl).startsWith('http') || String(item.thumbnailUrl).startsWith('data:')
+                                        ? item.thumbnailUrl
+                                        : `${API_BASE_URL}${String(item.thumbnailUrl).startsWith('/') ? '' : '/'}${item.thumbnailUrl}`,
+                                  }}
+                                  style={{
+                                    width: 82,
+                                    height: 112,
+                                    borderRadius: 10,
+                                    backgroundColor: '#f8fafc',
+                                  }}
+                                  resizeMode="contain"
+                                />
+                              </TouchableOpacity>
+                              <View style={{ flex: 1, gap: 6 }}>
+                                <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 6 }}>
                                   <TouchableOpacity
-                                    activeOpacity={0.85}
+                                    style={styles.contentCardTitleCol}
+                                    activeOpacity={0.75}
                                     onPress={() => {
                                       if (!locked) handleOpenPdf(item);
                                       else if (!subscriptionDisabled) setView('plans');
                                     }}
                                   >
-                                    <Image
-                                      source={{
-                                        uri:
-                                          String(item.thumbnailUrl).startsWith('http') || String(item.thumbnailUrl).startsWith('data:')
-                                            ? item.thumbnailUrl
-                                            : `${API_BASE_URL}${String(item.thumbnailUrl).startsWith('/') ? '' : '/'}${item.thumbnailUrl}`,
-                                      }}
-                                      style={{
-                                        width: 82,
-                                        height: 112,
-                                        borderRadius: 10,
-                                        backgroundColor: '#f8fafc',
-                                      }}
-                                      resizeMode="contain"
-                                    />
+                                    <Text style={styles.contentCardTitle}>{item.title}</Text>
+                                    <Text style={styles.contentCardMeta}>
+                                      {item.subject ? item.subject.toUpperCase() : effectiveSubject} • {item.type?.toUpperCase() || 'PDF'}
+                                    </Text>
                                   </TouchableOpacity>
-                                  <View style={{ flex: 1, gap: 6 }}>
-                                    <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 6 }}>
-                                      <TouchableOpacity
-                                        style={styles.contentCardTitleCol}
-                                        activeOpacity={0.75}
-                                        onPress={() => {
-                                          if (!locked) handleOpenPdf(item);
-                                          else if (!subscriptionDisabled) setView('plans');
-                                        }}
-                                      >
-                                        <Text style={styles.contentCardTitle}>{item.title}</Text>
-                                        <Text style={styles.contentCardMeta}>
-                                          {item.subject ? item.subject.toUpperCase() : selectedSubject} • {item.type?.toUpperCase() || 'PDF'}
-                                        </Text>
-                                      </TouchableOpacity>
-                                      <View
-                                        style={[
-                                          styles.itemStatusBadge,
-                                          locked ? styles.statusBadgeLocked : styles.statusBadgeFree,
-                                        ]}
-                                      >
-                                        <Text
-                                          style={[
-                                            styles.itemStatusBadgeText,
-                                            locked ? styles.statusTextLocked : styles.statusTextFree,
-                                          ]}
-                                        >
-                                          {locked ? '🔒 Locked' : (item.isFree || String(item.accessType || '').toLowerCase() === 'free') ? 'Free' : '✓ Unlocked'}
-                                        </Text>
-                                      </View>
-                                    </View>
-                                    {locked ? (
-                                      !subscriptionDisabled ? (
-                                        <TouchableOpacity
-                                          style={styles.unlockItemBtn}
-                                          onPress={() => setView('plans')}
-                                          activeOpacity={0.85}
-                                        >
-                                          <Text style={styles.unlockItemBtnText}>🔒 Unlock with Plan 💳</Text>
-                                        </TouchableOpacity>
-                                      ) : null
-                                    ) : (
-                                      <TouchableOpacity
-                                        style={styles.viewPdfBtn}
-                                        onPress={() => handleOpenPdf(item)}
-                                        activeOpacity={0.85}
-                                      >
-                                        <Text style={styles.viewPdfBtnText}>View / Download PDF 📄</Text>
-                                      </TouchableOpacity>
-                                    )}
-                                  </View>
-                                </View>
-                              ) : (
-                                <>
-                                  <View style={styles.contentCardTop}>
-                                    <View style={styles.contentTypeIconBox}>
-                                      <Text style={{ fontSize: 20 }}>📄</Text>
-                                    </View>
-                                    <TouchableOpacity
-                                      style={styles.contentCardTitleCol}
-                                      activeOpacity={0.75}
-                                      onPress={() => !locked && handleOpenPdf(item)}
-                                    >
-                                      <Text style={styles.contentCardTitle}>{item.title}</Text>
-                                      <Text style={styles.contentCardMeta}>
-                                        {item.subject ? item.subject.toUpperCase() : selectedSubject} • {item.type?.toUpperCase() || 'PDF'}
-                                      </Text>
-                                    </TouchableOpacity>
-
-                                    {/* Status Badge */}
-                                    <View
+                                  <View
+                                    style={[
+                                      styles.itemStatusBadge,
+                                      locked ? styles.statusBadgeLocked : styles.statusBadgeFree,
+                                    ]}
+                                  >
+                                    <Text
                                       style={[
-                                        styles.itemStatusBadge,
-                                        locked ? styles.statusBadgeLocked : styles.statusBadgeFree,
+                                        styles.itemStatusBadgeText,
+                                        locked ? styles.statusTextLocked : styles.statusTextFree,
                                       ]}
                                     >
-                                      <Text
-                                        style={[
-                                          styles.itemStatusBadgeText,
-                                          locked ? styles.statusTextLocked : styles.statusTextFree,
-                                        ]}
-                                      >
-                                        {locked ? '🔒 Locked' : '✓ Unlocked'}
-                                      </Text>
-                                    </View>
+                                      {locked ? '🔒 Locked' : (item.isFree || String(item.accessType || '').toLowerCase() === 'free') ? 'Free' : '✓ Unlocked'}
+                                    </Text>
                                   </View>
-
-                                  {!!item.description && (
-                                    <Text style={styles.contentCardDesc}>{item.description}</Text>
-                                  )}
-
-                                  {/* Action Button */}
-                                  {locked ? (
-                                    !subscriptionDisabled ? (
-                                      <TouchableOpacity
-                                        style={styles.unlockItemBtn}
-                                        onPress={() => setView('plans')}
-                                        activeOpacity={0.85}
-                                      >
-                                        <Text style={styles.unlockItemBtnText}>🔒 Click to Unlock with Plan 💳</Text>
-                                      </TouchableOpacity>
-                                    ) : null
-                                  ) : (
+                                </View>
+                                {locked ? (
+                                  !subscriptionDisabled ? (
                                     <TouchableOpacity
-                                      style={styles.viewPdfBtn}
-                                      onPress={() => handleOpenPdf(item)}
+                                      style={styles.unlockItemBtn}
+                                      onPress={() => setView('plans')}
                                       activeOpacity={0.85}
                                     >
-                                      <Text style={styles.viewPdfBtnText}>View / Download PDF 📄</Text>
+                                      <Text style={styles.unlockItemBtnText}>🔒 Unlock with Plan 💳</Text>
                                     </TouchableOpacity>
-                                  )}
-                                </>
+                                  ) : null
+                                ) : (
+                                  <TouchableOpacity
+                                    style={styles.viewPdfBtn}
+                                    onPress={() => handleOpenPdf(item)}
+                                    activeOpacity={0.85}
+                                  >
+                                    <Text style={styles.viewPdfBtnText}>View / Download PDF 📄</Text>
+                                  </TouchableOpacity>
+                                )}
+                              </View>
+                            </View>
+                          ) : (
+                            <>
+                              <View style={styles.contentCardTop}>
+                                <View style={styles.contentTypeIconBox}>
+                                  <Text style={{ fontSize: 20 }}>📄</Text>
+                                </View>
+                                <TouchableOpacity
+                                  style={styles.contentCardTitleCol}
+                                  activeOpacity={0.75}
+                                  onPress={() => !locked && handleOpenPdf(item)}
+                                >
+                                  <Text style={styles.contentCardTitle}>{item.title}</Text>
+                                  <Text style={styles.contentCardMeta}>
+                                    {item.subject ? item.subject.toUpperCase() : effectiveSubject} • {item.type?.toUpperCase() || 'PDF'}
+                                  </Text>
+                                </TouchableOpacity>
+
+                                {/* Status Badge */}
+                                <View
+                                  style={[
+                                    styles.itemStatusBadge,
+                                    locked ? styles.statusBadgeLocked : styles.statusBadgeFree,
+                                  ]}
+                                >
+                                  <Text
+                                    style={[
+                                      styles.itemStatusBadgeText,
+                                      locked ? styles.statusTextLocked : styles.statusTextFree,
+                                    ]}
+                                  >
+                                    {locked ? '🔒 Locked' : (item.isFree || String(item.accessType || '').toLowerCase() === 'free') ? 'Free' : '✓ Unlocked'}
+                                  </Text>
+                                </View>
+                              </View>
+
+                              {!!item.description && (
+                                <Text style={styles.contentCardDesc}>{item.description}</Text>
+                              )}
+
+                              {/* Action Button */}
+                              {locked ? (
+                                !subscriptionDisabled ? (
+                                  <TouchableOpacity
+                                    style={styles.unlockItemBtn}
+                                    onPress={() => setView('plans')}
+                                    activeOpacity={0.85}
+                                  >
+                                    <Text style={styles.unlockItemBtnText}>🔒 Click to Unlock with Plan 💳</Text>
+                                  </TouchableOpacity>
+                                ) : null
+                              ) : (
+                                <TouchableOpacity
+                                  style={styles.viewPdfBtn}
+                                  onPress={() => handleOpenPdf(item)}
+                                  activeOpacity={0.85}
+                                >
+                                  <Text style={styles.viewPdfBtnText}>View / Download PDF 📄</Text>
+                                </TouchableOpacity>
+                              )}
+                            </>
+                          )}
+                        </View>
+                      );
+                    };
+
+                    if (fetchingContent && subjectMaterials.length === 0 && !hasChapters) {
+                      return (
+                        <View style={styles.itemsList}>
+                          <View style={styles.emptyCard}>
+                            <ActivityIndicator size="large" color={config.themeColor} />
+                            <Text style={[styles.emptyTitle, { marginTop: 12 }]}>Loading Study Materials...</Text>
+                            <Text style={styles.emptySub}>Fetching {config.name} notes &amp; PDFs</Text>
+                          </View>
+                        </View>
+                      );
+                    }
+
+                    if (hasChapters) {
+                      const universalMaterials = subjectMaterials.filter(
+                        (m) => !m.chapter || !String(m.chapter).trim()
+                      );
+                      const universalKey = `${examId}:${selectedPucYear}:${effectiveSubject}:__universal__`;
+                      const universalExpanded = expandedChapters[universalKey] ?? true;
+
+                      return (
+                        <View style={styles.itemsList}>
+                          {predefinedChapters.map((chapterName, idx) => {
+                            const chapterKey = `${examId}:${selectedPucYear}:${effectiveSubject}:${chapterName}`;
+                            const isExpanded = !!expandedChapters[chapterKey];
+                            const chapterItems = subjectMaterials.filter((m) => {
+                              if (!m.chapter) return false;
+                              const sameChapter =
+                                String(m.chapter).trim().toLowerCase() === chapterName.toLowerCase();
+                              if (!sameChapter) return false;
+                              if (examId === 'kcet' && m.pucYear) {
+                                return m.pucYear === selectedPucYear;
+                              }
+                              return true;
+                            });
+
+                            return (
+                              <View key={chapterName} style={styles.chapterAccordionCard}>
+                                <TouchableOpacity
+                                  style={[
+                                    styles.chapterAccordionHeader,
+                                    isExpanded && styles.chapterAccordionHeaderActive,
+                                  ]}
+                                  onPress={() => toggleChapter(chapterKey)}
+                                  activeOpacity={0.8}
+                                >
+                                  <View
+                                    style={[
+                                      styles.chapterNumBadge,
+                                      isExpanded && { backgroundColor: config.themeColor },
+                                    ]}
+                                  >
+                                    <Text
+                                      style={[
+                                        styles.chapterNumText,
+                                        isExpanded && { color: '#ffffff' },
+                                      ]}
+                                    >
+                                      {String(idx + 1).padStart(2, '0')}
+                                    </Text>
+                                  </View>
+
+                                  <View style={styles.chapterTitleCol}>
+                                    <Text style={styles.chapterTitleText}>{chapterName}</Text>
+                                    <Text style={styles.chapterCountSub}>
+                                      {chapterItems.length === 0
+                                        ? 'No materials yet'
+                                        : `${chapterItems.length} ${chapterItems.length === 1 ? 'material' : 'materials'}`}
+                                    </Text>
+                                  </View>
+
+                                  <View style={styles.chapterChevronPill}>
+                                    <Text style={styles.chapterChevronText}>{isExpanded ? '▲' : '▼'}</Text>
+                                  </View>
+                                </TouchableOpacity>
+
+                                {isExpanded && (
+                                  <View style={styles.chapterDropdownBody}>
+                                    {chapterItems.length === 0 ? (
+                                      <View style={styles.chapterEmptyBox}>
+                                        <Text style={styles.chapterEmptyText}>
+                                          No study materials uploaded for this chapter yet.
+                                        </Text>
+                                      </View>
+                                    ) : (
+                                      <View style={{ gap: 10 }}>
+                                        {chapterItems.map(renderMaterialCard)}
+                                      </View>
+                                    )}
+                                  </View>
+                                )}
+                              </View>
+                            );
+                          })}
+
+                          {/* Universal / General Materials at the very bottom */}
+                          {universalMaterials.length > 0 && (
+                            <View style={[styles.chapterAccordionCard, styles.universalAccordionCard]}>
+                              <TouchableOpacity
+                                style={[
+                                  styles.chapterAccordionHeader,
+                                  universalExpanded && styles.universalAccordionHeaderActive,
+                                ]}
+                                onPress={() => toggleChapter(universalKey)}
+                                activeOpacity={0.8}
+                              >
+                                <View style={[styles.chapterNumBadge, { backgroundColor: '#0f172a' }]}>
+                                  <Text style={[styles.chapterNumText, { color: '#ffffff' }]}>★</Text>
+                                </View>
+                                <View style={styles.chapterTitleCol}>
+                                  <Text style={styles.chapterTitleText}>Universal / All Chapters</Text>
+                                  <Text style={styles.chapterCountSub}>
+                                    {universalMaterials.length}{' '}
+                                    {universalMaterials.length === 1 ? 'material' : 'materials'} • Common for all chapters
+                                  </Text>
+                                </View>
+                                <View style={styles.chapterChevronPill}>
+                                  <Text style={styles.chapterChevronText}>{universalExpanded ? '▲' : '▼'}</Text>
+                                </View>
+                              </TouchableOpacity>
+
+                              {universalExpanded && (
+                                <View style={styles.chapterDropdownBody}>
+                                  <View style={{ gap: 10 }}>
+                                    {universalMaterials.map(renderMaterialCard)}
+                                  </View>
+                                </View>
                               )}
                             </View>
-                          );
-                        })
-                      )}
-                    </View>
-                  )}
+                          )}
+                        </View>
+                      );
+                    }
+
+                    return (
+                      <View style={styles.itemsList}>
+                        {displayedMaterials.length === 0 ? (
+                          <View style={styles.emptyCard}>
+                            <Text style={styles.emptyIcon}>📂</Text>
+                            <Text style={styles.emptyTitle}>No Materials Found</Text>
+                            <Text style={styles.emptySub}>
+                              Study materials for {config.name} {effectiveSubject} will appear here once added by the admin.
+                            </Text>
+                          </View>
+                        ) : (
+                          displayedMaterials.map(renderMaterialCard)
+                        )}
+                      </View>
+                    );
+                  })()}
 
                   {/* 2. If Mock Tests Module */}
                   {selectedModule === 'tests' && (
@@ -2030,5 +2219,118 @@ const styles = StyleSheet.create({
   dotActive: {
     width: 20,
     backgroundColor: '#0284c7',
+  },
+  pucYearToggleRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 10,
+  },
+  pucYearBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: '#f8fafc',
+    borderWidth: 1.5,
+    borderColor: '#e2e8f0',
+    alignItems: 'center',
+  },
+  pucYearBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#334155',
+  },
+  chapterAccordionCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    overflow: 'hidden',
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  chapterAccordionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    gap: 12,
+    backgroundColor: '#ffffff',
+  },
+  chapterAccordionHeaderActive: {
+    backgroundColor: '#f8fafc',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
+  },
+  chapterNumBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#eef2ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chapterNumText: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: '#4338ca',
+  },
+  chapterTitleCol: {
+    flex: 1,
+    gap: 2,
+  },
+  chapterTitleText: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: '#0f172a',
+    lineHeight: 20,
+  },
+  chapterCountSub: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#64748b',
+  },
+  chapterChevronPill: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#f1f5f9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chapterChevronText: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#475569',
+  },
+  chapterDropdownBody: {
+    padding: 12,
+    backgroundColor: '#f8fafc',
+  },
+  chapterEmptyBox: {
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#cbd5e1',
+    alignItems: 'center',
+  },
+  chapterEmptyText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: '#64748b',
+    textAlign: 'center',
+  },
+  universalAccordionCard: {
+    borderColor: '#cbd5e1',
+    marginTop: 4,
+  },
+  universalAccordionHeaderActive: {
+    backgroundColor: '#f1f5f9',
+    borderBottomWidth: 1,
+    borderBottomColor: '#cbd5e1',
   },
 });

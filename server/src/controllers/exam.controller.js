@@ -611,6 +611,8 @@ export async function ensureSortOrderColumns(pool) {
   try {
     await Promise.all([
       pool.query('ALTER TABLE materials ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0').catch(() => {}),
+      pool.query('ALTER TABLE materials ADD COLUMN IF NOT EXISTS chapter TEXT').catch(() => {}),
+      pool.query('ALTER TABLE materials ADD COLUMN IF NOT EXISTS puc_year TEXT').catch(() => {}),
       pool.query('ALTER TABLE pyqs ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0').catch(() => {}),
       pool.query('ALTER TABLE mock_tests ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0').catch(() => {}),
       pool.query('ALTER TABLE mock_questions ADD COLUMN IF NOT EXISTS image_url TEXT').catch(() => {}),
@@ -664,6 +666,8 @@ export async function getExamMaterials(req, res, next) {
       isFree: m.is_free,
       locked: !m.is_free && !hasAccess && !isItemUnlockedByBulk(bulkItems, 'materials', exam, m.id),
       exam: m.exam,
+      chapter: m.chapter || null,
+      pucYear: m.puc_year || null,
       createdAt: m.created_at,
     }));
 
@@ -1598,9 +1602,15 @@ export async function createAdminExamMaterial(req, res, next) {
       type = 'pdf',
       is_free = false,
       status = 'active',
+      chapter = null,
+      puc_year = null,
+      pucYear = null,
     } = req.body;
 
     const resolvedThumbnail = (thumbnail_url || thumbnailUrl || '').trim() || null;
+    const resolvedChapter = chapter ? String(chapter).trim() || null : null;
+    const rawPucYear = puc_year ?? pucYear;
+    const resolvedPucYear = rawPucYear ? String(rawPucYear).trim() || null : null;
 
     const normalizedExam = String(exam || '').toLowerCase().trim();
     if (!['puc', 'kcet', 'neet'].includes(normalizedExam)) {
@@ -1611,9 +1621,10 @@ export async function createAdminExamMaterial(req, res, next) {
     }
 
     const pool = getPoolForExam(normalizedExam);
+    await ensureSortOrderColumns(pool);
     const result = await pool.query(
-      `INSERT INTO materials (exam, subject, title, description, pdf_url, thumbnail_url, type, is_free, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO materials (exam, subject, title, description, pdf_url, thumbnail_url, type, is_free, status, chapter, puc_year)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING *`,
       [
         normalizedExam,
@@ -1625,6 +1636,8 @@ export async function createAdminExamMaterial(req, res, next) {
         type,
         Boolean(is_free),
         status,
+        resolvedChapter,
+        resolvedPucYear,
       ]
     );
 
@@ -1927,6 +1940,15 @@ export async function updateAdminExamMaterial(req, res, next) {
       setClauses.push(`thumbnail_url = $${idx++}`);
       const rawThumb = req.body.thumbnail_url ?? req.body.thumbnailUrl;
       params.push(rawThumb ? String(rawThumb).trim() : null);
+    }
+    if (req.body?.chapter !== undefined) {
+      setClauses.push(`chapter = $${idx++}`);
+      params.push(req.body.chapter ? String(req.body.chapter).trim() : null);
+    }
+    if (req.body?.puc_year !== undefined || req.body?.pucYear !== undefined) {
+      setClauses.push(`puc_year = $${idx++}`);
+      const rawYear = req.body.puc_year ?? req.body.pucYear;
+      params.push(rawYear ? String(rawYear).trim() : null);
     }
     if (setClauses.length === 0) {
       return res.status(400).json({ message: 'No fields to update' });
