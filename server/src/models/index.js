@@ -44,6 +44,7 @@ const UserSchema = withNumericId(
       role: { type: String, enum: ['student', 'admin'], default: 'student', index: true },
       is_blocked: { type: Boolean, default: false, index: true },
       block_reason: { type: String, default: '' },
+      active_session_id: { type: String, default: null },
       last_otp_verified_at: { type: Date, default: null },
       last_active_at: { type: Date, default: null, index: true },
       created_at: { type: Date, default: () => new Date() },

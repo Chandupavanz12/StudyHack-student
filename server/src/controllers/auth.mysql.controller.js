@@ -578,16 +578,7 @@ export async function adminLogin(req, res, next) {
       }).catch(() => {});
     }
 
-    if (user.last_otp_verified_at) {
-      const msSinceOTP = Date.now() - new Date(user.last_otp_verified_at).getTime();
-      if (msSinceOTP < 24 * 60 * 60 * 1000) {
-        const userObj = mapUserRow(user);
-        const token = signToken(userObj);
-        return res.json({ token, user: userObj, message: 'Admin login successful bypass OTP', requiresOtp: false });
-      }
-    }
-
-    // Instead of logging in directly, send OTP for 2-step verification
+    // Always require 2-step OTP verification on every admin login attempt
     const otp = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
     const secret = process.env.PASSWORD_RESET_OTP_SECRET || process.env.JWT_SECRET || 'dev-secret';
     const tokenHash = crypto.createHash('sha256').update(`${otp}.${secret}.${user.id}.adminlogin`).digest('hex');
@@ -635,11 +626,19 @@ export async function verifyAdminLoginOtp(req, res, next) {
     if (row.used_at) return res.status(400).json({ message: 'OTP already used' });
     if (new Date() > new Date(row.expires_at)) return res.status(400).json({ message: 'OTP expired' });
 
+    const sessionId = crypto.randomBytes(16).toString('hex');
     await LoginOtp.updateOne({ id: row.id }, { $set: { used_at: new Date() } });
-    await User.updateOne({ id: user.id }, { $set: { last_otp_verified_at: new Date() } });
+    await User.updateOne(
+      { id: user.id },
+      { $set: { last_otp_verified_at: new Date(), active_session_id: sessionId } }
+    );
+    try {
+      const { clearAdminSessionCache } = await import('../middleware/auth.js');
+      clearAdminSessionCache(user.id);
+    } catch (_) {}
 
     const userObj = mapUserRow(user);
-    const token = signToken(userObj);
+    const token = signToken({ ...userObj, active_session_id: sessionId });
     return res.json({ token, user: userObj, message: 'Admin login successful' });
   } catch (err) {
     return next(err);

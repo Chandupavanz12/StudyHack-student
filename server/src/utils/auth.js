@@ -22,9 +22,18 @@ export async function verifyPassword(password, passwordHash) {
 }
 
 export function signToken(user) {
+  const expiresIn = user.role === 'admin'
+    ? (process.env.ADMIN_JWT_EXPIRES_IN || '365d')
+    : (process.env.JWT_EXPIRES_IN || '7d');
   return jwt.sign(
-    { sub: String(user.id), role: user.role, name: user.name, email: user.email },
+    {
+      sub: String(user.id),
+      role: user.role,
+      name: user.name,
+      email: user.email,
+      ...(user.active_session_id ? { sid: user.active_session_id } : {}),
+    },
     process.env.JWT_SECRET || 'dev-secret',
-    { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+    { expiresIn }
   );
 }
