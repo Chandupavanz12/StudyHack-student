@@ -1017,7 +1017,7 @@ export default function ExamDetailsScreen() {
                       </View>
                     )}
 
-                    {!isSubscribed && !subscriptionDisabled && (
+                    {selectedModule !== 'materials' && !isSubscribed && !subscriptionDisabled && (
                       <TouchableOpacity
                         style={styles.unlockTopBanner}
                         onPress={() => setView('plans')}
