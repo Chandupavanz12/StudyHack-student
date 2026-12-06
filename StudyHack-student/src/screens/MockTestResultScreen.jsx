@@ -153,7 +153,9 @@ export default function MockTestResultScreen() {
 
   const getImageUrl = (url) => {
     if (!url) return null;
-    return url.startsWith('http') ? url : `${apiBaseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
+    return url.startsWith('http') || url.startsWith('data:')
+      ? url
+      : `${apiBaseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
   };
 
   return (

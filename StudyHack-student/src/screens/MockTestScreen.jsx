@@ -111,7 +111,7 @@ export default function MockTestScreen() {
         // Preload images to ensure they display quickly when user navigates to them
         if (Array.isArray(res.questions)) {
           res.questions.forEach((q) => {
-            if (q.imageUrl) {
+            if (q.imageUrl && !q.imageUrl.startsWith('data:')) {
               const url = q.imageUrl.startsWith('http')
                 ? q.imageUrl
                 : `${apiBaseUrl}${q.imageUrl.startsWith('/') ? '' : '/'}${q.imageUrl}`;
@@ -628,7 +628,10 @@ export default function MockTestScreen() {
     return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
   };
 
-  const imageUrl = current.imageUrl?.startsWith('http') ? current.imageUrl : `${apiBaseUrl}${current.imageUrl?.startsWith('/') ? '' : '/'}${current.imageUrl || ''}`;
+  const imageUrl =
+    current.imageUrl?.startsWith('http') || current.imageUrl?.startsWith('data:')
+      ? current.imageUrl
+      : `${apiBaseUrl}${current.imageUrl?.startsWith('/') ? '' : '/'}${current.imageUrl || ''}`;
   const isTextMcq =
     (test?.exam && ['puc', 'kcet', 'neet'].includes(String(test.exam).toLowerCase())) ||
     (!current.imageUrl && !!current.questionText);
