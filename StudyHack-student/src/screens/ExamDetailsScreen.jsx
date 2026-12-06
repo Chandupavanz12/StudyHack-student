@@ -1202,7 +1202,7 @@ export default function ExamDetailsScreen() {
                                       locked ? styles.statusTextLocked : styles.statusTextFree,
                                     ]}
                                   >
-                                    {locked ? '🔒 Locked' : (pyq.isFree || String(pyq.accessType || '').toLowerCase() === 'free') ? 'Free' : '✓ Unlocked'}
+                                    {locked ? '🔒 Locked' : (test.isFree || String(test.accessType || '').toLowerCase() === 'free') ? 'Free' : '✓ Unlocked'}
                                   </Text>
                                 </View>
                               </View>
