@@ -262,6 +262,8 @@ export default function StudentMaterialsScreen() {
                           </TouchableOpacity>
                           {m.locked ? (
                             <View style={styles.badgeLocked}><Text style={styles.badgeLockedText}>🔒 Locked</Text></View>
+                          ) : (String(m.accessType || '').toLowerCase() === 'free' || m.isFree) ? (
+                            <View style={styles.badgeUnlocked}><Text style={styles.badgeUnlockedText}>Free</Text></View>
                           ) : (
                             <View style={styles.badgeUnlocked}><Text style={styles.badgeUnlockedText}>✓ Unlocked</Text></View>
                           )}
@@ -307,6 +309,8 @@ export default function StudentMaterialsScreen() {
                         </TouchableOpacity>
                         {m.locked ? (
                           <View style={styles.badgeLocked}><Text style={styles.badgeLockedText}>🔒 Locked</Text></View>
+                        ) : (String(m.accessType || '').toLowerCase() === 'free' || m.isFree) ? (
+                          <View style={styles.badgeUnlocked}><Text style={styles.badgeUnlockedText}>Free</Text></View>
                         ) : (
                           <View style={styles.badgeUnlocked}><Text style={styles.badgeUnlockedText}>✓ Unlocked</Text></View>
                         )}

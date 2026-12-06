@@ -1063,7 +1063,7 @@ export default function ExamDetailsScreen() {
                                             locked ? styles.statusTextLocked : styles.statusTextFree,
                                           ]}
                                         >
-                                          {locked ? '🔒 Locked' : '✓ Unlocked'}
+                                          {locked ? '🔒 Locked' : (item.isFree || String(item.accessType || '').toLowerCase() === 'free') ? 'Free' : '✓ Unlocked'}
                                         </Text>
                                       </View>
                                     </View>
@@ -1202,7 +1202,7 @@ export default function ExamDetailsScreen() {
                                       locked ? styles.statusTextLocked : styles.statusTextFree,
                                     ]}
                                   >
-                                    {locked ? '🔒 Locked' : '✓ Unlocked'}
+                                    {locked ? '🔒 Locked' : (pyq.isFree || String(pyq.accessType || '').toLowerCase() === 'free') ? 'Free' : '✓ Unlocked'}
                                   </Text>
                                 </View>
                               </View>
@@ -1278,7 +1278,7 @@ export default function ExamDetailsScreen() {
                                       locked ? styles.statusTextLocked : styles.statusTextFree,
                                     ]}
                                   >
-                                    {locked ? '🔒 Locked' : '✓ Unlocked'}
+                                    {locked ? '🔒 Locked' : (pyq.isFree || String(pyq.accessType || '').toLowerCase() === 'free') ? 'Free' : '✓ Unlocked'}
                                   </Text>
                                 </View>
                               </View>

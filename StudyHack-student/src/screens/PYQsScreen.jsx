@@ -363,6 +363,10 @@ export default function PYQsScreen() {
                               <View style={styles.badgeWarning}>
                                 <Text style={styles.badgeWarningText}>🔒 Locked</Text>
                               </View>
+                            ) : (String(p.accessType || '').toLowerCase() === 'free' || p.isFree) ? (
+                              <View style={styles.badgeSuccess}>
+                                <Text style={styles.badgeSuccessText}>Free</Text>
+                              </View>
                             ) : (
                               <View style={styles.badgeSuccess}>
                                 <Text style={styles.badgeSuccessText}>✓ Unlocked</Text>
@@ -410,6 +414,10 @@ export default function PYQsScreen() {
                     {p.locked ? (
                       <View style={styles.badgeWarning}>
                         <Text style={styles.badgeWarningText}>🔒 Locked</Text>
+                      </View>
+                    ) : (String(p.accessType || '').toLowerCase() === 'free' || p.isFree) ? (
+                      <View style={styles.badgeSuccess}>
+                        <Text style={styles.badgeSuccessText}>Free</Text>
                       </View>
                     ) : (
                       <View style={styles.badgeSuccess}>
