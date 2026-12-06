@@ -1449,7 +1449,7 @@ export default function ExamDetailsScreen() {
                             <View key={pyq.id} style={styles.contentCard}>
                               <View style={styles.contentCardTop}>
                                 <View style={[styles.contentTypeIconBox, { backgroundColor: '#ffedd5' }]}>
-                                  <Text style={{ fontSize: 20 }}>📅</Text>
+                                  <Text style={{ fontSize: 20 }}>📝</Text>
                                 </View>
                                 <View style={styles.contentCardTitleCol}>
                                   <Text style={styles.contentCardTitle}>{pyq.title}</Text>

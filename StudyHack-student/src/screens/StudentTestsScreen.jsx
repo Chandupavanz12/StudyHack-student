@@ -18,7 +18,6 @@ const SUBJECTS_BY_EXAM = {
 };
 
 export default function StudentTestsScreen() {
-  useBlockScreenshots(true);
   const { token } = useAuth();
   const router = useRouter();
   const params = useLocalSearchParams();

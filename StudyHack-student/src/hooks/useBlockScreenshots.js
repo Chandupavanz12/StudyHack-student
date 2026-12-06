@@ -1,3 +1,4 @@
+import { useIsFocused } from '@react-navigation/native';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
@@ -9,12 +10,16 @@ if (Platform.OS !== 'web') {
 }
 
 /**
- * Prevents screenshots & screen recording on Android/iOS while `enabled` is true.
+ * Prevents screenshots & screen recording on Android/iOS ONLY while the screen is focused AND `enabled` is true.
+ * Automatically re-enables screenshots when navigating away or when `enabled` becomes false.
  * On web, disables text selection/context menu as a deterrent.
  */
 export function useBlockScreenshots(enabled = true) {
+  const isFocused = useIsFocused();
+  const active = Boolean(enabled && isFocused);
+
   useEffect(() => {
-    if (!enabled) return;
+    if (!active) return;
 
     if (Platform.OS === 'web') {
       if (typeof document === 'undefined') return;
@@ -34,5 +39,5 @@ export function useBlockScreenshots(enabled = true) {
         }
       };
     }
-  }, [enabled]);
+  }, [active]);
 }
