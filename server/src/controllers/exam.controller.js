@@ -350,17 +350,19 @@ export async function getUserBulkAllowedItems(userId) {
   } catch (_) { }
 
   const pools = [getPucPool(), getKcetNeetPool()].filter(Boolean);
-  for (const p of pools) {
-    try {
-      const r = await p.query(
-        `SELECT allowed_items FROM user_access WHERE user_id = $1 AND allowed_items IS NOT NULL AND expires_at > NOW()`,
-        [Number(userId)]
-      );
-      for (const row of r.rows) {
-        mergeItems(row.allowed_items);
-      }
-    } catch (_) { }
-  }
+  await Promise.all(
+    pools.map(async (p) => {
+      try {
+        const r = await p.query(
+          `SELECT allowed_items FROM user_access WHERE user_id = $1 AND allowed_items IS NOT NULL AND expires_at > NOW()`,
+          [Number(userId)]
+        );
+        for (const row of r.rows) {
+          mergeItems(row.allowed_items);
+        }
+      } catch (_) {}
+    })
+  );
 
   if (uid) {
     _bulkItemsCache.set(uid, { data: result, expiresAt: Date.now() + 30000 });
@@ -616,6 +618,11 @@ export async function ensureSortOrderColumns(pool) {
       pool.query('ALTER TABLE pyqs ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0').catch(() => {}),
       pool.query('ALTER TABLE mock_tests ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0').catch(() => {}),
       pool.query('ALTER TABLE mock_questions ADD COLUMN IF NOT EXISTS image_url TEXT').catch(() => {}),
+      pool.query('CREATE INDEX IF NOT EXISTS idx_materials_exam_status ON materials (exam, status)').catch(() => {}),
+      pool.query('CREATE INDEX IF NOT EXISTS idx_pyqs_exam_status ON pyqs (exam, status)').catch(() => {}),
+      pool.query('CREATE INDEX IF NOT EXISTS idx_mock_tests_exam_active ON mock_tests (exam, is_active)').catch(() => {}),
+      pool.query('CREATE INDEX IF NOT EXISTS idx_mock_questions_test_id ON mock_questions (test_id)').catch(() => {}),
+      pool.query('CREATE INDEX IF NOT EXISTS idx_user_access_user_exam ON user_access (user_id, exam)').catch(() => {}),
     ]);
   } catch (_) {}
 }
@@ -646,7 +653,7 @@ export async function getExamMaterials(req, res, next) {
 
       const result = await pool.query(queryText, params);
       rows = result.rows;
-      setCached(cacheKey, rows, 45000);
+      setCached(cacheKey, rows, 300000);
     }
 
     const userId = Number(req.user?.sub || req.user?.id);
@@ -707,7 +714,7 @@ export async function getExamPyqs(req, res, next) {
 
       const result = await pool.query(queryText, params);
       rows = result.rows;
-      setCached(cacheKey, rows, 45000);
+      setCached(cacheKey, rows, 300000);
     }
 
     const userId = Number(req.user?.sub || req.user?.id);
@@ -767,7 +774,7 @@ export async function getExamTests(req, res, next) {
 
       const result = await pool.query(queryText, params);
       rows = result.rows;
-      setCached(cacheKey, rows, 45000);
+      setCached(cacheKey, rows, 300000);
     }
 
     const userId = Number(req.user?.sub || req.user?.id);
