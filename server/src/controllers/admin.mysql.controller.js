@@ -2506,7 +2506,7 @@ export async function listResults(req, res, next) {
     const allResults = [];
 
     // 1. Mongo Agri results
-    const mongoRows = await MockResult.find({}, { _id: 0, __v: 0 }).sort({ date: -1, id: -1 }).limit(250).lean();
+    const mongoRows = await MockResult.find({}, { _id: 0, __v: 0 }).sort({ date: -1, id: -1 }).limit(60).lean();
     const mongoUserIds = [...new Set(mongoRows.map((r) => Number(r.user_id)).filter(Number.isFinite))];
     const mongoTestIds = [...new Set(mongoRows.map((r) => Number(r.test_id)).filter(Number.isFinite))];
 
@@ -2541,7 +2541,7 @@ export async function listResults(req, res, next) {
           FROM mock_results r
           JOIN mock_tests t ON t.id = r.test_id
           ORDER BY r.date DESC, r.id DESC
-          LIMIT 250
+          LIMIT 60
         `);
         const pgUserIds = [...new Set(r.rows.map((row) => Number(row.user_id)).filter(Number.isFinite))];
         const pgUsers = await User.find({ id: { $in: pgUserIds } }, { _id: 0, id: 1, name: 1, email: 1, created_at: 1 }).lean();
