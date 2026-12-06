@@ -1909,8 +1909,8 @@ export async function createTestWithQuestions(req, res, next) {
     const perQuestionSeconds = Number(body.perQuestionSeconds ?? 30);
     const marksCorrect = Number(body.marksCorrect ?? 4);
     const isActive = toBool(body.isActive ?? true);
-    const questionCount = Number(body.questionCount ?? 10);
     const questions = Array.isArray(body.questions) ? body.questions : null;
+    const questionCount = Number(body.questionCount ?? (questions ? questions.length : 10));
 
     console.log('[createTestWithQuestions] Parsed values:', {
       title,
@@ -1936,11 +1936,13 @@ export async function createTestWithQuestions(req, res, next) {
 
       const questionText = asNonEmptyString(q.questionText ?? q.question_text);
       const imageUrl = asNonEmptyString(q.imageUrl ?? q.image_url);
-      const optionA = asNonEmptyString(q.optionA ?? q.option_a);
-      const optionB = asNonEmptyString(q.optionB ?? q.option_b);
-      const optionC = asNonEmptyString(q.optionC ?? q.option_c);
-      const optionD = asNonEmptyString(q.optionD ?? q.option_d);
-      const correctOption = (q.correctOption ?? q.correct_option)?.toUpperCase();
+      const opts = Array.isArray(q.options) ? q.options : [];
+      const optionA = asNonEmptyString(q.optionA ?? q.option_a ?? opts[0]);
+      const optionB = asNonEmptyString(q.optionB ?? q.option_b ?? opts[1]);
+      const optionC = asNonEmptyString(q.optionC ?? q.option_c ?? opts[2]);
+      const optionD = asNonEmptyString(q.optionD ?? q.option_d ?? opts[3]);
+      const rawCorrect = q.correctOption ?? q.correct_option ?? (q.correct !== undefined ? ['A', 'B', 'C', 'D'][Number(q.correct)] : undefined);
+      const correctOption = rawCorrect ? String(rawCorrect).toUpperCase().trim() : undefined;
       const questionOrder = Number(q.questionOrder ?? q.question_order ?? idx + 1);
 
       console.log(`[createTestWithQuestions] Parsed question ${idx}:`, {
@@ -1955,7 +1957,7 @@ export async function createTestWithQuestions(req, res, next) {
       });
 
       const qErrors = {};
-      if (!questionText) qErrors.questionText = 'questionText is required';
+      if (!questionText && !imageUrl) qErrors.questionText = 'questionText or imageUrl is required';
       // Image is completely optional now
       if (!optionA) qErrors.optionA = 'optionA is required';
       if (!optionB) qErrors.optionB = 'optionB is required';
@@ -1967,7 +1969,7 @@ export async function createTestWithQuestions(req, res, next) {
         console.log(`[createTestWithQuestions] Question ${idx} errors:`, qErrors);
       }
 
-      return { idx, questionText, imageUrl, optionA, optionB, optionC, optionD, correctOption, questionOrder, qErrors };
+      return { idx, questionText: questionText || '', imageUrl, optionA, optionB, optionC, optionD, correctOption, questionOrder, qErrors };
     });
 
     const questionErrors = normalizedQuestions.filter((q) => Object.keys(q.qErrors).length);
