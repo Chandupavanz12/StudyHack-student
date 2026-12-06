@@ -70,7 +70,8 @@ const EXAM_CONFIG = {
     subjects: [
       { name: 'Physics', icon: '⚛️', color: '#0284c7', bg: '#e0f2fe' },
       { name: 'Chemistry', icon: '🧪', color: '#7c3aed', bg: '#f3e8ff' },
-      { name: 'Biology', icon: '🧬', color: '#16a34a', bg: '#dcfce7' },
+      { name: 'Botany', icon: '🌿', color: '#16a34a', bg: '#dcfce7' },
+      { name: 'Zoology', icon: '🧬', color: '#e11d48', bg: '#ffe4e6' },
       // STRICTLY NO MATHEMATICS FOR NEET
     ],
     hasVideos: false,
@@ -990,8 +991,8 @@ export default function ExamDetailsScreen() {
                       </ScrollView>
                     )}
 
-                    {/* KCET 1st PUC / 2nd PUC Toggle for Study Materials */}
-                    {selectedModule === 'materials' && examId === 'kcet' && (
+                    {/* 1st PUC / 2nd PUC Toggle for KCET & NEET Study Materials */}
+                    {selectedModule === 'materials' && (examId === 'kcet' || examId === 'neet') && (
                       <View style={styles.pucYearToggleRow}>
                         {[
                           { key: '1st_puc', label: '1st PUC' },
@@ -1047,7 +1048,9 @@ export default function ExamDetailsScreen() {
                       effectiveSubject,
                       selectedPucYear
                     );
-                    const hasChapters = (examId === 'puc' || examId === 'kcet') && predefinedChapters.length > 0;
+                    const hasChapters =
+                      (examId === 'puc' || examId === 'kcet' || examId === 'neet') &&
+                      predefinedChapters.length > 0;
 
                     const renderMaterialCard = (item) => {
                       const locked = isItemLocked(item);
@@ -1224,7 +1227,7 @@ export default function ExamDetailsScreen() {
                               const sameChapter =
                                 String(m.chapter).trim().toLowerCase() === chapterName.toLowerCase();
                               if (!sameChapter) return false;
-                              if (examId === 'kcet' && m.pucYear) {
+                              if ((examId === 'kcet' || examId === 'neet') && m.pucYear) {
                                 return m.pucYear === selectedPucYear;
                               }
                               return true;

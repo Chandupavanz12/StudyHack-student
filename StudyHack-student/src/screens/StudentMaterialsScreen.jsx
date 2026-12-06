@@ -15,7 +15,7 @@ const MATERIALS_CLIENT_CACHE = new Map();
 const SUBJECTS_BY_EXAM = {
   puc: ['All', 'Physics', 'Chemistry', 'Mathematics', 'Biology'],
   kcet: ['All', 'Physics', 'Chemistry', 'Mathematics', 'Biology'],
-  neet: ['All', 'Physics', 'Chemistry', 'Biology'],
+  neet: ['All', 'Physics', 'Chemistry', 'Botany', 'Zoology'],
   agri: [],
 };
 
