@@ -1910,22 +1910,29 @@ export async function startTest(req, res, next) {
       return res.status(403).json({ message: 'Tests are disabled' });
     }
 
-    // Check new mock-test DB
+    const examParam = String(req.query?.exam || '').toLowerCase().trim();
+    const isPgExam = ['puc', 'kcet', 'neet'].includes(examParam);
+
+    // Check new mock-test DB (skip if request explicitly targets PUC/KCET/NEET)
     const MockTest = await getMockTestModel();
     const MockQuestion = await getMockTestQuestionModel();
-    let test = await MockTest.findOne({ id: Number(testId) }).lean();
+    let test = isPgExam ? null : await MockTest.findOne({ id: Number(testId) }).lean();
     if (!test || !toBool(test.is_active)) {
       // Check PostgreSQL Neon DB (PUC, KCET, NEET)
-      const { getPucPool, getKcetNeetPool } = await import('../config/examPgs.js');
+      const { getPucPool, getKcetNeetPool, getPoolForExam } = await import('../config/examPgs.js');
       const { checkUserModuleAccess } = await import('./exam.controller.js');
-      const pools = [getPucPool(), getKcetNeetPool()].filter(Boolean);
+      const pools = isPgExam
+        ? [getPoolForExam(examParam)].filter(Boolean)
+        : [getPucPool(), getKcetNeetPool()].filter(Boolean);
       let pgTest = null;
       let pgQuestions = [];
       let foundPool = null;
 
       for (const pool of pools) {
         try {
-          const tRes = await pool.query('SELECT * FROM mock_tests WHERE id = $1 AND is_active = true', [Number(testId)]);
+          const tRes = isPgExam
+            ? await pool.query('SELECT * FROM mock_tests WHERE id = $1 AND LOWER(exam) = $2 AND is_active = true', [Number(testId), examParam])
+            : await pool.query('SELECT * FROM mock_tests WHERE id = $1 AND is_active = true', [Number(testId)]);
           if (tRes.rows.length > 0) {
             pgTest = tRes.rows[0];
             foundPool = pool;
@@ -2144,20 +2151,27 @@ export async function submitTest(req, res, next) {
       return res.status(403).json({ message: 'Tests are disabled' });
     }
 
-    // Check new mock-test DB
+    const examParam = String(req.query?.exam || req.body?.exam || '').toLowerCase().trim();
+    const isPgExam = ['puc', 'kcet', 'neet'].includes(examParam);
+
+    // Check new mock-test DB (skip if request explicitly targets PUC/KCET/NEET)
     const MockTest = await getMockTestModel();
-    let test = await MockTest.findOne({ id: Number(testId) }).lean();
+    let test = isPgExam ? null : await MockTest.findOne({ id: Number(testId) }).lean();
     if (!test) {
       // Check PostgreSQL Neon DB (PUC, KCET, NEET)
-      const { getPucPool, getKcetNeetPool } = await import('../config/examPgs.js');
-      const pools = [getPucPool(), getKcetNeetPool()].filter(Boolean);
+      const { getPucPool, getKcetNeetPool, getPoolForExam } = await import('../config/examPgs.js');
+      const pools = isPgExam
+        ? [getPoolForExam(examParam)].filter(Boolean)
+        : [getPucPool(), getKcetNeetPool()].filter(Boolean);
       let pgTest = null;
       let pgQuestions = [];
       let foundPool = null;
 
       for (const pool of pools) {
         try {
-          const tRes = await pool.query('SELECT * FROM mock_tests WHERE id = $1', [Number(testId)]);
+          const tRes = isPgExam
+            ? await pool.query('SELECT * FROM mock_tests WHERE id = $1 AND LOWER(exam) = $2', [Number(testId), examParam])
+            : await pool.query('SELECT * FROM mock_tests WHERE id = $1', [Number(testId)]);
           if (tRes.rows.length > 0) {
             pgTest = tRes.rows[0];
             foundPool = pool;

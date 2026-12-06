@@ -20,7 +20,8 @@ if (Platform.OS !== 'web') {
 
 export default function MockTestScreen() {
   useBlockScreenshots(true);
-  const { id: testId } = useLocalSearchParams();
+  const { id: testId, exam: paramExam } = useLocalSearchParams();
+  const examQuery = paramExam ? `?exam=${encodeURIComponent(String(paramExam).toLowerCase().trim())}` : '';
   const { token } = useAuth();
   const router = useRouter();
 
@@ -86,7 +87,7 @@ export default function MockTestScreen() {
 
         const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('Test load timeout')), 12000));
         const res = await Promise.race([
-          apiFetch(`/api/student/tests/${resolvedTestId}/start`, { token }),
+          apiFetch(`/api/student/tests/${resolvedTestId}/start${examQuery}`, { token }),
           timeout,
         ]);
         if (!alive) return;
@@ -203,10 +204,10 @@ export default function MockTestScreen() {
         method: 'POST',
         body: { testId: resolvedTestId },
       }).catch(() => {});
-      await apiFetch(`/api/student/tests/${resolvedTestId}/submit`, {
+      await apiFetch(`/api/student/tests/${resolvedTestId}/submit${examQuery}`, {
         token,
         method: 'POST',
-        body: { responses: mappedResponses, timeTakenSec },
+        body: { responses: mappedResponses, timeTakenSec, exam: paramExam || undefined },
       });
       const autoFlag = isAutoSwitchSubmit === true ? '&autoSubmitted=1' : '';
       const liveFlag = testRef.current?.testMode === 'live_proctored' ? '&liveSubmitted=1' : '';

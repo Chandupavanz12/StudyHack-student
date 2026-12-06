@@ -1220,7 +1220,7 @@ export default function ExamDetailsScreen() {
                               ) : (
                                 <TouchableOpacity
                                   style={[styles.viewPdfBtn, { backgroundColor: config.themeColor }]}
-                                  onPress={() => router.push(`/student/mock-test/${test.id}`)}
+                                  onPress={() => router.push(`/student/mock-test/${test.id}?exam=${examId}`)}
                                   activeOpacity={0.85}
                                 >
                                   <Text style={[styles.viewPdfBtnText, { color: '#ffffff' }]}>Start Mock Test 🚀</Text>
