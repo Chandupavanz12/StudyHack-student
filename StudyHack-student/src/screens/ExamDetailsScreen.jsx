@@ -1046,7 +1046,7 @@ export default function ExamDetailsScreen() {
                                           else if (!subscriptionDisabled) setView('plans');
                                         }}
                                       >
-                                        <Text style={styles.contentCardTitle} numberOfLines={2}>{item.title}</Text>
+                                        <Text style={styles.contentCardTitle}>{item.title}</Text>
                                         <Text style={styles.contentCardMeta}>
                                           {item.subject ? item.subject.toUpperCase() : selectedSubject} • {item.type?.toUpperCase() || 'PDF'}
                                         </Text>

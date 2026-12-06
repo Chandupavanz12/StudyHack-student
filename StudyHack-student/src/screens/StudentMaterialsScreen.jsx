@@ -255,7 +255,7 @@ export default function StudentMaterialsScreen() {
                               }
                             }}
                           >
-                            <Text style={styles.materialTitle} numberOfLines={2}>{m.title}</Text>
+                            <Text style={styles.materialTitle}>{m.title}</Text>
                             <Text style={[styles.materialSubject, { color: examInfo.color }]}>
                               {m.subject || examInfo.name}
                             </Text>
