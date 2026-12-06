@@ -1928,10 +1928,48 @@ export async function updateAdminExamMaterial(req, res, next) {
     const exam = String(req.query.exam || req.body?.exam || 'puc').toLowerCase().trim();
     const pool = getPoolForExam(exam);
     if (!pool) return res.status(400).json({ message: 'Invalid exam specified' });
+    await ensureSortOrderColumns(pool);
 
     const setClauses = [];
     const params = [];
     let idx = 1;
+    if (req.body?.title !== undefined) {
+      setClauses.push(`title = $${idx++}`);
+      params.push(String(req.body.title).trim());
+    }
+    if (req.body?.subject !== undefined) {
+      setClauses.push(`subject = $${idx++}`);
+      params.push(String(req.body.subject).toLowerCase().trim());
+    }
+    if (req.body?.description !== undefined) {
+      setClauses.push(`description = $${idx++}`);
+      params.push(String(req.body.description).trim());
+    }
+    if (req.body?.pdf_url !== undefined || req.body?.pdfUrl !== undefined) {
+      setClauses.push(`pdf_url = $${idx++}`);
+      const rawPdf = req.body.pdf_url ?? req.body.pdfUrl;
+      params.push(String(rawPdf || '').trim());
+    }
+    if (req.body?.type !== undefined) {
+      setClauses.push(`type = $${idx++}`);
+      params.push(String(req.body.type || 'pdf').trim());
+    }
+    if (
+      req.body?.is_free !== undefined ||
+      req.body?.isFree !== undefined ||
+      req.body?.accessType !== undefined ||
+      req.body?.access_type !== undefined
+    ) {
+      setClauses.push(`is_free = $${idx++}`);
+      let isFreeVal;
+      if (req.body?.is_free !== undefined) isFreeVal = Boolean(req.body.is_free);
+      else if (req.body?.isFree !== undefined) isFreeVal = Boolean(req.body.isFree);
+      else {
+        const rawAccess = String(req.body?.accessType ?? req.body?.access_type ?? '').toLowerCase().trim();
+        isFreeVal = rawAccess === 'free';
+      }
+      params.push(isFreeVal);
+    }
     if (req.body?.status !== undefined) {
       setClauses.push(`status = $${idx++}`);
       params.push(String(req.body.status).toLowerCase() === 'inactive' ? 'inactive' : 'active');
