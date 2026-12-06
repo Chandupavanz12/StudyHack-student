@@ -2437,7 +2437,7 @@ export async function listResults(req, res, next) {
             );
 
             const userIds = [...new Set(r.rows.map((row) => Number(row.user_id)).filter(Number.isFinite))];
-            const users = await User.find({ id: { $in: userIds } }, { _id: 0, id: 1, name: 1, email: 1 }).lean();
+            const users = await User.find({ id: { $in: userIds } }, { _id: 0, id: 1, name: 1, email: 1, created_at: 1 }).lean();
             const userById = new Map(users.map((u) => [Number(u.id), u]));
 
             const out = r.rows.map((row, idx) => {
@@ -2449,6 +2449,7 @@ export async function listResults(req, res, next) {
                 user_id: row.user_id,
                 student_name: u?.name ?? `Student #${row.user_id}`,
                 student_email: u?.email ?? '',
+                student_created_at: u?.created_at || null,
                 test_title: row.test_title || `${targetExam.toUpperCase()} Test`,
                 score: Number(row.score || 0),
                 accuracy: Number(row.accuracy || 0),
@@ -2480,7 +2481,7 @@ export async function listResults(req, res, next) {
 
       const userIds = [...new Set(firstAttempts.map((r) => Number(r.user_id)).filter((x) => Number.isFinite(x)))];
       const [users, test] = await Promise.all([
-        User.find({ id: { $in: userIds } }, { _id: 0, id: 1, name: 1, email: 1 }).lean(),
+        User.find({ id: { $in: userIds } }, { _id: 0, id: 1, name: 1, email: 1, created_at: 1 }).lean(),
         MockTest.findOne({ id: numericTestId }, { _id: 0, id: 1, title: 1 }).lean(),
       ]);
 
@@ -2492,6 +2493,7 @@ export async function listResults(req, res, next) {
           exam: 'agri',
           student_name: u?.name ?? null,
           student_email: u?.email ?? null,
+          student_created_at: u?.created_at || null,
           test_title: test?.title ?? null,
           rank: idx + 1,
         };
@@ -2509,7 +2511,7 @@ export async function listResults(req, res, next) {
     const mongoTestIds = [...new Set(mongoRows.map((r) => Number(r.test_id)).filter(Number.isFinite))];
 
     const [mongoUsers, mongoTests] = await Promise.all([
-      User.find({ id: { $in: mongoUserIds } }, { _id: 0, id: 1, name: 1, email: 1 }).lean(),
+      User.find({ id: { $in: mongoUserIds } }, { _id: 0, id: 1, name: 1, email: 1, created_at: 1 }).lean(),
       MockTest.find({ id: { $in: mongoTestIds } }, { _id: 0, id: 1, title: 1 }).lean(),
     ]);
 
@@ -2524,6 +2526,7 @@ export async function listResults(req, res, next) {
         exam: 'agri',
         student_name: u?.name ?? null,
         student_email: u?.email ?? null,
+        student_created_at: u?.created_at || null,
         test_title: t?.title ?? 'Agri Practical Test',
       });
     }
@@ -2541,7 +2544,7 @@ export async function listResults(req, res, next) {
           LIMIT 250
         `);
         const pgUserIds = [...new Set(r.rows.map((row) => Number(row.user_id)).filter(Number.isFinite))];
-        const pgUsers = await User.find({ id: { $in: pgUserIds } }, { _id: 0, id: 1, name: 1, email: 1 }).lean();
+        const pgUsers = await User.find({ id: { $in: pgUserIds } }, { _id: 0, id: 1, name: 1, email: 1, created_at: 1 }).lean();
         const pgUserMap = new Map(pgUsers.map((u) => [Number(u.id), u]));
 
         for (const row of r.rows) {
@@ -2553,6 +2556,7 @@ export async function listResults(req, res, next) {
             user_id: row.user_id,
             student_name: u?.name ?? `Student #${row.user_id}`,
             student_email: u?.email ?? '',
+            student_created_at: u?.created_at || null,
             test_title: row.test_title || 'Mock Test',
             score: Number(row.score || 0),
             accuracy: Number(row.accuracy || 0),
