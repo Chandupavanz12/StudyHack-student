@@ -613,6 +613,7 @@ export async function ensureSortOrderColumns(pool) {
       pool.query('ALTER TABLE materials ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0').catch(() => {}),
       pool.query('ALTER TABLE pyqs ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0').catch(() => {}),
       pool.query('ALTER TABLE mock_tests ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0').catch(() => {}),
+      pool.query('ALTER TABLE mock_questions ADD COLUMN IF NOT EXISTS image_url TEXT').catch(() => {}),
     ]);
   } catch (_) {}
 }
@@ -1709,6 +1710,7 @@ export async function createAdminExamTest(req, res, next) {
     }
 
     const pool = getPoolForExam(normalizedExam);
+    await ensureSortOrderColumns(pool);
     const testResult = await pool.query(
       `INSERT INTO mock_tests (
         exam, subject, title, instructions, duration_minutes, 
@@ -1740,11 +1742,12 @@ export async function createAdminExamTest(req, res, next) {
         const q = questions[i];
         await pool.query(
           `INSERT INTO mock_questions (
-            test_id, question_text, option_a, option_b, option_c, option_d, correct_option, explanation, question_order
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+            test_id, question_text, image_url, option_a, option_b, option_c, option_d, correct_option, explanation, question_order
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
           [
             testId,
             q.question_text || q.questionText || '',
+            q.image_url || q.imageUrl || null,
             q.option_a || q.optionA || '',
             q.option_b || q.optionB || '',
             q.option_c || q.optionC || '',

@@ -4,6 +4,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { apiFetch } from '../api/client.js';
+import MathText from '../components/MathText.jsx';
 import { API_BASE_URL as apiBaseUrl } from '../config/env';
 
 const YOUTUBE_CHANNEL_URL = 'https://youtube.com/@a1kannada-xm3eh?si=zuvZPmRXO562Clws';
@@ -264,7 +265,7 @@ export default function MockTestResultScreen() {
                       <Text style={styles.reviewNumber}>{idx + 1}</Text>
                     </View>
                     <View style={styles.reviewHeaderRight}>
-                      <Text style={styles.reviewQuestionText}>{r.questionText}</Text>
+                      <MathText style={styles.reviewQuestionText}>{r.questionText}</MathText>
                       <Text style={[styles.reviewStatus, r.correct ? styles.textGreen : styles.textRed]}>
                         {r.correct ? '✓ Correct' : '✗ Wrong'}
                       </Text>
@@ -295,7 +296,7 @@ export default function MockTestResultScreen() {
                             {isSelected && <View style={styles.optRingInner} />}
                           </View>
                           <Text style={styles.optLetter}>{optionLetter}.</Text>
-                          <Text style={styles.optText}>{option}</Text>
+                          <MathText style={styles.optText}>{option}</MathText>
                           {isCorrect && <Text style={styles.optCorrectLabel}>✓</Text>}
                         </View>
                       );

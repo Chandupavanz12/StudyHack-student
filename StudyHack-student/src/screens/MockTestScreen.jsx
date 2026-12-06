@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Image, Modal, Platform, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiFetch } from '../api/client.js';
+import MathText from '../components/MathText.jsx';
 import { API_BASE_URL as apiBaseUrl } from '../config/env';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useBlockScreenshots } from '../hooks/useBlockScreenshots.js';
@@ -891,8 +892,8 @@ export default function MockTestScreen() {
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.container}>
         <View style={styles.card}>
           <View style={styles.cardBody}>
-            {/* Agri Practical Specimen Image */}
-            {!isTextMcq && !!current.imageUrl && (
+            {/* Question / Specimen Image */}
+            {!!current.imageUrl && (
               <View style={styles.imageContainer}>
                 <Image
                   source={{ uri: imageUrl }}
@@ -913,9 +914,9 @@ export default function MockTestScreen() {
                     <Text style={styles.mcqMarksText}>+{test?.marksCorrect || 4} Marks</Text>
                   </View>
                 )}
-                <Text style={[styles.questionText, isTextMcq && styles.mcqQuestionText]}>
+                <MathText style={[styles.questionText, isTextMcq && styles.mcqQuestionText]}>
                   {current.questionText}
-                </Text>
+                </MathText>
               </View>
             )}
 
@@ -941,9 +942,9 @@ export default function MockTestScreen() {
                           {String.fromCharCode(65 + idx)}
                         </Text>
                       </View>
-                      <Text style={[styles.mcqOptionText, isSelected && styles.mcqOptionTextSelected]}>
+                      <MathText style={[styles.mcqOptionText, isSelected && styles.mcqOptionTextSelected]}>
                         {opt}
-                      </Text>
+                      </MathText>
                       {isSelected && (
                         <View style={styles.mcqCheckPill}>
                           <Text style={styles.mcqCheckPillText}>✓</Text>
@@ -972,9 +973,9 @@ export default function MockTestScreen() {
                       <Text style={[styles.optionLetter, isSelected && styles.optionLetterSelected]}>
                         {String.fromCharCode(65 + idx)}
                       </Text>
-                      <Text style={[styles.optionText, isSelected && styles.optionTextSelected]}>
+                      <MathText style={[styles.optionText, isSelected && styles.optionTextSelected]}>
                         {opt}
-                      </Text>
+                      </MathText>
                     </TouchableOpacity>
                   );
                 })}

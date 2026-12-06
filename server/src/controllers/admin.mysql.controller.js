@@ -3213,13 +3213,15 @@ export async function addTestQuestion(req, res, next) {
         if (!pool) continue;
         const testRes = await pool.query('SELECT * FROM mock_tests WHERE id = $1', [numericId]);
         if (testRes.rows.length > 0) {
+          await pool.query('ALTER TABLE mock_questions ADD COLUMN IF NOT EXISTS image_url TEXT').catch(() => {});
           const ins = await pool.query(
-            `INSERT INTO mock_questions (test_id, question_text, option_a, option_b, option_c, option_d, correct_option, question_order)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+            `INSERT INTO mock_questions (test_id, question_text, image_url, option_a, option_b, option_c, option_d, correct_option, question_order)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
              RETURNING id`,
             [
               numericId,
               body.questionText || 'New Question',
+              body.imageUrl || body.image_url || null,
               body.optionA || 'Option A',
               body.optionB || 'Option B',
               body.optionC || 'Option C',
@@ -3273,18 +3275,21 @@ export async function updateTestQuestion(req, res, next) {
       const { getPucPool, getKcetNeetPool } = await import('../config/examPgs.js');
       const pools = [getPucPool(), getKcetNeetPool()].filter(Boolean);
       for (const pool of pools) {
+        await pool.query('ALTER TABLE mock_questions ADD COLUMN IF NOT EXISTS image_url TEXT').catch(() => {});
         const u = await pool.query(
           `UPDATE mock_questions SET
             question_text = COALESCE($1, question_text),
-            option_a = COALESCE($2, option_a),
-            option_b = COALESCE($3, option_b),
-            option_c = COALESCE($4, option_c),
-            option_d = COALESCE($5, option_d),
-            correct_option = COALESCE($6, correct_option)
-           WHERE id = $7 AND test_id = $8
+            image_url = COALESCE($2, image_url),
+            option_a = COALESCE($3, option_a),
+            option_b = COALESCE($4, option_b),
+            option_c = COALESCE($5, option_c),
+            option_d = COALESCE($6, option_d),
+            correct_option = COALESCE($7, correct_option)
+           WHERE id = $8 AND test_id = $9
            RETURNING id`,
           [
             body.questionText !== undefined ? body.questionText : null,
+            body.imageUrl !== undefined ? body.imageUrl : null,
             body.optionA !== undefined ? body.optionA : null,
             body.optionB !== undefined ? body.optionB : null,
             body.optionC !== undefined ? body.optionC : null,
