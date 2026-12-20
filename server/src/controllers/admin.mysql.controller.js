@@ -3420,8 +3420,8 @@ export async function reorderContent(req, res, next) {
     const type = String(req.body?.type || '').toLowerCase().trim();
     const items = Array.isArray(req.body?.items) ? req.body.items : [];
 
-    if (!['materials', 'pyqs', 'tests'].includes(type)) {
-      return res.status(400).json({ message: 'type must be materials, pyqs, or tests' });
+    if (!['materials', 'pyqs', 'tests', 'model_papers', 'model-papers'].includes(type)) {
+      return res.status(400).json({ message: 'type must be materials, pyqs, tests, or model_papers' });
     }
     if (items.length === 0) {
       return res.status(400).json({ message: 'items array is required' });
@@ -3469,7 +3469,14 @@ export async function reorderContent(req, res, next) {
       const pool = getPoolForExam(exam);
       if (!pool) return res.status(400).json({ message: 'Invalid exam pool' });
       await ensureSortOrderColumns(pool);
-      const table = type === 'materials' ? 'materials' : type === 'pyqs' ? 'pyqs' : 'mock_tests';
+      const table =
+        type === 'materials'
+          ? 'materials'
+          : type === 'pyqs'
+            ? 'pyqs'
+            : type === 'model_papers' || type === 'model-papers'
+              ? 'model_papers'
+              : 'mock_tests';
       await Promise.all(
         items.map((it, idx) =>
           pool.query(`UPDATE ${table} SET sort_order = $1 WHERE id = $2 AND exam = $3`, [
