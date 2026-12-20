@@ -10,6 +10,7 @@ import {
   getExamCentreYearModel,
   getMaterialModel,
   getPyqModel,
+  MaterialCompletion,
   Menu,
   Notification,
   Payment,

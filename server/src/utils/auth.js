@@ -24,7 +24,7 @@ export async function verifyPassword(password, passwordHash) {
 export function signToken(user) {
   const expiresIn = user.role === 'admin'
     ? (process.env.ADMIN_JWT_EXPIRES_IN || '365d')
-    : (process.env.JWT_EXPIRES_IN || '7d');
+    : (process.env.JWT_EXPIRES_IN || '365d');
   return jwt.sign(
     {
       sub: String(user.id),

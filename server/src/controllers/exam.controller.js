@@ -2723,5 +2723,199 @@ export async function getStudentPopupBanner(req, res, next) {
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// PUC MODEL QUESTION PAPERS
+// ─────────────────────────────────────────────────────────────────────────────
+
+const _modelPapersEnsuredPools = new WeakSet();
+async function ensureModelPapersTable(pool) {
+  if (!pool || _modelPapersEnsuredPools.has(pool)) return;
+  _modelPapersEnsuredPools.add(pool);
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS model_papers (
+        id SERIAL PRIMARY KEY,
+        exam TEXT NOT NULL DEFAULT 'puc',
+        subject TEXT NOT NULL,
+        year INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        pdf_url TEXT NOT NULL,
+        is_free BOOLEAN DEFAULT false,
+        status TEXT DEFAULT 'active',
+        sort_order INTEGER DEFAULT 0,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+    await pool.query('CREATE INDEX IF NOT EXISTS idx_model_papers_exam_status_year ON model_papers (exam, status, year)').catch(() => {});
+  } catch (_) {}
+}
+
+export async function getExamModelPapers(req, res, next) {
+  try {
+    const exam = String(req.query.exam || 'puc').toLowerCase().trim();
+    const subject = String(req.query.subject || '').toLowerCase().trim();
+    const year = req.query.year ? Number(req.query.year) : null;
+
+    const pool = getPoolForExam(exam);
+    if (!pool) return res.json({ success: true, modelPapers: [] });
+    await ensureModelPapersTable(pool);
+
+    const cacheKey = `model_papers:${exam}:${subject}:${year || 'all'}`;
+    let rows = getCached(cacheKey);
+
+    if (!rows) {
+      let queryText = 'SELECT * FROM model_papers WHERE exam = $1 AND status = $2';
+      const params = [exam, 'active'];
+      let idx = 3;
+      if (subject) {
+        queryText += ` AND LOWER(subject) = $${idx++}`;
+        params.push(subject);
+      }
+      if (year && Number.isFinite(year)) {
+        queryText += ` AND year = $${idx++}`;
+        params.push(year);
+      }
+      queryText += ' ORDER BY year DESC, COALESCE(sort_order, 0) ASC, created_at DESC, id DESC';
+      const result = await pool.query(queryText, params);
+      rows = result.rows;
+      setCached(cacheKey, rows, 300000);
+    }
+
+    const userId = Number(req.user?.sub || req.user?.id);
+    const hasAccess = await checkUserModuleAccess(pool, userId, exam, 'materials');
+
+    const modelPapers = rows.map((p) => ({
+      id: p.id,
+      exam: p.exam,
+      subject: p.subject,
+      year: p.year,
+      title: p.title,
+      pdfUrl: p.pdf_url,
+      isFree: Boolean(p.is_free),
+      locked: !p.is_free && !hasAccess,
+      createdAt: p.created_at,
+    }));
+
+    return res.json({ success: true, modelPapers, isSubscribed: hasAccess });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function getAdminExamModelPapers(req, res, next) {
+  try {
+    const exam = String(req.query.exam || 'puc').toLowerCase().trim();
+    const pool = getPoolForExam(exam);
+    if (!pool) return res.json({ success: true, modelPapers: [] });
+    await ensureModelPapersTable(pool);
+    const result = await pool.query(
+      'SELECT * FROM model_papers WHERE exam = $1 ORDER BY year DESC, COALESCE(sort_order, 0) ASC, id DESC',
+      [exam]
+    );
+    return res.json({ success: true, modelPapers: result.rows });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function createAdminExamModelPaper(req, res, next) {
+  try {
+    const { exam = 'puc', subject, year, title, pdf_url, is_free = false, status = 'active' } = req.body;
+    const normalizedExam = String(exam || 'puc').toLowerCase().trim();
+    if (!subject || !year || !title || !pdf_url) {
+      return res.status(400).json({ message: 'subject, year, title, and pdf_url are required' });
+    }
+    const pool = getPoolForExam(normalizedExam);
+    if (!pool) return res.status(400).json({ message: 'Invalid exam specified' });
+    await ensureModelPapersTable(pool);
+    const result = await pool.query(
+      `INSERT INTO model_papers (exam, subject, year, title, pdf_url, is_free, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING *`,
+      [normalizedExam, String(subject).toLowerCase().trim(), Number(year), String(title).trim(), String(pdf_url).trim(), Boolean(is_free), status]
+    );
+    clearExamCache();
+    return res.status(201).json({ success: true, modelPaper: result.rows[0] });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function updateAdminExamModelPaper(req, res, next) {
+  try {
+    const { id } = req.params;
+    const exam = String(req.query.exam || req.body?.exam || 'puc').toLowerCase().trim();
+    const pool = getPoolForExam(exam);
+    if (!pool) return res.status(400).json({ message: 'Invalid exam specified' });
+    await ensureModelPapersTable(pool);
+
+    const setClauses = [];
+    const params = [];
+    let idx = 1;
+    if (req.body?.title !== undefined) {
+      setClauses.push(`title = $${idx++}`);
+      params.push(String(req.body.title).trim());
+    }
+    if (req.body?.subject !== undefined) {
+      setClauses.push(`subject = $${idx++}`);
+      params.push(String(req.body.subject).toLowerCase().trim());
+    }
+    if (req.body?.year !== undefined) {
+      setClauses.push(`year = $${idx++}`);
+      params.push(Number(req.body.year));
+    }
+    if (req.body?.pdf_url !== undefined || req.body?.pdfUrl !== undefined) {
+      setClauses.push(`pdf_url = $${idx++}`);
+      params.push(String(req.body.pdf_url ?? req.body.pdfUrl ?? '').trim());
+    }
+    if (
+      req.body?.is_free !== undefined ||
+      req.body?.isFree !== undefined ||
+      req.body?.accessType !== undefined ||
+      req.body?.access_type !== undefined
+    ) {
+      setClauses.push(`is_free = $${idx++}`);
+      let isFreeVal;
+      if (req.body?.is_free !== undefined) isFreeVal = Boolean(req.body.is_free);
+      else if (req.body?.isFree !== undefined) isFreeVal = Boolean(req.body.isFree);
+      else isFreeVal = String(req.body?.accessType ?? req.body?.access_type ?? '').toLowerCase().trim() === 'free';
+      params.push(isFreeVal);
+    }
+    if (req.body?.status !== undefined) {
+      setClauses.push(`status = $${idx++}`);
+      params.push(String(req.body.status).toLowerCase() === 'inactive' ? 'inactive' : 'active');
+    }
+    if (setClauses.length === 0) {
+      return res.status(400).json({ message: 'No fields to update' });
+    }
+    params.push(id);
+    const result = await pool.query(
+      `UPDATE model_papers SET ${setClauses.join(', ')}, updated_at = NOW() WHERE id = $${idx} RETURNING *`,
+      params
+    );
+    if (!result.rows.length) return res.status(404).json({ message: 'Model paper not found' });
+    clearExamCache();
+    return res.json({ success: true, modelPaper: result.rows[0] });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function deleteAdminExamModelPaper(req, res, next) {
+  try {
+    const { id } = req.params;
+    const exam = String(req.query.exam || 'puc').toLowerCase().trim();
+    const pool = getPoolForExam(exam);
+    if (!pool) return res.status(400).json({ message: 'Invalid exam specified' });
+    await ensureModelPapersTable(pool);
+    await pool.query('DELETE FROM model_papers WHERE id = $1', [id]);
+    clearExamCache();
+    return res.json({ success: true, message: 'Model paper deleted' });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 
 

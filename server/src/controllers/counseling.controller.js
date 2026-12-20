@@ -79,7 +79,7 @@ export async function savePushToken(req, res, next) {
 
         await ExpoPushToken.findOneAndUpdate(
             { expoPushToken: token },
-            { userId, deviceType, created_at: new Date() },
+            { userId: String(userId), deviceType, created_at: new Date() },
             { upsert: true, new: true }
         );
 

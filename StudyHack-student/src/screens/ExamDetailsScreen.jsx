@@ -160,8 +160,11 @@ export default function ExamDetailsScreen() {
   const screenWidth = Math.min(windowWidth || 380, 480);
   const BANNER_CARD_WIDTH = screenWidth - 32;
   const [materials, setMaterials] = useState(cachedData?.materials || []);
+  const [modelPapers, setModelPapers] = useState(cachedData?.modelPapers || []);
   const [pyqs, setPyqs] = useState(cachedData?.pyqs || []);
   const [tests, setTests] = useState(cachedData?.tests || []);
+  const [selectedPyqYear, setSelectedPyqYear] = useState(null);
+  const [selectedModelYear, setSelectedModelYear] = useState(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -289,8 +292,8 @@ export default function ExamDetailsScreen() {
           tests: [],
         });
       } else {
-        // PUC / KCET / NEET: fetch banners, activities, progress, materials, PYQs, tests & plans all in parallel
-        const [bannerRes, actRes, progRes, matRes, pyqRes, testRes, planRes] = await Promise.all([
+        // PUC / KCET / NEET: fetch banners, activities, progress, materials, PYQs, tests, plans (+ model papers for PUC) all in parallel
+        const [bannerRes, actRes, progRes, matRes, pyqRes, testRes, planRes, modelRes] = await Promise.all([
           apiFetch(`/api/student/banners?exam=${examId}`, { token }).catch(() => null),
           apiFetch(`/api/student/activities?exam=${examId}`, { token }).catch(() => null),
           apiFetch('/api/student/aggregated-progress', { token }).catch(() => null),
@@ -298,6 +301,9 @@ export default function ExamDetailsScreen() {
           apiFetch(`/api/student/exam/pyqs?exam=${examId}`, { token }).catch(() => null),
           apiFetch(`/api/student/exam/tests?exam=${examId}`, { token, noCache: true }).catch(() => null),
           apiFetch(`/api/student/exam/plans?exam=${examId}`, { token }).catch(() => null),
+          examId === 'puc'
+            ? apiFetch('/api/student/exam/model-papers?exam=puc', { token }).catch(() => null)
+            : Promise.resolve(null),
         ]);
 
         const nextActivities = Array.isArray(actRes?.activities) ? actRes.activities : [];
@@ -316,6 +322,7 @@ export default function ExamDetailsScreen() {
           Array.isArray(bannerRes?.banners) && bannerRes.banners.length > 0 ? bannerRes.banners : banners;
 
         const newMaterials = Array.isArray(matRes?.materials) ? matRes.materials : [];
+        const newModelPapers = Array.isArray(modelRes?.modelPapers) ? modelRes.modelPapers : [];
         const newPyqs = Array.isArray(pyqRes?.pyqs) ? pyqRes.pyqs : [];
         const newTests = Array.isArray(testRes?.tests) ? testRes.tests : [];
         const newPlans = Array.isArray(planRes?.plans) ? planRes.plans : [];
@@ -332,6 +339,7 @@ export default function ExamDetailsScreen() {
         setExamProgress(nextProgress);
         setBanners(currentBanners);
         setMaterials(newMaterials);
+        setModelPapers(newModelPapers);
         setPyqs(newPyqs);
         setTests(newTests);
         setPlans(newPlans);
@@ -350,6 +358,7 @@ export default function ExamDetailsScreen() {
           subscriptionDisabled: subDisabled,
           activePlanCode: activeCode,
           materials: newMaterials,
+          modelPapers: newModelPapers,
           pyqs: newPyqs,
           tests: newTests,
         });
@@ -397,7 +406,12 @@ export default function ExamDetailsScreen() {
       setView('plans');
     } else {
       setSelectedModule(mod);
-      setSelectedSubject(mod === 'materials' ? config.subjects?.[0]?.name || 'Physics' : 'All');
+      if (mod === 'pyqs') setSelectedPyqYear(null);
+      if (mod === 'model-papers') setSelectedModelYear(null);
+      const firstSubj = config.subjects?.[0]?.name || 'Physics';
+      setSelectedSubject(
+        mod === 'materials' || mod === 'pyqs' || mod === 'model-papers' ? firstSubj : 'All'
+      );
       setView('content');
     }
   };
@@ -789,6 +803,15 @@ export default function ExamDetailsScreen() {
                       <Text style={styles.quickCircleLabel}>Study{'\n'}Materials</Text>
                     </TouchableOpacity>
 
+                    {examId === 'puc' && (
+                      <TouchableOpacity style={styles.quickCircleItem} onPress={() => handleSelectModule('model-papers')} activeOpacity={0.8}>
+                        <View style={[styles.quickCircleIcon, { backgroundColor: '#dcfce7' }]}>
+                          <Text style={{ fontSize: 20 }}>📘</Text>
+                        </View>
+                        <Text style={styles.quickCircleLabel}>Model{'\n'}Papers</Text>
+                      </TouchableOpacity>
+                    )}
+
                     <TouchableOpacity style={styles.quickCircleItem} onPress={() => handleSelectModule('pyqs')} activeOpacity={0.8}>
                       <View style={[styles.quickCircleIcon, { backgroundColor: '#dbeafe' }]}>
                         <Text style={{ fontSize: 20 }}>📄</Text>
@@ -945,22 +968,30 @@ export default function ExamDetailsScreen() {
                       <Text style={styles.breadcrumbModule}>
                         {selectedModule === 'materials'
                           ? 'Study Materials'
-                          : selectedModule === 'tests'
-                            ? 'Mock Tests'
-                            : 'PYQs'}
+                          : selectedModule === 'model-papers'
+                            ? 'Model Question Papers'
+                            : selectedModule === 'tests'
+                              ? 'Mock Tests'
+                              : 'PYQs'}
                       </Text>
                     </View>
 
                     {/* Top Row Inline Subject Filter Pills */}
-                    {config.subjects.length > 0 && (
+                    {config.subjects.length > 0 &&
+                      !(selectedModule === 'pyqs' && !selectedPyqYear) &&
+                      !(selectedModule === 'model-papers' && !selectedModelYear) && (
                       <ScrollView
                         horizontal
                         showsHorizontalScrollIndicator={false}
                         contentContainerStyle={{ gap: 8, paddingVertical: 4 }}
                       >
-                        {(selectedModule === 'materials' ? config.subjects : [{ name: 'All', icon: '✨' }, ...config.subjects]).map((subj) => {
+                        {(selectedModule === 'materials' || selectedModule === 'pyqs' || selectedModule === 'model-papers'
+                          ? config.subjects
+                          : [{ name: 'All', icon: '✨' }, ...config.subjects]
+                        ).map((subj) => {
                           const effectiveSubj =
-                            selectedModule === 'materials' && (!selectedSubject || selectedSubject === 'All')
+                            (selectedModule === 'materials' || selectedModule === 'pyqs' || selectedModule === 'model-papers') &&
+                            (!selectedSubject || selectedSubject === 'All')
                               ? config.subjects[0]?.name
                               : selectedSubject;
                           const active = effectiveSubj === subj.name;
@@ -1018,21 +1049,162 @@ export default function ExamDetailsScreen() {
                       </View>
                     )}
 
-                    {selectedModule !== 'materials' && selectedModule !== 'pyqs' && !isSubscribed && !subscriptionDisabled && (
-                      <TouchableOpacity
-                        style={styles.unlockTopBanner}
-                        onPress={() => setView('plans')}
-                        activeOpacity={0.85}
-                      >
-                        <Text style={styles.unlockTopBannerIcon}>👑</Text>
-                        <View style={styles.unlockTopBannerTextCol}>
-                          <Text style={styles.unlockTopBannerTitle}>Unlock All Premium {selectedSubject} Notes</Text>
-                          <Text style={styles.unlockTopBannerSub}>Subscribe now to access all locked items</Text>
-                        </View>
-                        <Text style={styles.unlockTopBannerCta}>Plans ➔</Text>
-                      </TouchableOpacity>
-                    )}
                   </View>
+
+                  {/* 1b. Model Question Papers Module (PUC ONLY) */}
+                  {selectedModule === 'model-papers' && examId === 'puc' && (() => {
+                    const effectiveSubj =
+                      !selectedSubject || selectedSubject === 'All'
+                        ? config.subjects?.[0]?.name || 'Physics'
+                        : selectedSubject;
+                    const years = [...new Set(modelPapers.map((p) => String(p.year || '')).filter(Boolean))].sort(
+                      (a, b) => Number(b) - Number(a)
+                    );
+
+                    if (!selectedModelYear) {
+                      return (
+                        <View style={styles.itemsList}>
+                          {fetchingContent && modelPapers.length === 0 ? (
+                            <View style={styles.emptyCard}>
+                              <ActivityIndicator size="large" color={config.themeColor} />
+                              <Text style={[styles.emptyTitle, { marginTop: 12 }]}>Loading Model Question Papers...</Text>
+                            </View>
+                          ) : years.length === 0 ? (
+                            <View style={styles.emptyCard}>
+                              <Text style={styles.emptyIcon}>📘</Text>
+                              <Text style={styles.emptyTitle}>No Model Question Papers Yet</Text>
+                              <Text style={styles.emptySub}>PUC model question papers will appear here once added by the admin.</Text>
+                            </View>
+                          ) : (
+                            <View style={{ gap: 10 }}>
+                              <Text style={{ fontSize: 13, fontWeight: '800', color: '#475569', marginBottom: 2 }}>
+                                Select Year to View Model Question Papers
+                              </Text>
+                              {years.map((yr) => {
+                                const count = modelPapers.filter((p) => String(p.year) === yr).length;
+                                return (
+                                  <TouchableOpacity
+                                    key={yr}
+                                    style={styles.chapterAccordionCard}
+                                    onPress={() => {
+                                      setSelectedModelYear(yr);
+                                      setSelectedSubject(config.subjects?.[0]?.name || 'Physics');
+                                    }}
+                                    activeOpacity={0.85}
+                                  >
+                                    <View style={styles.chapterAccordionHeader}>
+                                      <View style={[styles.chapterNumBadge, { backgroundColor: '#dcfce7' }]}>
+                                        <Text style={{ fontSize: 16 }}>📘</Text>
+                                      </View>
+                                      <View style={styles.chapterTitleCol}>
+                                        <Text style={styles.chapterTitleText}>{yr} Model Question Papers</Text>
+                                        <Text style={styles.chapterCountSub}>
+                                          {count} {count === 1 ? 'paper' : 'papers'} available
+                                        </Text>
+                                      </View>
+                                      <View style={styles.chapterChevronPill}>
+                                        <Text style={styles.chapterChevronText}>➔</Text>
+                                      </View>
+                                    </View>
+                                  </TouchableOpacity>
+                                );
+                              })}
+                            </View>
+                          )}
+                        </View>
+                      );
+                    }
+
+                    const yearSubjectPapers = modelPapers.filter(
+                      (p) =>
+                        String(p.year) === String(selectedModelYear) &&
+                        (!p.subject || p.subject.toLowerCase() === effectiveSubj.toLowerCase())
+                    );
+
+                    return (
+                      <View style={styles.itemsList}>
+                        <TouchableOpacity
+                          onPress={() => setSelectedModelYear(null)}
+                          style={{
+                            alignSelf: 'flex-start',
+                            paddingHorizontal: 12,
+                            paddingVertical: 7,
+                            borderRadius: 10,
+                            backgroundColor: '#f1f5f9',
+                            borderWidth: 1,
+                            borderColor: '#cbd5e1',
+                            marginBottom: 4,
+                          }}
+                        >
+                          <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#334155' }}>
+                            ← All Years ({selectedModelYear})
+                          </Text>
+                        </TouchableOpacity>
+                        {yearSubjectPapers.length === 0 ? (
+                          <View style={styles.emptyCard}>
+                            <Text style={styles.emptyIcon}>📘</Text>
+                            <Text style={styles.emptyTitle}>No Papers Found</Text>
+                            <Text style={styles.emptySub}>
+                              No {selectedModelYear} model question papers found for {effectiveSubj}.
+                            </Text>
+                          </View>
+                        ) : (
+                          yearSubjectPapers.map((mp) => {
+                            const locked = isItemLocked(mp);
+                            return (
+                              <View key={mp.id} style={styles.contentCard}>
+                                <View style={styles.contentCardTop}>
+                                  <View style={[styles.contentTypeIconBox, { backgroundColor: '#dcfce7' }]}>
+                                    <Text style={{ fontSize: 20 }}>📘</Text>
+                                  </View>
+                                  <View style={styles.contentCardTitleCol}>
+                                    <Text style={styles.contentCardTitle}>{mp.title}</Text>
+                                    <Text style={styles.contentCardMeta}>
+                                      Year: {mp.year} • {effectiveSubj}
+                                    </Text>
+                                  </View>
+                                  <View
+                                    style={[
+                                      styles.itemStatusBadge,
+                                      locked ? styles.statusBadgeLocked : styles.statusBadgeFree,
+                                    ]}
+                                  >
+                                    <Text
+                                      style={[
+                                        styles.itemStatusBadgeText,
+                                        locked ? styles.statusTextLocked : styles.statusTextFree,
+                                      ]}
+                                    >
+                                      {locked ? '🔒 Locked' : mp.isFree ? 'Free' : '✓ Unlocked'}
+                                    </Text>
+                                  </View>
+                                </View>
+                                {locked ? (
+                                  !subscriptionDisabled ? (
+                                    <TouchableOpacity
+                                      style={styles.unlockItemBtn}
+                                      onPress={() => setView('plans')}
+                                      activeOpacity={0.85}
+                                    >
+                                      <Text style={styles.unlockItemBtnText}>🔒 Click to Unlock Paper 💳</Text>
+                                    </TouchableOpacity>
+                                  ) : null
+                                ) : (
+                                  <TouchableOpacity
+                                    style={styles.viewPdfBtn}
+                                    onPress={() => handleOpenPdf(mp)}
+                                    activeOpacity={0.85}
+                                  >
+                                    <Text style={styles.viewPdfBtnText}>View Model Paper 📄</Text>
+                                  </TouchableOpacity>
+                                )}
+                              </View>
+                            );
+                          })
+                        )}
+                      </View>
+                    );
+                  })()}
 
                   {/* 1. If Materials Module */}
                   {selectedModule === 'materials' && (() => {
@@ -1425,81 +1597,165 @@ export default function ExamDetailsScreen() {
                     </View>
                   )}
 
-                  {/* 3. If PYQs Module */}
-                  {selectedModule === 'pyqs' && (
-                    <View style={styles.itemsList}>
-                      {fetchingContent && displayedPyqs.length === 0 ? (
-                        <View style={styles.emptyCard}>
-                          <ActivityIndicator size="large" color={config.themeColor} />
-                          <Text style={[styles.emptyTitle, { marginTop: 12 }]}>Loading Previous Year Papers...</Text>
-                          <Text style={styles.emptySub}>Fetching {config.name} past papers</Text>
-                        </View>
-                      ) : displayedPyqs.length === 0 ? (
-                        <View style={styles.emptyCard}>
-                          <Text style={styles.emptyIcon}>📑</Text>
-                          <Text style={styles.emptyTitle}>No PYQs Found</Text>
-                          <Text style={styles.emptySub}>
-                            Previous year question papers for {config.name} {selectedSubject} will be uploaded soon.
-                          </Text>
-                        </View>
-                      ) : (
-                        displayedPyqs.map((pyq) => {
-                          const locked = isItemLocked(pyq);
-                          return (
-                            <View key={pyq.id} style={styles.contentCard}>
-                              <View style={styles.contentCardTop}>
-                                <View style={[styles.contentTypeIconBox, { backgroundColor: '#ffedd5' }]}>
-                                  <Text style={{ fontSize: 20 }}>📝</Text>
-                                </View>
-                                <View style={styles.contentCardTitleCol}>
-                                  <Text style={styles.contentCardTitle}>{pyq.title}</Text>
-                                  <Text style={styles.contentCardMeta}>
-                                    Exam Year: {pyq.year || 'Past Paper'} • {selectedSubject}
-                                  </Text>
-                                </View>
+                  {/* 3. If PYQs Module (Year-First Flow across all exams, no All subject option) */}
+                  {selectedModule === 'pyqs' && (() => {
+                    const effectiveSubj =
+                      !selectedSubject || selectedSubject === 'All'
+                        ? config.subjects?.[0]?.name || 'Physics'
+                        : selectedSubject;
+                    const years = [...new Set(pyqs.map((p) => String(p.year || '')).filter(Boolean))].sort(
+                      (a, b) => Number(b) - Number(a)
+                    );
 
-                                <View
-                                  style={[
-                                    styles.itemStatusBadge,
-                                    locked ? styles.statusBadgeLocked : styles.statusBadgeFree,
-                                  ]}
-                                >
-                                  <Text
-                                    style={[
-                                      styles.itemStatusBadgeText,
-                                      locked ? styles.statusTextLocked : styles.statusTextFree,
-                                    ]}
-                                  >
-                                    {locked ? '🔒 Locked' : (pyq.isFree || String(pyq.accessType || '').toLowerCase() === 'free') ? 'Free' : '✓ Unlocked'}
-                                  </Text>
-                                </View>
-                              </View>
-
-                              {locked ? (
-                                !subscriptionDisabled ? (
+                    if (!selectedPyqYear) {
+                      return (
+                        <View style={styles.itemsList}>
+                          {fetchingContent && pyqs.length === 0 ? (
+                            <View style={styles.emptyCard}>
+                              <ActivityIndicator size="large" color={config.themeColor} />
+                              <Text style={[styles.emptyTitle, { marginTop: 12 }]}>Loading Previous Year Papers...</Text>
+                              <Text style={styles.emptySub}>Fetching {config.name} past papers</Text>
+                            </View>
+                          ) : years.length === 0 ? (
+                            <View style={styles.emptyCard}>
+                              <Text style={styles.emptyIcon}>📑</Text>
+                              <Text style={styles.emptyTitle}>No PYQs Found</Text>
+                              <Text style={styles.emptySub}>
+                                Previous year question papers for {config.name} will be uploaded soon.
+                              </Text>
+                            </View>
+                          ) : (
+                            <View style={{ gap: 10 }}>
+                              <Text style={{ fontSize: 13, fontWeight: '800', color: '#475569', marginBottom: 2 }}>
+                                Select Year to View {config.name} PYQs
+                              </Text>
+                              {years.map((yr) => {
+                                const count = pyqs.filter((p) => String(p.year) === yr).length;
+                                return (
                                   <TouchableOpacity
-                                    style={styles.unlockItemBtn}
-                                    onPress={() => setView('plans')}
+                                    key={yr}
+                                    style={styles.chapterAccordionCard}
+                                    onPress={() => {
+                                      setSelectedPyqYear(yr);
+                                      setSelectedSubject(config.subjects?.[0]?.name || 'Physics');
+                                    }}
                                     activeOpacity={0.85}
                                   >
-                                    <Text style={styles.unlockItemBtnText}>🔒 Click to Unlock Paper 💳</Text>
+                                    <View style={styles.chapterAccordionHeader}>
+                                      <View style={[styles.chapterNumBadge, { backgroundColor: '#ffedd5' }]}>
+                                        <Text style={{ fontSize: 16 }}>📝</Text>
+                                      </View>
+                                      <View style={styles.chapterTitleCol}>
+                                        <Text style={styles.chapterTitleText}>{yr} Question Papers</Text>
+                                        <Text style={styles.chapterCountSub}>
+                                          {count} {count === 1 ? 'paper' : 'papers'} available
+                                        </Text>
+                                      </View>
+                                      <View style={styles.chapterChevronPill}>
+                                        <Text style={styles.chapterChevronText}>➔</Text>
+                                      </View>
+                                    </View>
                                   </TouchableOpacity>
-                                ) : null
-                              ) : (
-                                <TouchableOpacity
-                                  style={styles.viewPdfBtn}
-                                  onPress={() => handleOpenPdf(pyq)}
-                                  activeOpacity={0.85}
-                                >
-                                  <Text style={styles.viewPdfBtnText}>View Question Paper 📄</Text>
-                                </TouchableOpacity>
-                              )}
+                                );
+                              })}
                             </View>
-                          );
-                        })
-                      )}
-                    </View>
-                  )}
+                          )}
+                        </View>
+                      );
+                    }
+
+                    const yearSubjectPyqs = pyqs.filter(
+                      (p) =>
+                        String(p.year) === String(selectedPyqYear) &&
+                        (!p.subject || p.subject.toLowerCase() === effectiveSubj.toLowerCase())
+                    );
+
+                    return (
+                      <View style={styles.itemsList}>
+                        <TouchableOpacity
+                          onPress={() => setSelectedPyqYear(null)}
+                          style={{
+                            alignSelf: 'flex-start',
+                            paddingHorizontal: 12,
+                            paddingVertical: 7,
+                            borderRadius: 10,
+                            backgroundColor: '#f1f5f9',
+                            borderWidth: 1,
+                            borderColor: '#cbd5e1',
+                            marginBottom: 4,
+                          }}
+                        >
+                          <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#334155' }}>
+                            ← All Years ({selectedPyqYear})
+                          </Text>
+                        </TouchableOpacity>
+                        {yearSubjectPyqs.length === 0 ? (
+                          <View style={styles.emptyCard}>
+                            <Text style={styles.emptyIcon}>📑</Text>
+                            <Text style={styles.emptyTitle}>No PYQs Found</Text>
+                            <Text style={styles.emptySub}>
+                              No {selectedPyqYear} PYQs found for {config.name} {effectiveSubj}.
+                            </Text>
+                          </View>
+                        ) : (
+                          yearSubjectPyqs.map((pyq) => {
+                            const locked = isItemLocked(pyq);
+                            return (
+                              <View key={pyq.id} style={styles.contentCard}>
+                                <View style={styles.contentCardTop}>
+                                  <View style={[styles.contentTypeIconBox, { backgroundColor: '#ffedd5' }]}>
+                                    <Text style={{ fontSize: 20 }}>📝</Text>
+                                  </View>
+                                  <View style={styles.contentCardTitleCol}>
+                                    <Text style={styles.contentCardTitle}>{pyq.title}</Text>
+                                    <Text style={styles.contentCardMeta}>
+                                      Exam Year: {pyq.year || 'Past Paper'} • {effectiveSubj}
+                                    </Text>
+                                  </View>
+
+                                  <View
+                                    style={[
+                                      styles.itemStatusBadge,
+                                      locked ? styles.statusBadgeLocked : styles.statusBadgeFree,
+                                    ]}
+                                  >
+                                    <Text
+                                      style={[
+                                        styles.itemStatusBadgeText,
+                                        locked ? styles.statusTextLocked : styles.statusTextFree,
+                                      ]}
+                                    >
+                                      {locked ? '🔒 Locked' : (pyq.isFree || String(pyq.accessType || '').toLowerCase() === 'free') ? 'Free' : '✓ Unlocked'}
+                                    </Text>
+                                  </View>
+                                </View>
+
+                                {locked ? (
+                                  !subscriptionDisabled ? (
+                                    <TouchableOpacity
+                                      style={styles.unlockItemBtn}
+                                      onPress={() => setView('plans')}
+                                      activeOpacity={0.85}
+                                    >
+                                      <Text style={styles.unlockItemBtnText}>🔒 Click to Unlock Paper 💳</Text>
+                                    </TouchableOpacity>
+                                  ) : null
+                                ) : (
+                                  <TouchableOpacity
+                                    style={styles.viewPdfBtn}
+                                    onPress={() => handleOpenPdf(pyq)}
+                                    activeOpacity={0.85}
+                                  >
+                                    <Text style={styles.viewPdfBtnText}>View Question Paper 📄</Text>
+                                  </TouchableOpacity>
+                                )}
+                              </View>
+                            );
+                          })
+                        )}
+                      </View>
+                    );
+                  })()}
                 </View>
               );
             })()}

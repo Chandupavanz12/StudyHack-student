@@ -97,16 +97,19 @@ import {
   createAdminExamMaterial,
   createAdminExamPlan,
   createAdminExamPyq,
+  createAdminExamModelPaper,
   createAdminExamTest,
   createBulkPlan,
   deleteAdminBanner,
   deleteAdminExamMaterial,
+  deleteAdminExamModelPaper,
   deleteAdminExamPlan,
   deleteAdminExamPyq,
   deleteAdminExamTest,
   deleteBulkPlan,
   getAdminBanners,
   getAdminExamMaterials,
+  getAdminExamModelPapers,
   getAdminExamPlans,
   getAdminExamPyqs,
   getAdminExamTests,
@@ -114,6 +117,7 @@ import {
   listBulkPlans,
   updateAdminBanner,
   updateAdminExamMaterial,
+  updateAdminExamModelPaper,
   updateAdminExamPlan,
   updateAdminExamPyq,
   updateBulkPlan,
@@ -154,6 +158,11 @@ adminRouter.get('/exam/pyqs', getAdminExamPyqs);
 adminRouter.post('/exam/pyqs', createAdminExamPyq);
 adminRouter.put('/exam/pyqs/:id', updateAdminExamPyq);
 adminRouter.delete('/exam/pyqs/:id', deleteAdminExamPyq);
+
+adminRouter.get('/exam/model-papers', getAdminExamModelPapers);
+adminRouter.post('/exam/model-papers', createAdminExamModelPaper);
+adminRouter.put('/exam/model-papers/:id', updateAdminExamModelPaper);
+adminRouter.delete('/exam/model-papers/:id', deleteAdminExamModelPaper);
 
 adminRouter.get('/exam/tests', getAdminExamTests);
 adminRouter.post('/exam/tests', createAdminExamTest);

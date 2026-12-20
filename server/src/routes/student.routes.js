@@ -44,6 +44,7 @@ import {
 import {
   getStudentBanners,
   getExamMaterials,
+  getExamModelPapers,
   getExamPyqs,
   getExamTests,
   startExamTest,
@@ -83,6 +84,7 @@ studentRouter.use(requireAuth, requireRole('student', 'admin'));
 
 studentRouter.get('/banners', getStudentBanners);
 studentRouter.get('/exam/materials', getExamMaterials);
+studentRouter.get('/exam/model-papers', getExamModelPapers);
 studentRouter.get('/exam/pyqs', getExamPyqs);
 studentRouter.get('/exam/tests', getExamTests);
 studentRouter.get('/exam/tests/:id/start', startExamTest);

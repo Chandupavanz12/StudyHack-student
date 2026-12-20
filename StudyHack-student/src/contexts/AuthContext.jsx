@@ -101,17 +101,31 @@ export function AuthProvider({ children }) {
     loadStored();
   }, []);
 
-  // Keep student online status updated while app is active
+  // Keep student online status updated & wake up server/DB automatically on resume
   useEffect(() => {
     if (!token || role !== 'student') return;
-    const pingPresence = () => {
-      authApi.me(token).catch(() => {});
+    let lastActiveAt = Date.now();
+    const wakeAndSync = () => {
+      clearApiCache();
+      refreshMe(token);
     };
     const sub = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'active') pingPresence();
+      if (nextState === 'active') {
+        const idleMs = Date.now() - lastActiveAt;
+        lastActiveAt = Date.now();
+        if (idleMs > 60 * 1000) {
+          wakeAndSync();
+        } else {
+          authApi.me(token).catch(() => {});
+        }
+      } else {
+        lastActiveAt = Date.now();
+      }
     });
     const timer = setInterval(() => {
-      if (AppState.currentState === 'active') pingPresence();
+      if (AppState.currentState === 'active') {
+        authApi.me(token).catch(() => {});
+      }
     }, 2 * 60 * 1000);
     return () => {
       sub.remove();
@@ -148,7 +162,7 @@ export function AuthProvider({ children }) {
     }
   }
 
-  async function refreshMe(nextToken = token) {
+  async function refreshMe(nextToken = token, attempt = 0) {
     if (!nextToken) {
       setUser(null);
       return;
@@ -160,8 +174,24 @@ export function AuthProvider({ children }) {
         await storage.setItem('kcet_user', JSON.stringify(data.user));
       }
     } catch (e) {
-      if (e?.data?.code !== 'ACCOUNT_BLOCKED' && e?.status !== 403) {
-        console.error(e);
+      if (e?.data?.code === 'ACCOUNT_BLOCKED' || e?.status === 403) {
+        return;
+      }
+      if (e?.status === 401) {
+        // Token truly expired or invalidated (e.g. logged in on another device)
+        await persist('', '', null);
+        setUser(null);
+        router.replace('/login');
+        return;
+      }
+      // Server/DB may be waking up after inactivity — retry silently with backoff
+      if (attempt < 3) {
+        const delayMs = (attempt + 1) * 2500;
+        setTimeout(() => {
+          refreshMe(nextToken, attempt + 1);
+        }, delayMs);
+      } else {
+        console.error('[refreshMe] failed after retries:', e?.message || e);
       }
     }
   }
