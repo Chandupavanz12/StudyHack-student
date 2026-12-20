@@ -427,9 +427,7 @@ export default function ExamDetailsScreen() {
       if (mod === 'pyqs') setSelectedPyqYear(null);
       if (mod === 'model-papers') setSelectedModelYear(null);
       const firstSubj = config.subjects?.[0]?.name || 'Physics';
-      setSelectedSubject(
-        mod === 'materials' || mod === 'pyqs' || mod === 'model-papers' ? firstSubj : 'All'
-      );
+      setSelectedSubject(mod === 'materials' ? firstSubj : 'All');
       setView('content');
     }
   };
@@ -1003,13 +1001,12 @@ export default function ExamDetailsScreen() {
                         showsHorizontalScrollIndicator={false}
                         contentContainerStyle={{ gap: 8, paddingVertical: 4 }}
                       >
-                        {(selectedModule === 'materials' || selectedModule === 'pyqs' || selectedModule === 'model-papers'
+                        {(selectedModule === 'materials'
                           ? config.subjects
                           : [{ name: 'All', icon: '✨' }, ...config.subjects]
                         ).map((subj) => {
                           const effectiveSubj =
-                            (selectedModule === 'materials' || selectedModule === 'pyqs' || selectedModule === 'model-papers') &&
-                            (!selectedSubject || selectedSubject === 'All')
+                            selectedModule === 'materials' && (!selectedSubject || selectedSubject === 'All')
                               ? config.subjects[0]?.name
                               : selectedSubject;
                           const active = effectiveSubj === subj.name;
@@ -1071,10 +1068,8 @@ export default function ExamDetailsScreen() {
 
                   {/* 1b. Model Question Papers Module (PUC ONLY) */}
                   {selectedModule === 'model-papers' && examId === 'puc' && (() => {
-                    const effectiveSubj =
-                      !selectedSubject || selectedSubject === 'All'
-                        ? config.subjects?.[0]?.name || 'Physics'
-                        : selectedSubject;
+                    const effectiveSubj = selectedSubject || 'All';
+                    const isSubjAll = effectiveSubj === 'All';
                     const years = [...new Set(modelPapers.map((p) => String(p.year || '')).filter(Boolean))].sort(
                       (a, b) => Number(b) - Number(a)
                     );
@@ -1106,7 +1101,7 @@ export default function ExamDetailsScreen() {
                                     style={styles.chapterAccordionCard}
                                     onPress={() => {
                                       setSelectedModelYear(yr);
-                                      setSelectedSubject(config.subjects?.[0]?.name || 'Physics');
+                                      setSelectedSubject('All');
                                     }}
                                     activeOpacity={0.85}
                                   >
@@ -1136,7 +1131,7 @@ export default function ExamDetailsScreen() {
                     const yearSubjectPapers = modelPapers.filter(
                       (p) =>
                         String(p.year) === String(selectedModelYear) &&
-                        (!p.subject || p.subject.toLowerCase() === effectiveSubj.toLowerCase())
+                        (isSubjAll || !p.subject || p.subject.toLowerCase() === effectiveSubj.toLowerCase())
                     );
 
                     return (
@@ -1615,12 +1610,10 @@ export default function ExamDetailsScreen() {
                     </View>
                   )}
 
-                  {/* 3. If PYQs Module (Year-First Flow across all exams, no All subject option) */}
+                  {/* 3. If PYQs Module (Year-First Flow across all exams, with All subject option) */}
                   {selectedModule === 'pyqs' && (() => {
-                    const effectiveSubj =
-                      !selectedSubject || selectedSubject === 'All'
-                        ? config.subjects?.[0]?.name || 'Physics'
-                        : selectedSubject;
+                    const effectiveSubj = selectedSubject || 'All';
+                    const isSubjAll = effectiveSubj === 'All';
                     const years = [...new Set(pyqs.map((p) => String(p.year || '')).filter(Boolean))].sort(
                       (a, b) => Number(b) - Number(a)
                     );
@@ -1655,7 +1648,7 @@ export default function ExamDetailsScreen() {
                                     style={styles.chapterAccordionCard}
                                     onPress={() => {
                                       setSelectedPyqYear(yr);
-                                      setSelectedSubject(config.subjects?.[0]?.name || 'Physics');
+                                      setSelectedSubject('All');
                                     }}
                                     activeOpacity={0.85}
                                   >
@@ -1685,7 +1678,7 @@ export default function ExamDetailsScreen() {
                     const yearSubjectPyqs = pyqs.filter(
                       (p) =>
                         String(p.year) === String(selectedPyqYear) &&
-                        (!p.subject || p.subject.toLowerCase() === effectiveSubj.toLowerCase())
+                        (isSubjAll || !p.subject || p.subject.toLowerCase() === effectiveSubj.toLowerCase())
                     );
 
                     return (

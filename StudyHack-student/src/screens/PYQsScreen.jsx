@@ -13,9 +13,9 @@ import { useBlockScreenshots } from '../hooks/useBlockScreenshots.js';
 const PYQS_CLIENT_CACHE = new Map();
 
 const SUBJECTS_BY_EXAM = {
-  puc: ['Physics', 'Chemistry', 'Mathematics', 'Biology'],
-  kcet: ['Physics', 'Chemistry', 'Mathematics', 'Biology'],
-  neet: ['Physics', 'Chemistry', 'Botany', 'Zoology'],
+  puc: ['All', 'Physics', 'Chemistry', 'Mathematics', 'Biology'],
+  kcet: ['All', 'Physics', 'Chemistry', 'Mathematics', 'Biology'],
+  neet: ['All', 'Physics', 'Chemistry', 'Botany', 'Zoology'],
   agri: [],
 };
 
@@ -189,8 +189,7 @@ export default function PYQsScreen() {
             subtitle="Choose an exam to practice solved and unsolved previous year question papers."
             icon="📑"
             onSelectExam={(id) => {
-              const firstSubj = SUBJECTS_BY_EXAM[id]?.[0] || '';
-              setSelectedSubject(firstSubj);
+              setSelectedSubject('All');
               setSelectedCentreId('');
               setSelectedYear('');
               setPyqs([]);
@@ -439,9 +438,7 @@ export default function PYQsScreen() {
                       key={yr}
                       onPress={() => {
                         setSelectedYear(yr);
-                        if (!selectedSubject || selectedSubject === 'All') {
-                          setSelectedSubject(subjects[0] || '');
-                        }
+                        setSelectedSubject('All');
                       }}
                       activeOpacity={0.85}
                       style={[
