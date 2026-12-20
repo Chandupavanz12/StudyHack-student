@@ -205,6 +205,14 @@ export default function ExamDetailsScreen() {
   useFocusEffect(
     useCallback(() => {
       const onBackPress = () => {
+        if (view === 'content' && selectedModule === 'pyqs' && selectedPyqYear) {
+          setSelectedPyqYear(null);
+          return true;
+        }
+        if (view === 'content' && selectedModule === 'model-papers' && selectedModelYear) {
+          setSelectedModelYear(null);
+          return true;
+        }
         if (['content', 'plans', 'activity', 'subjects'].includes(view)) {
           setView('modules');
           return true;
@@ -214,18 +222,28 @@ export default function ExamDetailsScreen() {
 
       const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
       return () => sub.remove();
-    }, [view])
+    }, [view, selectedModule, selectedPyqYear, selectedModelYear])
   );
 
   useEffect(() => {
     const unsubscribe = navigation.addListener('beforeRemove', (e) => {
+      if (view === 'content' && selectedModule === 'pyqs' && selectedPyqYear) {
+        e.preventDefault();
+        setSelectedPyqYear(null);
+        return;
+      }
+      if (view === 'content' && selectedModule === 'model-papers' && selectedModelYear) {
+        e.preventDefault();
+        setSelectedModelYear(null);
+        return;
+      }
       if (['content', 'plans', 'activity', 'subjects'].includes(view)) {
         e.preventDefault();
         setView('modules');
       }
     });
     return unsubscribe;
-  }, [navigation, view]);
+  }, [navigation, view, selectedModule, selectedPyqYear, selectedModelYear]);
 
   // Load ALL Exam Data together before rendering dashboard so banners, packages, progress & content appear simultaneously
   const loadExamData = async (showContentSpinner = false) => {

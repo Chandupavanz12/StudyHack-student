@@ -2917,5 +2917,39 @@ export async function deleteAdminExamModelPaper(req, res, next) {
   }
 }
 
+export async function moveAdminPyqToModelPaper(req, res, next) {
+  try {
+    const { id } = req.params;
+    const exam = String(req.query.exam || req.body?.exam || 'puc').toLowerCase().trim();
+    const pool = getPoolForExam(exam);
+    if (!pool) return res.status(400).json({ message: 'Invalid exam specified' });
+    await ensureModelPapersTable(pool);
+
+    const existing = await pool.query('SELECT * FROM pyqs WHERE id = $1', [id]);
+    if (!existing.rows.length) {
+      return res.status(404).json({ message: 'PYQ not found' });
+    }
+    const p = existing.rows[0];
+    const targetSubject = String(req.body?.subject || p.subject || 'physics').toLowerCase().trim();
+    const targetYear = Number(req.body?.year || p.year || 2026);
+    const targetTitle = String(req.body?.title || p.title || '').trim();
+    const targetPdfUrl = String(req.body?.pdf_url || p.pdf_url || '').trim();
+    const targetIsFree = req.body?.is_free !== undefined ? Boolean(req.body.is_free) : Boolean(p.is_free);
+    const targetStatus = req.body?.status || p.status || 'active';
+
+    const inserted = await pool.query(
+      `INSERT INTO model_papers (exam, subject, year, title, pdf_url, is_free, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING *`,
+      ['puc', targetSubject, targetYear, targetTitle, targetPdfUrl, targetIsFree, targetStatus]
+    );
+    await pool.query('DELETE FROM pyqs WHERE id = $1', [id]);
+    clearExamCache();
+    return res.json({ success: true, modelPaper: inserted.rows[0] });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 
 

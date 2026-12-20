@@ -13,9 +13,9 @@ import { useBlockScreenshots } from '../hooks/useBlockScreenshots.js';
 const PYQS_CLIENT_CACHE = new Map();
 
 const SUBJECTS_BY_EXAM = {
-  puc: ['All', 'Physics', 'Chemistry', 'Mathematics', 'Biology'],
-  kcet: ['All', 'Physics', 'Chemistry', 'Mathematics', 'Biology'],
-  neet: ['All', 'Physics', 'Chemistry', 'Botany', 'Zoology'],
+  puc: ['Physics', 'Chemistry', 'Mathematics', 'Biology'],
+  kcet: ['Physics', 'Chemistry', 'Mathematics', 'Biology'],
+  neet: ['Physics', 'Chemistry', 'Botany', 'Zoology'],
   agri: [],
 };
 
@@ -70,7 +70,7 @@ export default function PYQsScreen() {
   useEffect(() => {
     if (!selectedExam) return;
     let alive = true;
-    const cacheKey = `${selectedExam}:${selectedSubject}`;
+    const cacheKey = `${selectedExam}:all`;
     const cached = PYQS_CLIENT_CACHE.get(cacheKey);
     if (cached) {
       if (selectedExam === 'agri') setCentres(cached);
@@ -89,11 +89,7 @@ export default function PYQsScreen() {
           PYQS_CLIENT_CACHE.set(cacheKey, list);
           setCentres(list);
         } else {
-          const subjParam =
-            selectedSubject && selectedSubject !== 'All'
-              ? `&subject=${encodeURIComponent(selectedSubject.toLowerCase())}`
-              : '';
-          const res = await apiFetch(`/api/student/exam/pyqs?exam=${selectedExam}${subjParam}`, { token });
+          const res = await apiFetch(`/api/student/exam/pyqs?exam=${selectedExam}`, { token });
           const list = Array.isArray(res?.pyqs) ? res.pyqs : [];
           if (!alive) return;
           PYQS_CLIENT_CACHE.set(cacheKey, list);
@@ -107,7 +103,7 @@ export default function PYQsScreen() {
       }
     })();
     return () => { alive = false; };
-  }, [token, selectedExam, selectedSubject]);
+  }, [token, selectedExam]);
 
   // Agri: load years when centre selected
   useEffect(() => {
@@ -193,13 +189,20 @@ export default function PYQsScreen() {
             subtitle="Choose an exam to practice solved and unsolved previous year question papers."
             icon="📑"
             onSelectExam={(id) => {
-              setSelectedSubject('All');
+              const firstSubj = SUBJECTS_BY_EXAM[id]?.[0] || '';
+              setSelectedSubject(firstSubj);
               setSelectedCentreId('');
               setSelectedYear('');
               setPyqs([]);
               setSelectedExam(id);
             }}
-            onBack={() => router.back()}
+            onBack={() => {
+              if (router.canGoBack && router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace('/student/dashboard');
+              }
+            }}
           />
         </ScrollView>
       </SafeAreaView>
@@ -218,12 +221,27 @@ export default function PYQsScreen() {
         >
           <View style={styles.heroTopRow}>
             <TouchableOpacity
-              onPress={() => (params.exam ? router.back() : setSelectedExam(''))}
+              onPress={() => {
+                if (selectedExam !== 'agri' && selectedYear) {
+                  setSelectedYear('');
+                  return;
+                }
+                if (params.exam) {
+                  if (router.canGoBack && router.canGoBack()) router.back();
+                  else router.replace('/student/dashboard');
+                } else {
+                  setSelectedExam('');
+                }
+              }}
               style={styles.heroBackBtn}
               activeOpacity={0.8}
             >
               <Text style={styles.heroBackText}>
-                {params.exam ? '← Back' : '← Change Exam'}
+                {selectedExam !== 'agri' && selectedYear
+                  ? '← All Years'
+                  : params.exam
+                    ? '← Back'
+                    : '← Change Exam'}
               </Text>
             </TouchableOpacity>
             <View style={styles.heroBadge}>
@@ -238,8 +256,8 @@ export default function PYQsScreen() {
           </Text>
         </LinearGradient>
 
-        {/* Subject Filter Pills (PUC / KCET / NEET) */}
-        {subjects.length > 0 && (
+        {/* Subject Filter Pills (PUC / KCET / NEET — shown after selecting a year, no All option) */}
+        {subjects.length > 0 && selectedYear && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subjectRow}>
             {subjects.map((subj) => {
               const active = selectedSubject === subj;
@@ -395,17 +413,86 @@ export default function PYQsScreen() {
               )}
             </View>
           </View>
-        ) : pyqs.length === 0 ? (
+        ) : !selectedYear ? (
+          (() => {
+            const years = [...new Set(pyqs.map((p) => String(p.year || '')).filter(Boolean))].sort(
+              (a, b) => Number(b) - Number(a)
+            );
+            if (years.length === 0) {
+              return (
+                <View style={styles.emptyState}>
+                  <Text style={styles.emptyEmoji}>📑</Text>
+                  <Text style={styles.emptyTitle}>No Previous Papers Yet</Text>
+                  <Text style={styles.emptyText}>Papers for {examInfo.name} will appear here soon.</Text>
+                </View>
+              );
+            }
+            return (
+              <View style={{ gap: 10 }}>
+                <Text style={{ fontSize: 13, fontWeight: '800', color: '#475569' }}>
+                  Select Year to View {examInfo.name} PYQs
+                </Text>
+                {years.map((yr) => {
+                  const count = pyqs.filter((p) => String(p.year) === yr).length;
+                  return (
+                    <TouchableOpacity
+                      key={yr}
+                      onPress={() => {
+                        setSelectedYear(yr);
+                        if (!selectedSubject || selectedSubject === 'All') {
+                          setSelectedSubject(subjects[0] || '');
+                        }
+                      }}
+                      activeOpacity={0.85}
+                      style={[
+                        styles.pyqCard,
+                        { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 },
+                      ]}
+                    >
+                      <View
+                        style={{
+                          width: 44,
+                          height: 44,
+                          borderRadius: 12,
+                          backgroundColor: '#ffedd5',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Text style={{ fontSize: 20 }}>📝</Text>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.pyqTitle}>{yr} Question Papers</Text>
+                        <Text style={[styles.pyqSubject, { color: examInfo.color, marginTop: 2 }]}>
+                          {count} {count === 1 ? 'paper' : 'papers'} available
+                        </Text>
+                      </View>
+                      <Text style={{ fontSize: 16, fontWeight: '900', color: '#64748b' }}>➔</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            );
+          })()
+        ) : pyqs.filter(
+          (p) =>
+            String(p.year) === String(selectedYear) &&
+            (!selectedSubject || selectedSubject === 'All' || !p.subject || p.subject.toLowerCase() === selectedSubject.toLowerCase())
+        ).length === 0 ? (
           <View style={styles.emptyState}>
             <Text style={styles.emptyEmoji}>📑</Text>
             <Text style={styles.emptyTitle}>No Previous Papers Yet</Text>
             <Text style={styles.emptyText}>
-              Papers for {examInfo.name}{selectedSubject !== 'All' ? ` (${selectedSubject})` : ''} will appear here soon.
+              Papers for {examInfo.name} {selectedYear} ({selectedSubject}) will appear here soon.
             </Text>
           </View>
         ) : (
           <View style={styles.pyqGrid}>
-            {pyqs.map((p) => (
+            {pyqs.filter(
+              (p) =>
+                String(p.year) === String(selectedYear) &&
+                (!selectedSubject || selectedSubject === 'All' || !p.subject || p.subject.toLowerCase() === selectedSubject.toLowerCase())
+            ).map((p) => (
               <View key={p.id} style={styles.pyqCard}>
                 <View style={[styles.cardAccent, { backgroundColor: examInfo.color }]} />
                 <View style={{ padding: 16 }}>

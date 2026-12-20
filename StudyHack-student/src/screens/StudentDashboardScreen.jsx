@@ -636,13 +636,13 @@ export default function StudentDashboardScreen() {
 
           <TouchableOpacity
             style={styles.featureItem}
-            onPress={() => router.push('/student/progress')}
+            onPress={() => router.push('/student/exam/puc?module=model-papers')}
             activeOpacity={0.75}
           >
-            <View style={[styles.featureIconBox, { backgroundColor: '#fae8ff' }]}>
-              <Text style={{ fontSize: 20 }}>📈</Text>
+            <View style={[styles.featureIconBox, { backgroundColor: '#dcfce7' }]}>
+              <Text style={{ fontSize: 20 }}>📘</Text>
             </View>
-            <Text style={styles.featureLabel}>Analytics</Text>
+            <Text style={styles.featureLabel}>Model Papers</Text>
           </TouchableOpacity>
         </View>
 

@@ -126,6 +126,7 @@ import {
   updateAdminActivity,
   deleteAdminActivity,
   getAdminPopupBanners,
+  moveAdminPyqToModelPaper,
   createAdminPopupBanner,
   updateAdminPopupBanner,
   pushAdminPopupBanner,
@@ -158,6 +159,7 @@ adminRouter.get('/exam/pyqs', getAdminExamPyqs);
 adminRouter.post('/exam/pyqs', createAdminExamPyq);
 adminRouter.put('/exam/pyqs/:id', updateAdminExamPyq);
 adminRouter.delete('/exam/pyqs/:id', deleteAdminExamPyq);
+adminRouter.post('/exam/pyqs/:id/move-to-model-paper', moveAdminPyqToModelPaper);
 
 adminRouter.get('/exam/model-papers', getAdminExamModelPapers);
 adminRouter.post('/exam/model-papers', createAdminExamModelPaper);
