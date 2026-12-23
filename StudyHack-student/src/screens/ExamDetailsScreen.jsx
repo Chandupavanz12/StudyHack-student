@@ -258,7 +258,7 @@ export default function ExamDetailsScreen() {
         const [bannerRes, actRes, progRes, planRes] = await Promise.all([
           apiFetch(`/api/student/banners?exam=${examId}`, { token }).catch(() => null),
           apiFetch(`/api/student/activities?exam=${examId}`, { token }).catch(() => null),
-          apiFetch('/api/student/aggregated-progress', { token }).catch(() => null),
+          apiFetch('/api/student/aggregated-progress?fresh=true', { token, noCache: true }).catch(() => null),
           apiFetch('/api/student/premium/plans', { token }).catch(() => null),
         ]);
 
@@ -314,7 +314,7 @@ export default function ExamDetailsScreen() {
         const [bannerRes, actRes, progRes, matRes, pyqRes, testRes, planRes, modelRes] = await Promise.all([
           apiFetch(`/api/student/banners?exam=${examId}`, { token }).catch(() => null),
           apiFetch(`/api/student/activities?exam=${examId}`, { token }).catch(() => null),
-          apiFetch('/api/student/aggregated-progress', { token }).catch(() => null),
+          apiFetch('/api/student/aggregated-progress?fresh=true', { token, noCache: true }).catch(() => null),
           apiFetch(`/api/student/exam/materials?exam=${examId}`, { token }).catch(() => null),
           apiFetch(`/api/student/exam/pyqs?exam=${examId}`, { token }).catch(() => null),
           apiFetch(`/api/student/exam/tests?exam=${examId}`, { token, noCache: true }).catch(() => null),

@@ -466,14 +466,14 @@ export default function ProfileScreen() {
         <View style={styles.sectionBlock}>
           <TouchableOpacity
             style={styles.securityToggleRow}
-            onPress={() => setShowPasswordSection(!showPasswordSection)}
+            onPress={() => router.push('/student/reset-password')}
             activeOpacity={0.7}
           >
             <View style={styles.secLeft}>
               <Text style={{ fontSize: 18 }}>🔒</Text>
-              <Text style={styles.securityTitle}>Change Account Password</Text>
+              <Text style={styles.securityTitle}>Reset Password</Text>
             </View>
-            <Text style={styles.secArrow}>{showPasswordSection ? '▲' : '▼'}</Text>
+            <Text style={styles.secArrow}>➔</Text>
           </TouchableOpacity>
 
           {showPasswordSection && (

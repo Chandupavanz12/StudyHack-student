@@ -1194,13 +1194,11 @@ export async function getAggregatedProgress(req, res, next) {
     const NEET_SUBJECTS = [
       { name: 'Physics', icon: '⚛️', color: '#0284c7' },
       { name: 'Chemistry', icon: '🧪', color: '#7c3aed' },
-      { name: 'Biology', icon: '🧬', color: '#16a34a' },
+      { name: 'Botany', icon: '🌿', color: '#16a34a' },
+      { name: 'Zoology', icon: '🧬', color: '#e11d48' },
     ];
     const AGRI_SUBJECTS = [
-      { name: 'Field Agriculture', icon: '🌾', color: '#16a34a' },
-      { name: 'Specimen Identification', icon: '🔬', color: '#0891b2' },
-      { name: 'Seeds & Soil', icon: '🌱', color: '#ca8a04' },
-      { name: 'Farm Implements', icon: '🚜', color: '#ea580c' },
+      { name: 'Specimen Identification', icon: '🔬', color: '#16a34a' },
     ];
 
     // 1. Parallel Task: PUC Progress
@@ -1473,12 +1471,11 @@ export async function getAggregatedProgress(req, res, next) {
       };
       try {
         const MockResult = await getMockResultModel();
-        const MockTest = await getMockTestModel();
-        const resultsList = await MockResult.find({ user_id: userId }).lean();
+        const resultsList = await MockResult.find({ user_id: { $in: [userId, String(userId)] } }).lean();
 
         if (Array.isArray(resultsList) && resultsList.length > 0) {
-          const agriResults = resultsList.filter((r) => !r.exam || r.exam === 'agri');
-          const uniqueTestIds = [...new Set(agriResults.map((r) => r.test_id))];
+          const agriResults = resultsList.filter((r) => !r.exam || String(r.exam).toLowerCase() === 'agri');
+          const uniqueTestIds = [...new Set(agriResults.map((r) => Number(r.test_id)))];
           const cnt = uniqueTestIds.length;
 
           if (cnt > 0) {
@@ -1496,35 +1493,17 @@ export async function getAggregatedProgress(req, res, next) {
             agriData.avgAccuracy = Number(avgAcc.toFixed(1));
             agriData.progressPercent = Math.min(100, Math.round(avgAcc * 0.7 + Math.min(cnt * 10, 30)));
 
-            const testDocs = await MockTest.find({ id: { $in: uniqueTestIds } }).lean();
-            const testSubjectMap = new Map((testDocs || []).map((t) => [Number(t.id), String(t.subject || t.title || 'Field Agriculture').toLowerCase()]));
-
-            const agriSubjMap = {};
-            for (const res of agriResults) {
-              const subj = testSubjectMap.get(Number(res.test_id)) || 'field agriculture';
-              if (!agriSubjMap[subj]) {
-                agriSubjMap[subj] = {
-                  testsAttended: 0,
-                  totalScore: 0,
-                  correctCount: 0,
-                  wrongCount: 0,
-                  totalQuestions: 0,
-                  accuracy: 0,
-                  accList: [],
-                };
-              }
-              agriSubjMap[subj].testsAttended += 1;
-              agriSubjMap[subj].totalScore += Number(res.score || 0);
-              agriSubjMap[subj].correctCount += Number(res.correct_count || 0);
-              agriSubjMap[subj].wrongCount += Number(res.wrong_count || 0);
-              agriSubjMap[subj].totalQuestions += Number(res.total_questions || 0);
-              agriSubjMap[subj].accList.push(Number(res.accuracy || 0));
-            }
-
-            for (const k of Object.keys(agriSubjMap)) {
-              const list = agriSubjMap[k].accList;
-              agriSubjMap[k].accuracy = list.length > 0 ? list.reduce((a, b) => a + b, 0) / list.length : 0;
-            }
+            // Agri Practical has no subject split; map all Agri test attempts to Specimen Identification
+            const agriSubjMap = {
+              'specimen identification': {
+                testsAttended: cnt,
+                totalScore,
+                correctCount,
+                wrongCount,
+                totalQuestions,
+                accuracy: Number(avgAcc.toFixed(1)),
+              },
+            };
             agriData.subjects = buildSubjectBreakdown(AGRI_SUBJECTS, agriSubjMap);
           }
         }
