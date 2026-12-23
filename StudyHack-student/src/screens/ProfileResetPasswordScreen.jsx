@@ -66,9 +66,8 @@ export default function ProfileResetPasswordScreen() {
 
     try {
       setBusy(true);
-      await apiFetch('/api/student/password-reset/request', {
+      await apiFetch('/api/auth/student/password-reset/request', {
         method: 'POST',
-        token,
         body: { email: cleanEmail },
       });
       setStep('otp');
@@ -90,9 +89,8 @@ export default function ProfileResetPasswordScreen() {
 
     try {
       setBusy(true);
-      const res = await apiFetch('/api/student/password-reset/reset', {
+      const res = await apiFetch('/api/auth/student/password-reset/reset', {
         method: 'POST',
-        token,
         body: {
           email: email.trim(),
           otp: otp.trim(),
