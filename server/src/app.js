@@ -288,6 +288,67 @@ export function createApp() {
     }
   });
 
+  app.get('/privacy-policy', (_req, res) => {
+    res.type('html').send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>StudyHack — Privacy Policy</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 820px; margin: 0 auto; padding: 28px 18px 48px; color: #0f172a; background: #f8fafc; line-height: 1.6; }
+    .hero { background: #0f172a; color: #fff; padding: 24px; border-radius: 16px; margin-bottom: 20px; }
+    .hero h1 { margin: 0 0 6px; font-size: 24px; }
+    .hero p { margin: 0; color: #cbd5e1; font-size: 14px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+    .card h2 { margin: 0 0 8px; font-size: 16px; color: #1e293b; }
+    .card p { margin: 0; font-size: 14px; color: #475569; }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <h1>StudyHack — Privacy Policy</h1>
+    <p>Effective Date: December 2026 &nbsp;|&nbsp; Applies to StudyHack Mobile &amp; Web Apps</p>
+  </div>
+  <div class="card"><h2>1. Information We Collect</h2><p>When you register or use StudyHack, we collect your full name, email address, selected exam track (PUC, KCET, NEET, or Agri Practical), test scores, study progress, and support/feedback messages.</p></div>
+  <div class="card"><h2>2. Camera &amp; Live Proctoring</h2><p>Certain assessments marked as Live Proctored Tests require front-camera access to maintain exam integrity. Live video frames are transmitted only while the test is active for real-time invigilation by authorized administrators and are NOT permanently recorded or stored in our database.</p></div>
+  <div class="card"><h2>3. Screen Protection &amp; Test Integrity</h2><p>To protect copyrighted study materials, question papers (PYQs), and mock test integrity, screenshot/screen-recording capture is restricted on protected study and exam screens, and tab-switching activity may be monitored during active tests.</p></div>
+  <div class="card"><h2>4. Payments &amp; Subscriptions</h2><p>Subscription purchases and coupon redemptions are processed securely through Razorpay. StudyHack does not collect or store your credit/debit card numbers, UPI PINs, or net-banking credentials.</p></div>
+  <div class="card"><h2>5. Push Notifications</h2><p>With your permission, we send push notifications for scheduled live tests, KEA counselling updates, new study materials, announcements, and account updates. You can manage notification permissions anytime in your device settings.</p></div>
+  <div class="card"><h2>6. Data Security &amp; Account Deletion</h2><p>We use encrypted HTTPS communication and token-based authentication to safeguard your data. You may request account or data deletion anytime via the Feedback section in the app or by emailing <a href="mailto:studyhacksupport@gmail.com">studyhacksupport@gmail.com</a> (or visiting our <a href="/account-deletion">Account Deletion</a> page).</p></div>
+  <div class="card"><h2>7. Contact Us</h2><p>If you have questions about this Privacy Policy, please reach out via the Feedback / Doubts section inside the StudyHack app.</p></div>
+</body>
+</html>`);
+  });
+
+  app.get('/account-deletion', (_req, res) => {
+    res.type('html').send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>StudyHack — Account &amp; Data Deletion</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 720px; margin: 0 auto; padding: 28px 18px; color: #0f172a; background: #f8fafc; line-height: 1.6; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px; }
+    h1 { margin-top: 0; font-size: 22px; }
+    li { margin-bottom: 8px; color: #334155; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>StudyHack — Account &amp; Data Deletion Request</h1>
+    <p>To permanently delete your StudyHack account and associated personal data (name, email, test results, and progress):</p>
+    <ol>
+      <li>Open the <strong>StudyHack</strong> app and go to <strong>Feedback / Doubts</strong>, and submit a message requesting account deletion from your registered account; OR</li>
+      <li>Send an email from your registered email address to <strong>studyhacksupport@gmail.com</strong> with the subject <em>"Delete StudyHack Account"</em>.</li>
+    </ol>
+    <p>All account profile data, progress history, and saved tokens are permanently deleted within 7 business days of verification.</p>
+  </div>
+</body>
+</html>`);
+  });
+
   app.use('/api/auth', authRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api/student', studentRouter);
