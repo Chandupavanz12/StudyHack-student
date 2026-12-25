@@ -31,6 +31,22 @@ export default function PaymentChoiceModal({
           </View>
 
           <View style={styles.body}>
+            <TouchableOpacity
+              style={[styles.optionBtn, styles.razorpayBtn]}
+              onPress={onSelectRazorpay}
+              disabled={busy}
+              activeOpacity={0.85}
+            >
+              <View style={[styles.iconBox, { backgroundColor: '#e0f2fe' }]}>
+                <Text style={styles.iconText}>💳</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.optionTitle}>Razorpay (UPI / Cards / NetBanking)</Text>
+                <Text style={styles.optionSub}>Direct checkout via Razorpay India</Text>
+              </View>
+              <Text style={styles.arrow}>➔</Text>
+            </TouchableOpacity>
+
             {Platform.OS === 'android' && (
               <TouchableOpacity
                 style={[styles.optionBtn, styles.googlePlayBtn]}
@@ -48,22 +64,6 @@ export default function PaymentChoiceModal({
                 <Text style={styles.arrow}>➔</Text>
               </TouchableOpacity>
             )}
-
-            <TouchableOpacity
-              style={[styles.optionBtn, styles.razorpayBtn]}
-              onPress={onSelectRazorpay}
-              disabled={busy}
-              activeOpacity={0.85}
-            >
-              <View style={[styles.iconBox, { backgroundColor: '#e0f2fe' }]}>
-                <Text style={styles.iconText}>💳</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.optionTitle}>Razorpay (UPI / Cards / NetBanking)</Text>
-                <Text style={styles.optionSub}>Direct checkout via Razorpay India</Text>
-              </View>
-              <Text style={styles.arrow}>➔</Text>
-            </TouchableOpacity>
 
             <TouchableOpacity style={styles.cancelBtn} onPress={onClose} disabled={busy} activeOpacity={0.75}>
               <Text style={styles.cancelText}>Cancel</Text>
