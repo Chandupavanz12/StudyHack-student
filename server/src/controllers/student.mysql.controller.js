@@ -1017,6 +1017,210 @@ export async function verifyPaymentStudent(req, res, next) {
   }
 }
 
+async function verifyWithGooglePlayDeveloperApi({ packageName, productId, purchaseToken }) {
+  const rawJson = process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON;
+  if (!rawJson) return { skipped: true, valid: true };
+  try {
+    const creds = JSON.parse(rawJson);
+    const now = Math.floor(Date.now() / 1000);
+    const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url');
+    const payload = Buffer.from(
+      JSON.stringify({
+        iss: creds.client_email,
+        scope: 'https://www.googleapis.com/auth/androidpublisher',
+        aud: 'https://oauth2.googleapis.com/token',
+        exp: now + 3600,
+        iat: now,
+      })
+    ).toString('base64url');
+    const signer = crypto.createSign('RSA-SHA256');
+    signer.update(`${header}.${payload}`);
+    const signature = signer.sign(creds.private_key, 'base64url');
+    const jwtAssertion = `${header}.${payload}.${signature}`;
+
+    const tokenRes = await axios.post(
+      'https://oauth2.googleapis.com/token',
+      new URLSearchParams({
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        assertion: jwtAssertion,
+      }).toString(),
+      { headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, timeout: 10000 }
+    );
+    const accessToken = tokenRes.data?.access_token;
+    if (!accessToken) return { skipped: false, valid: false };
+
+    const verifyUrl = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(
+      packageName
+    )}/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(purchaseToken)}`;
+    const gpRes = await axios.get(verifyUrl, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      timeout: 10000,
+    });
+    // purchaseState === 0 means Purchased
+    const isPurchased = Number(gpRes.data?.purchaseState) === 0;
+    return { skipped: false, valid: isPurchased, data: gpRes.data };
+  } catch (err) {
+    console.warn('[verifyGooglePlayPurchase] API check error:', err?.message || err);
+    return { skipped: false, valid: false, error: err?.message };
+  }
+}
+
+export async function verifyGooglePlayPurchase(req, res, next) {
+  try {
+    const userId = Number(req.user?.sub || req.user?.id);
+    if (!Number.isFinite(userId)) return res.status(401).json({ message: 'Unauthorized' });
+
+    const productId = String(req.body?.productId || '').trim();
+    const purchaseToken = String(req.body?.purchaseToken || '').trim();
+    const gpOrderId = String(req.body?.orderId || '').trim();
+    const planCodeInput = String(req.body?.planCode || req.body?.code || '').trim().toLowerCase();
+    const planIdInput = req.body?.planId || req.body?.id;
+    const examInput = String(req.body?.exam || 'agri').toLowerCase().trim();
+    const couponCode = String(req.body?.couponCode || '').trim().toUpperCase();
+
+    if (!productId || !purchaseToken) {
+      return res.status(400).json({ message: 'productId and purchaseToken are required' });
+    }
+
+    const packageName = process.env.ANDROID_PACKAGE_NAME || 'com.chandu.kcetapp';
+    const gpCheck = await verifyWithGooglePlayDeveloperApi({ packageName, productId, purchaseToken });
+    if (!gpCheck.skipped && !gpCheck.valid) {
+      return res.status(400).json({ message: 'Google Play purchase verification failed.' });
+    }
+
+    const paymentKey = `gplay_${gpOrderId || purchaseToken.slice(0, 32)}`;
+    const existingPayment = await Payment.findOne({ razorpay_payment_id: paymentKey }).lean();
+    if (existingPayment && existingPayment.status === 'paid') {
+      return res.json({ ok: true, alreadyProcessed: true });
+    }
+
+    let targetPlan = null;
+    let targetExam = examInput || 'agri';
+    let accessModules = ['all'];
+    let allowedItems = null;
+
+    if ((targetExam && targetExam !== 'agri') || planCodeInput.startsWith('activity_')) {
+      const { getPoolForExam, getKcetNeetPool } = await import('../config/examPgs.js');
+      const pool = getPoolForExam(targetExam) || getKcetNeetPool();
+      if (pool && targetExam !== 'agri') {
+        if (planIdInput) {
+          const r = await pool.query('SELECT * FROM plans WHERE id = $1 AND LOWER(exam) = $2', [planIdInput, targetExam]);
+          if (r.rows.length > 0) targetPlan = r.rows[0];
+        }
+        if (!targetPlan && planCodeInput) {
+          const r = await pool.query('SELECT * FROM plans WHERE LOWER(code) = $1 AND LOWER(exam) = $2', [planCodeInput, targetExam]);
+          if (r.rows.length > 0) targetPlan = r.rows[0];
+        }
+      }
+      if (!targetPlan && planCodeInput.startsWith('activity_')) {
+        const actId = Number(planCodeInput.replace('activity_', ''));
+        if (Number.isFinite(actId)) {
+          const { Activity } = await import('../models/index.js');
+          const act = await Activity.findOne({ id: actId, is_active: true }).lean();
+          if (act) {
+            const itemsMap = { materials: [], pyqs: [], tests: [], videos: [] };
+            for (const it of Array.isArray(act.items) ? act.items : []) {
+              const bucket = itemsMap[it.itemType] || itemsMap.materials;
+              bucket.push({ exam: String(it.exam || act.exam).toLowerCase(), id: Number(it.itemId), title: it.title });
+            }
+            targetPlan = {
+              id: Number(act.id),
+              code: `activity_${act.id}`,
+              name: act.title,
+              exam: act.exam,
+              price_paise: Number(act.price_paise || 0),
+              duration_days: Number(act.duration_days || 365),
+              access_modules: ['activity'],
+              allowed_items: itemsMap,
+            };
+          }
+        }
+      }
+      if (targetPlan) {
+        targetExam = String(targetPlan.exam || targetExam).toLowerCase();
+        accessModules = targetPlan.access_modules || ['all'];
+        allowedItems = targetPlan.allowed_items || null;
+      }
+    } else {
+      targetPlan = await Plan.findOne({ code: planCodeInput }).lean();
+    }
+
+    const planCode = targetPlan?.code || planCodeInput || productId;
+    const planName = targetPlan?.name || 'StudyHack Plan';
+    const durationDays = Number(targetPlan?.duration_days || 365);
+    const amountPaise = Number(targetPlan?.price_paise || 0);
+
+    const payDoc = new Payment({
+      user_id: userId,
+      plan_id: Number(targetPlan?.id || 0),
+      plan_code: planCode,
+      plan_name: planName,
+      exam: targetExam,
+      access_modules: accessModules,
+      allowed_items: allowedItems,
+      duration_days: durationDays,
+      amount_paise: amountPaise,
+      currency: 'INR',
+      razorpay_order_id: `gplay_order_${Date.now()}_${userId}`,
+      razorpay_payment_id: paymentKey,
+      razorpay_signature: purchaseToken.slice(0, 64),
+      coupon_code: couponCode || null,
+      status: 'paid',
+      paid_at: new Date(),
+    });
+    await payDoc.save();
+
+    if (couponCode) {
+      try {
+        const { redeemCouponAtomic } = await import('./coupon.controller.js');
+        await redeemCouponAtomic(couponCode, userId);
+      } catch (_) {}
+    }
+
+    _ttlCache.delete(`access:status:${userId}`);
+    if (['puc', 'kcet', 'neet', 'global'].includes(targetExam)) {
+      const { grantExamAccess } = await import('./exam.controller.js');
+      await grantExamAccess(userId, targetExam, planCode, accessModules, durationDays, allowedItems);
+      await createUserNotification(
+        userId,
+        'Premium activated',
+        `Your ${planName}${targetExam !== 'global' ? ` for ${targetExam.toUpperCase()}` : ''} is active via Google Play.`
+      );
+    } else {
+      await grantAccessForPlan(userId, String(planCode), durationDays);
+      await createUserNotification(userId, 'Premium activated', `Your ${planName} is active via Google Play.`);
+    }
+
+    return res.json({ ok: true, planCode, gateway: 'google_play' });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function reportAlternativeBillingToken(req, res, next) {
+  try {
+    const userId = Number(req.user?.sub || req.user?.id);
+    if (!Number.isFinite(userId)) return res.status(401).json({ message: 'Unauthorized' });
+
+    const externalTransactionToken = String(req.body?.externalTransactionToken || '').trim();
+    const orderId = String(req.body?.orderId || '').trim();
+    if (!externalTransactionToken) {
+      return res.status(400).json({ message: 'externalTransactionToken is required' });
+    }
+
+    if (orderId) {
+      await Payment.updateOne(
+        { razorpay_order_id: orderId, user_id: userId },
+        { $set: { external_transaction_token: externalTransactionToken, billing_program: 'user_choice_billing' } }
+      ).catch(() => {});
+    }
+
+    return res.json({ ok: true });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 function renderPaymentBridgeHtml({ success, targetAppUrl, androidIntentUrl = '', message, planName = 'Premium Access' }) {
   // If redirect is a website URL (http / https), immediately redirect back to website without showing app buttons
   if (/^https?:\/\//i.test(targetAppUrl)) {

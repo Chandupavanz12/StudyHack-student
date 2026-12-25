@@ -18,7 +18,8 @@
         "NOTIFICATIONS",
         "POST_NOTIFICATIONS",
         "RECEIVE_BOOT_COMPLETED",
-        "WAKE_LOCK"
+        "WAKE_LOCK",
+        "com.android.vending.BILLING"
       ],
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {

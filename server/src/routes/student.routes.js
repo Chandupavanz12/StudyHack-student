@@ -27,6 +27,7 @@ import {
   myProgress,
   myResults,
   requestPasswordReset,
+  reportAlternativeBillingToken,
   resetPassword,
   resultDetails,
   serveRazorpayCheckoutHtml,
@@ -37,6 +38,7 @@ import {
   submitTest,
   updateProfile,
   verifyPaymentRedirect,
+  verifyGooglePlayPurchase,
   verifyPaymentStudent,
   getSocialLinksStudent,
 } from '../controllers/student.mysql.controller.js';
@@ -138,4 +140,6 @@ studentRouter.post('/premium/order', paymentLimiter, createPaymentOrderStudent);
 studentRouter.post('/premium/create-order', paymentLimiter, createPaymentOrderStudent);
 studentRouter.post('/exam/order', paymentLimiter, createPaymentOrderStudent);
 studentRouter.post('/premium/verify', paymentLimiter, verifyPaymentStudent);
+studentRouter.post('/google-play/verify', paymentLimiter, verifyGooglePlayPurchase);
+studentRouter.post('/google-play/report-alternative', reportAlternativeBillingToken);
 studentRouter.post('/coupons/validate', validateCouponStudent);

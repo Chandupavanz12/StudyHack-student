@@ -20,10 +20,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiFetch, clearApiCache } from '../api/client.js';
+import PaymentChoiceModal from '../components/PaymentChoiceModal.jsx';
 import PlansCarouselSection from '../components/PlansCarouselSection.jsx';
 import { API_BASE_URL } from '../config/env.js';
 import { getChaptersForExamSubject } from '../constants/chapters.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import { isPlayBillingSupported, startGooglePlayUserChoicePurchase } from '../services/playBilling.js';
 import { useBlockScreenshots } from '../hooks/useBlockScreenshots.js';
 
 const EXAM_CONFIG = {
@@ -525,8 +527,10 @@ export default function ExamDetailsScreen() {
     return () => sub.remove();
   }, [examId, token]);
 
+  const [choiceTarget, setChoiceTarget] = useState(null);
+
   // Subscribe / Payment via Razorpay (matching Agri Practical flow)
-  const handleSubscribe = async (plan, couponCode = '') => {
+  const launchRazorpaySubscribe = async (plan, couponCode = '', externalTransactionToken = '') => {
     try {
       setPayingPlanId(plan.id);
       const res = await apiFetch('/api/student/premium/create-order', {
@@ -550,6 +554,14 @@ export default function ExamDetailsScreen() {
 
       if (!res?.orderId) {
         throw new Error(res?.message || 'Could not initiate checkout');
+      }
+
+      if (externalTransactionToken) {
+        apiFetch('/api/student/google-play/report-alternative', {
+          token,
+          method: 'POST',
+          body: { orderId: res.orderId, externalTransactionToken },
+        }).catch(() => {});
       }
 
       const isWeb = Platform.OS === 'web';
@@ -605,6 +617,43 @@ export default function ExamDetailsScreen() {
     button_text: 'Explore Content >',
     bg_gradient_start: config.gradient[0],
     bg_gradient_end: config.gradient[1],
+  };
+
+  const handleSubscribe = async (plan, couponCode = '') => {
+    if (Platform.OS === 'android' && isPlayBillingSupported()) {
+      setChoiceTarget({ plan, couponCode });
+      return;
+    }
+    await launchRazorpaySubscribe(plan, couponCode);
+  };
+
+  const handleChooseGooglePlay = async () => {
+    const target = choiceTarget;
+    if (!target) return;
+    setChoiceTarget(null);
+    try {
+      setPayingPlanId(target.plan.id);
+      const gpRes = await startGooglePlayUserChoicePurchase({
+        plan: target.plan,
+        exam: examId,
+        token,
+        couponCode: target.couponCode || '',
+        onAlternativeSelected: (extToken) => {
+          launchRazorpaySubscribe(target.plan, target.couponCode, extToken);
+        },
+      });
+      if (gpRes?.verified) {
+        setJustActivated(true);
+        Alert.alert('Success', 'Plan activated via Google Play!');
+        EXAM_CLIENT_CACHE.delete(examId);
+        clearApiCache();
+        await loadExamData(true);
+      }
+    } catch (e) {
+      Alert.alert('Google Play Billing', e?.message || 'Unable to complete Google Play purchase');
+    } finally {
+      setPayingPlanId(null);
+    }
   };
 
   return (
@@ -2039,6 +2088,19 @@ export default function ExamDetailsScreen() {
           </>
         )}
       </ScrollView>
+
+      <PaymentChoiceModal
+        visible={!!choiceTarget}
+        plan={choiceTarget?.plan}
+        busy={!!payingPlanId}
+        onClose={() => setChoiceTarget(null)}
+        onSelectGooglePlay={handleChooseGooglePlay}
+        onSelectRazorpay={() => {
+          const target = choiceTarget;
+          setChoiceTarget(null);
+          if (target) launchRazorpaySubscribe(target.plan, target.couponCode);
+        }}
+      />
     </SafeAreaView>
   );
 }

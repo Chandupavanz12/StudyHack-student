@@ -16,8 +16,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiFetch, clearApiCache } from '../api/client.js';
 import CouponApplyBox from '../components/CouponApplyBox.jsx';
+import PaymentChoiceModal from '../components/PaymentChoiceModal.jsx';
 import { API_BASE_URL } from '../config/env.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import { isPlayBillingSupported, startGooglePlayUserChoicePurchase } from '../services/playBilling.js';
 
 const EXAM_META = {
   puc: { name: 'PUC', color: '#4f46e5', gradient: ['#1e1b4b', '#4338ca'] },
@@ -70,7 +72,9 @@ export default function AllPlansScreen() {
     loadPlans();
   }, [examId, token]);
 
-  const handleSubscribe = async (plan) => {
+  const [choiceTarget, setChoiceTarget] = useState(null);
+
+  const launchRazorpaySubscribe = async (plan, externalTransactionToken = '') => {
     try {
       const planKey = String(plan.code || `${examId}_${plan.id}`);
       const applied = appliedCoupons[planKey];
@@ -91,6 +95,14 @@ export default function AllPlansScreen() {
         clearApiCache();
         await loadPlans();
         return;
+      }
+
+      if (externalTransactionToken && res?.orderId) {
+        apiFetch('/api/student/google-play/report-alternative', {
+          token,
+          method: 'POST',
+          body: { orderId: res.orderId, externalTransactionToken },
+        }).catch(() => {});
       }
 
       const { orderId, amountPaise, user: orderUser } = res;
@@ -116,6 +128,43 @@ export default function AllPlansScreen() {
       await loadPlans();
     } catch (e) {
       Alert.alert('Payment Error', e?.message || 'Unable to start payment');
+    } finally {
+      setPayingPlanId(null);
+    }
+  };
+
+  const handleSubscribe = async (plan) => {
+    if (Platform.OS === 'android' && isPlayBillingSupported()) {
+      setChoiceTarget(plan);
+      return;
+    }
+    await launchRazorpaySubscribe(plan);
+  };
+
+  const handleChooseGooglePlay = async () => {
+    const plan = choiceTarget;
+    if (!plan) return;
+    setChoiceTarget(null);
+    const planKey = String(plan.code || `${examId}_${plan.id}`);
+    const applied = appliedCoupons[planKey];
+    try {
+      setPayingPlanId(plan.id || plan.code);
+      const gpRes = await startGooglePlayUserChoicePurchase({
+        plan,
+        exam: examId,
+        token,
+        couponCode: applied?.code || '',
+        onAlternativeSelected: (extToken) => {
+          launchRazorpaySubscribe(plan, extToken);
+        },
+      });
+      if (gpRes?.verified) {
+        Alert.alert('Success', 'Plan activated via Google Play!');
+        clearApiCache();
+        await loadPlans();
+      }
+    } catch (e) {
+      Alert.alert('Google Play Billing', e?.message || 'Unable to complete Google Play purchase');
     } finally {
       setPayingPlanId(null);
     }
@@ -286,6 +335,19 @@ export default function AllPlansScreen() {
           </View>
         )}
       </ScrollView>
+
+      <PaymentChoiceModal
+        visible={!!choiceTarget}
+        plan={choiceTarget}
+        busy={!!payingPlanId}
+        onClose={() => setChoiceTarget(null)}
+        onSelectGooglePlay={handleChooseGooglePlay}
+        onSelectRazorpay={() => {
+          const p = choiceTarget;
+          setChoiceTarget(null);
+          if (p) launchRazorpaySubscribe(p);
+        }}
+      />
     </SafeAreaView>
   );
 }
