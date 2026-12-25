@@ -25,8 +25,8 @@ import PlansCarouselSection from '../components/PlansCarouselSection.jsx';
 import { API_BASE_URL } from '../config/env.js';
 import { getChaptersForExamSubject } from '../constants/chapters.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
-import { isPlayBillingSupported, startGooglePlayUserChoicePurchase } from '../services/playBilling.js';
 import { useBlockScreenshots } from '../hooks/useBlockScreenshots.js';
+import { isPlayBillingSupported, startGooglePlayUserChoicePurchase } from '../services/playBilling.js';
 
 const EXAM_CONFIG = {
   puc: {
@@ -561,7 +561,7 @@ export default function ExamDetailsScreen() {
           token,
           method: 'POST',
           body: { orderId: res.orderId, externalTransactionToken },
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       const isWeb = Platform.OS === 'web';
@@ -620,7 +620,7 @@ export default function ExamDetailsScreen() {
   };
 
   const handleSubscribe = async (plan, couponCode = '') => {
-    if (Platform.OS === 'android' && isPlayBillingSupported()) {
+    if (Platform.OS === 'android') {
       setChoiceTarget({ plan, couponCode });
       return;
     }
@@ -1045,46 +1045,46 @@ export default function ExamDetailsScreen() {
                     {config.subjects.length > 0 &&
                       !(selectedModule === 'pyqs' && !selectedPyqYear) &&
                       !(selectedModule === 'model-papers' && !selectedModelYear) && (
-                      <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={{ gap: 8, paddingVertical: 4 }}
-                      >
-                        {(selectedModule === 'materials'
-                          ? config.subjects
-                          : [{ name: 'All', icon: '✨' }, ...config.subjects]
-                        ).map((subj) => {
-                          const effectiveSubj =
-                            selectedModule === 'materials' && (!selectedSubject || selectedSubject === 'All')
-                              ? config.subjects[0]?.name
-                              : selectedSubject;
-                          const active = effectiveSubj === subj.name;
-                          return (
-                            <TouchableOpacity
-                              key={subj.name}
-                              onPress={() => setSelectedSubject(subj.name)}
-                              activeOpacity={0.8}
-                              style={{
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: 5,
-                                paddingHorizontal: 14,
-                                paddingVertical: 8,
-                                borderRadius: 20,
-                                backgroundColor: active ? config.themeColor : '#ffffff',
-                                borderWidth: 1,
-                                borderColor: active ? config.themeColor : '#e2e8f0',
-                              }}
-                            >
-                              <Text style={{ fontSize: 13 }}>{subj.icon}</Text>
-                              <Text style={{ fontSize: 13, fontWeight: '800', color: active ? '#ffffff' : '#334155' }}>
-                                {subj.name}
-                              </Text>
-                            </TouchableOpacity>
-                          );
-                        })}
-                      </ScrollView>
-                    )}
+                        <ScrollView
+                          horizontal
+                          showsHorizontalScrollIndicator={false}
+                          contentContainerStyle={{ gap: 8, paddingVertical: 4 }}
+                        >
+                          {(selectedModule === 'materials'
+                            ? config.subjects
+                            : [{ name: 'All', icon: '✨' }, ...config.subjects]
+                          ).map((subj) => {
+                            const effectiveSubj =
+                              selectedModule === 'materials' && (!selectedSubject || selectedSubject === 'All')
+                                ? config.subjects[0]?.name
+                                : selectedSubject;
+                            const active = effectiveSubj === subj.name;
+                            return (
+                              <TouchableOpacity
+                                key={subj.name}
+                                onPress={() => setSelectedSubject(subj.name)}
+                                activeOpacity={0.8}
+                                style={{
+                                  flexDirection: 'row',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  paddingHorizontal: 14,
+                                  paddingVertical: 8,
+                                  borderRadius: 20,
+                                  backgroundColor: active ? config.themeColor : '#ffffff',
+                                  borderWidth: 1,
+                                  borderColor: active ? config.themeColor : '#e2e8f0',
+                                }}
+                              >
+                                <Text style={{ fontSize: 13 }}>{subj.icon}</Text>
+                                <Text style={{ fontSize: 13, fontWeight: '800', color: active ? '#ffffff' : '#334155' }}>
+                                  {subj.name}
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </ScrollView>
+                      )}
 
                     {/* 1st PUC / 2nd PUC Toggle for KCET & NEET Study Materials */}
                     {selectedModule === 'materials' && (examId === 'kcet' || examId === 'neet') && (

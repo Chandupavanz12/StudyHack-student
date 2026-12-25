@@ -314,7 +314,7 @@ export default function PremiumAccessScreen() {
               }}
               onSelectPlan={(p, couponCode) => {
                 const code = String(p.code || '').toLowerCase();
-                if (Platform.OS === 'android' && isPlayBillingSupported()) {
+                if (Platform.OS === 'android') {
                   setChoiceTarget({ plan: p, planCode: code, couponCode });
                 } else {
                   launchRazorpayBuy(code, couponCode);

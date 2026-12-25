@@ -134,7 +134,7 @@ export default function AllPlansScreen() {
   };
 
   const handleSubscribe = async (plan) => {
-    if (Platform.OS === 'android' && isPlayBillingSupported()) {
+    if (Platform.OS === 'android') {
       setChoiceTarget(plan);
       return;
     }
