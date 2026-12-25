@@ -134,7 +134,19 @@ export async function startGooglePlayUserChoicePurchase({
         }
       });
 
-      const products = await iap.fetchProducts({ skus: [productId], type: 'in-app' });
+      let products = [];
+      try {
+        products = await iap.fetchProducts({ skus: [productId], type: 'in-app' });
+      } catch (qErr) {
+        settled = true;
+        cleanup();
+        reject(
+          new Error(
+            `Google Play could not query product "${productId}". Ensure: (1) "${productId}" is created & Active in Play Console -> In-app products, and (2) the app is installed from a Google Play Internal/Closed Testing track.`
+          )
+        );
+        return;
+      }
       if (!Array.isArray(products) || products.length === 0) {
         settled = true;
         cleanup();
