@@ -149,7 +149,7 @@ async function registerForPushNotificationsAsync(notif) {
             return null;
         }
 
-        const projectId = Constants?.expoConfig?.extra?.eas?.projectId || 'd28b77ba-ba20-41b4-af4f-2d2798807fe6';
+        const projectId = Constants?.expoConfig?.extra?.eas?.projectId || '310e037d-bc98-402e-8dda-6ee40f35674b';
         const res = await notif.getExpoPushTokenAsync({ projectId });
         token = res?.data || null;
     } catch (e) {
