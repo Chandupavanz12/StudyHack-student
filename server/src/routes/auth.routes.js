@@ -13,6 +13,7 @@ import {
   verifyAdminLoginOtp,
   verifyLoginOtpByEmail,
 } from '../controllers/auth.mysql.controller.js';
+import { submitAccountDeletionRequest } from '../controllers/admin.mysql.controller.js';
 import { requireAuth } from '../middleware/auth.js';
 
 export const authRouter = Router();
@@ -25,6 +26,7 @@ authRouter.post('/student/password-reset/request', requestPasswordResetByEmail);
 authRouter.post('/student/password-reset/reset', resetPasswordByEmail);
 authRouter.post('/student/otp-login/request', requestLoginOtpByEmail);
 authRouter.post('/student/otp-login/verify', verifyLoginOtpByEmail);
+authRouter.post('/account-deletion-request', submitAccountDeletionRequest);
 
 authRouter.post('/admin/register', adminRegister);
 authRouter.post('/admin/login', adminLogin);

@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiFetch } from '../api/client.js';
+import { API_BASE_URL } from '../config/env.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 
 export default function ProfileScreen() {
@@ -534,33 +535,15 @@ export default function ProfileScreen() {
         <TouchableOpacity
           style={[styles.logoutBtn, { backgroundColor: '#fff7ed', borderColor: '#fed7aa', marginBottom: 4 }]}
           onPress={() => {
-            const submitDeletion = async () => {
-              try {
-                await apiFetch('/api/student/feedback', {
-                  token,
-                  method: 'POST',
-                  body: {
-                    message: `ACCOUNT DELETION REQUEST from ${profile?.email || user?.email || 'student'} (ID: ${profile?.id || user?.id || ''})`,
-                  },
-                });
-                Alert.alert('Request Submitted', 'Your account deletion request has been sent to StudyHack support.');
-              } catch (e) {
-                Alert.alert('Error', e?.message || 'Could not submit deletion request.');
-              }
-            };
-            if (Platform.OS === 'web' && typeof window !== 'undefined') {
-              if (window.confirm('Submit a request to permanently delete your StudyHack account and data?')) {
-                submitDeletion();
-              }
+            const emailParam = encodeURIComponent(profile?.email || user?.email || '');
+            const base = (API_BASE_URL || 'https://kcet-agri-practical.onrender.com').replace(/\/+$/, '');
+            const url = `${base}/account-deletion${emailParam ? `?email=${emailParam}` : ''}`;
+            if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.open === 'function') {
+              window.open(url, '_blank');
             } else {
-              Alert.alert(
-                'Request Account Deletion',
-                'Are you sure you want to request permanent deletion of your StudyHack account and associated data?',
-                [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Submit Request', style: 'destructive', onPress: submitDeletion },
-                ]
-              );
+              Linking.openURL(url).catch(() => {
+                Alert.alert('Error', 'Unable to open the account deletion page.');
+              });
             }
           }}
           activeOpacity={0.85}

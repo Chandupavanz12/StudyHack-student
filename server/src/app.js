@@ -327,24 +327,96 @@ export function createApp() {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>StudyHack — Account &amp; Data Deletion</title>
+  <title>StudyHack — Request Account &amp; Data Deletion</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 720px; margin: 0 auto; padding: 28px 18px; color: #0f172a; background: #f8fafc; line-height: 1.6; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px; }
-    h1 { margin-top: 0; font-size: 22px; }
-    li { margin-bottom: 8px; color: #334155; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 720px; margin: 0 auto; padding: 28px 16px 48px; color: #0f172a; background: #f1f5f9; line-height: 1.6; }
+    .hero { background: #0f172a; color: #fff; padding: 24px; border-radius: 18px; margin-bottom: 18px; }
+    .hero h1 { margin: 0 0 6px; font-size: 22px; }
+    .hero p { margin: 0; font-size: 13.5px; color: #cbd5e1; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px; margin-bottom: 16px; }
+    label { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; color: #334155; margin-bottom: 6px; letter-spacing: 0.4px; }
+    input, textarea { width: 100%; box-sizing: border-box; padding: 11px 13px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #f8fafc; color: #0f172a; margin-bottom: 14px; font-family: inherit; }
+    button { width: 100%; padding: 13px; border: none; border-radius: 10px; background: #dc2626; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .msg { padding: 12px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600; margin-bottom: 14px; display: none; }
+    .msg.ok { display: block; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .msg.err { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+    ul { padding-left: 20px; margin: 8px 0 0; color: #475569; font-size: 13.5px; }
   </style>
 </head>
 <body>
-  <div class="card">
+  <div class="hero">
     <h1>StudyHack — Account &amp; Data Deletion Request</h1>
-    <p>To permanently delete your StudyHack account and associated personal data (name, email, test results, and progress):</p>
-    <ol>
-      <li>Open the <strong>StudyHack</strong> app and go to <strong>Feedback / Doubts</strong>, and submit a message requesting account deletion from your registered account; OR</li>
-      <li>Send an email from your registered email address to <strong>studyhacksupport@gmail.com</strong> with the subject <em>"Delete StudyHack Account"</em>.</li>
-    </ol>
-    <p>All account profile data, progress history, and saved tokens are permanently deleted within 7 business days of verification.</p>
+    <p>Submit a request below to permanently delete your StudyHack account and associated personal data.</p>
   </div>
+
+  <div class="card">
+    <div id="statusMsg" class="msg"></div>
+    <form id="delForm">
+      <label for="email">Registered Email Address *</label>
+      <input id="email" type="email" required placeholder="Enter your registered StudyHack email" />
+
+      <label for="name">Full Name (Optional)</label>
+      <input id="name" type="text" placeholder="Enter your name" />
+
+      <label for="reason">Reason for Deletion (Optional)</label>
+      <textarea id="reason" rows="3" placeholder="Tell us why you want to delete your account..."></textarea>
+
+      <button id="submitBtn" type="submit">Submit Account Deletion Request</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <strong style="font-size:14px;">What happens after you submit:</strong>
+    <ul>
+      <li>Your request is queued for administrator verification and approval.</li>
+      <li>Once approved, your profile (name, email), test results, study progress, payment/access records, and feedback messages are permanently deleted within 7 business days.</li>
+    </ul>
+  </div>
+
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var prefillEmail = params.get('email');
+      if (prefillEmail) document.getElementById('email').value = prefillEmail;
+
+      var form = document.getElementById('delForm');
+      var btn = document.getElementById('submitBtn');
+      var msgEl = document.getElementById('statusMsg');
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        msgEl.className = 'msg';
+        msgEl.textContent = '';
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+        try {
+          var res = await fetch('/api/auth/account-deletion-request', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: document.getElementById('email').value.trim(),
+              name: document.getElementById('name').value.trim(),
+              reason: document.getElementById('reason').value.trim(),
+            }),
+          });
+          var data = await res.json().catch(function () { return {}; });
+          if (!res.ok) {
+            throw new Error(data.message || 'Failed to submit deletion request.');
+          }
+          msgEl.className = 'msg ok';
+          msgEl.textContent = data.message || 'Your account deletion request has been submitted.';
+          form.reset();
+        } catch (err) {
+          msgEl.className = 'msg err';
+          msgEl.textContent = err.message || 'Something went wrong.';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Submit Account Deletion Request';
+        }
+      });
+    })();
+  </script>
 </body>
 </html>`);
   });

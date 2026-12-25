@@ -654,8 +654,29 @@ CouponSchema.pre('save', function touchUpdatedAt() {
 
 const Coupon = mongoose.models.Coupon || mongoose.model('Coupon', CouponSchema);
 
+const AccountDeletionRequestSchema = withNumericId(
+  new mongoose.Schema(
+    {
+      id: { type: Number, unique: true, index: true },
+      user_id: { type: Number, default: null, index: true },
+      name: { type: String, default: '', trim: true },
+      email: { type: String, required: true, trim: true, lowercase: true, index: true },
+      reason: { type: String, default: '', trim: true },
+      status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending', index: true },
+      requested_at: { type: Date, default: () => new Date(), index: true },
+      reviewed_at: { type: Date, default: null },
+    },
+    { collection: 'account_deletion_requests' }
+  ),
+  'account_deletion_requests'
+);
+
+const AccountDeletionRequest =
+  mongoose.models.AccountDeletionRequest ||
+  mongoose.model('AccountDeletionRequest', AccountDeletionRequestSchema);
+
 export {
-  Activity, Counter, Coupon, ExamCentre,
+  AccountDeletionRequest, Activity, Counter, Coupon, ExamCentre,
   ExamCentreYear, Feedback, LoginOtp, Material, MaterialCompletion, Menu, Notification, PasswordReset, Payment, Plan, PopupBanner, Pyq, RegisterOtp, Result, Settings, Specimen,
   Test,
   TestQuestion, User, UserAccess, UserNotification, Video

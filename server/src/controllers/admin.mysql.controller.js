@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { getFilesDb } from '../config/db.js';
 import { getMockResultModel, getMockTestModel, getMockTestQuestionModel } from '../config/mockTestDb.js';
 import {
+  AccountDeletionRequest,
   Counter,
   Feedback,
   getExamCentreModel,
@@ -974,6 +975,27 @@ export async function unblockStudent(req, res, next) {
   }
 }
 
+async function permanentlyDeleteStudentRecord(uid, email) {
+  const MockResult = await getMockResultModel();
+  const { getPucPool, getKcetNeetPool } = await import('../config/examPgs.js');
+  const pools = [getPucPool(), getKcetNeetPool()].filter(Boolean);
+
+  await Promise.all([
+    Result.deleteMany({ user_id: uid }),
+    MockResult.deleteMany({ user_id: uid }),
+    UserAccess.deleteMany({ user_id: uid }),
+    Payment.deleteMany({ user_id: uid }),
+    MaterialCompletion.deleteMany({ user_id: uid }),
+    UserNotification.deleteMany({ user_id: uid }),
+    email ? Feedback.deleteMany({ user_email: email }) : Promise.resolve(),
+    ...pools.map((p) => p.query('DELETE FROM user_access WHERE user_id = $1', [uid]).catch(() => {})),
+    ...pools.map((p) => p.query('DELETE FROM mock_results WHERE user_id = $1', [uid]).catch(() => {})),
+  ]);
+  await User.deleteOne({ id: uid });
+  clearAdminStudentsCache();
+  _ttlCache.delete(`access:status:${uid}`);
+}
+
 export async function deleteStudent(req, res, next) {
   try {
     const uid = Number(req.params.id);
@@ -983,26 +1005,126 @@ export async function deleteStudent(req, res, next) {
       return res.status(404).json({ message: 'Student not found' });
     }
 
-    const MockResult = await getMockResultModel();
-    const { getPucPool, getKcetNeetPool } = await import('../config/examPgs.js');
-    const pools = [getPucPool(), getKcetNeetPool()].filter(Boolean);
-
-    await Promise.all([
-      Result.deleteMany({ user_id: uid }),
-      MockResult.deleteMany({ user_id: uid }),
-      UserAccess.deleteMany({ user_id: uid }),
-      Payment.deleteMany({ user_id: uid }),
-      MaterialCompletion.deleteMany({ user_id: uid }),
-      UserNotification.deleteMany({ user_id: uid }),
-      Feedback.deleteMany({ user_email: existing.email }),
-      ...pools.map((p) => p.query('DELETE FROM user_access WHERE user_id = $1', [uid]).catch(() => {})),
-      ...pools.map((p) => p.query('DELETE FROM mock_results WHERE user_id = $1', [uid]).catch(() => {})),
-    ]);
-    await User.deleteOne({ id: uid });
-    clearAdminStudentsCache();
-    _ttlCache.delete(`access:status:${uid}`);
+    await permanentlyDeleteStudentRecord(uid, existing.email);
+    await AccountDeletionRequest.updateMany(
+      { $or: [{ user_id: uid }, { email: existing.email }], status: 'pending' },
+      { $set: { status: 'approved', reviewed_at: new Date() } }
+    );
 
     return res.json({ ok: true });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function submitAccountDeletionRequest(req, res, next) {
+  try {
+    const rawEmail = String(req.body?.email || '').trim().toLowerCase();
+    const rawName = String(req.body?.name || '').trim();
+    const rawReason = String(req.body?.reason || '').trim();
+
+    if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      return res.status(400).json({ message: 'Please enter a valid registered email address.' });
+    }
+
+    const user = await User.findOne({ email: rawEmail, role: 'student' }, { id: 1, name: 1, email: 1, _id: 0 }).lean();
+    if (!user) {
+      return res.status(404).json({ message: 'No student account found with this email address.' });
+    }
+
+    const existingPending = await AccountDeletionRequest.findOne({
+      email: user.email,
+      status: 'pending',
+    }).lean();
+
+    if (existingPending) {
+      await AccountDeletionRequest.updateOne(
+        { id: existingPending.id },
+        {
+          $set: {
+            reason: rawReason || existingPending.reason,
+            name: rawName || user.name || existingPending.name,
+            requested_at: new Date(),
+          },
+        }
+      );
+      return res.json({
+        success: true,
+        message: 'Your account deletion request is already pending administrator approval.',
+      });
+    }
+
+    const doc = new AccountDeletionRequest({
+      user_id: user.id,
+      name: rawName || user.name || 'Student',
+      email: user.email,
+      reason: rawReason || 'User requested account and data deletion',
+      status: 'pending',
+      requested_at: new Date(),
+    });
+    await doc.save();
+
+    return res.status(201).json({
+      success: true,
+      message: 'Account deletion request submitted. An administrator will review and permanently delete your account.',
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function listDeletionRequests(_req, res, next) {
+  try {
+    const requests = await AccountDeletionRequest.find({}, { _id: 0, __v: 0 })
+      .sort({ status: 1, requested_at: -1, id: -1 })
+      .limit(200)
+      .lean();
+    return res.json({ requests });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function approveDeletionRequest(req, res, next) {
+  try {
+    const reqId = Number(req.params.id);
+    const delReq = await AccountDeletionRequest.findOne({ id: reqId }).lean();
+    if (!delReq) {
+      return res.status(404).json({ message: 'Deletion request not found' });
+    }
+
+    const student = await User.findOne(
+      delReq.user_id ? { id: delReq.user_id, role: 'student' } : { email: delReq.email, role: 'student' },
+      { id: 1, email: 1, _id: 0 }
+    ).lean();
+
+    if (student) {
+      await permanentlyDeleteStudentRecord(student.id, student.email);
+    }
+
+    await AccountDeletionRequest.updateOne(
+      { id: reqId },
+      { $set: { status: 'approved', reviewed_at: new Date() } }
+    );
+
+    return res.json({ ok: true, message: 'Student account and associated data permanently deleted.' });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function rejectDeletionRequest(req, res, next) {
+  try {
+    const reqId = Number(req.params.id);
+    const delReq = await AccountDeletionRequest.findOne({ id: reqId }).lean();
+    if (!delReq) {
+      return res.status(404).json({ message: 'Deletion request not found' });
+    }
+    await AccountDeletionRequest.updateOne(
+      { id: reqId },
+      { $set: { status: 'rejected', reviewed_at: new Date() } }
+    );
+    return res.json({ ok: true, message: 'Deletion request rejected.' });
   } catch (err) {
     return next(err);
   }

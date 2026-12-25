@@ -18,6 +18,7 @@ import {
 } from '../middleware/upload.js';
 
 import {
+  approveDeletionRequest,
   addTestQuestion,
   blockStudent,
   createExamCentre,
@@ -56,6 +57,7 @@ import {
   getSocialLinksAdmin,
   updateSocialLinksAdmin,
   getTestQuestions,
+  listDeletionRequests,
   listExamCentres,
   listExamCentreYears,
   listMaterials,
@@ -69,6 +71,7 @@ import {
   listTests,
   listVideos,
   manageStudentSubscription,
+  rejectDeletionRequest,
   reorderMenus,
   replyFeedback,
   unblockStudent,
@@ -191,6 +194,10 @@ adminRouter.post('/popup-banners', createAdminPopupBanner);
 adminRouter.put('/popup-banners/:id', updateAdminPopupBanner);
 adminRouter.post('/popup-banners/:id/push', pushAdminPopupBanner);
 adminRouter.delete('/popup-banners/:id', deleteAdminPopupBanner);
+
+adminRouter.get('/deletion-requests', listDeletionRequests);
+adminRouter.post('/deletion-requests/:id/approve', approveDeletionRequest);
+adminRouter.post('/deletion-requests/:id/reject', rejectDeletionRequest);
 
 adminRouter.get('/proctor/live', listLiveProctorSessions);
 adminRouter.post('/proctor/flag', flagProctorSessionCopied);
